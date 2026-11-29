@@ -20,6 +20,7 @@ import { SEGMENTS } from '../data/france';
 import { genName } from './names';
 import { dailyV3, hireStaff, fireStaff, staffBonus, proposePact, applyPack, checkPacts, DOMAINE_RESERVE, betray } from './v3';
 import { cohabPM } from './core';
+import { primaireAction, primairePossible } from './primaire';
 import { dailyV4 } from './v4';
 import { onAttack, onLunch, onAppoint } from './rel';
 import { microTrottoir, bump, unlock, markSeen } from './vie';
@@ -417,6 +418,16 @@ function doAction(s: GameState, pl: Player, a: Action): ActResult {
       }
       me.avatar = next;
       return { ok: true, text };
+    }
+    case 'primaire': {
+      // lancer la primaire prend l'activité du jour ; parlementer et débattre, non
+      if (a.op === 'lancer') {
+        const ok = primairePossible(s, pl);
+        if (!ok.ok) return { ok: false, text: ok.why! };
+        const sp = spend(s, pl, 1);
+        if (sp) return { ok: false, text: sp };
+      }
+      return primaireAction(s, pl, a);
     }
     case 'alerts': {
       pl.alerts = { ...a.alerts };
@@ -905,6 +916,11 @@ function doAct(s: GameState, pl: Player, act: string, target?: string, extra?: a
       if (k.status !== 'retire') return { ok: false, text: 'Tu es déjà candidat·e.' };
       k.status = 'declare';
       k.partyId = party?.id ?? k.partyId;
+      // tu avais perdu la primaire et promis de soutenir le vainqueur : c'est une trahison
+      if (pl.flags.perdantPrimaire) {
+        nudge(me, { cred: -10, symp: -5 });
+        addNews(s, '250', `${me.name} trahit sa parole : candidat·e malgré sa défaite à la primaire`, 'politique', undefined, 'neg');
+      }
       k.promesses += pl.flags.promesses ?? 0;
       pl.flags.promesses = 0;
       const rival = s.fr.pres.candidates.find((x) => x.polId !== me.id && x.status !== 'retire' && x.partyId === party?.id);

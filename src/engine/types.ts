@@ -488,6 +488,8 @@ export interface FranceState {
   debtCrisis: number;
   lastLeg?: number; // jour des dernières législatives
   topics?: Record<string, number>; // importance des sujets 0..100 (B-11)
+  /** la primaire de la droite et du centre (engine/primaire.ts) */
+  primaire?: unknown;
 }
 
 export interface GameState {
@@ -559,6 +561,7 @@ export type Action =
   | { t: 'program'; measure: string; add: boolean }
   | { t: 'style'; avatar: Avatar }
   | { t: 'alerts'; alerts: { polls: boolean; infos: boolean; unes: boolean; daily?: boolean } }
+  | { t: 'primaire'; op: 'lancer' | 'parler' | 'condition' | 'debat'; format?: 'ouverte' | 'fermee'; polId?: string; arg?: string; accept?: boolean; n?: number; answers?: string[]; perf?: number[] }
   | { t: 'strategy'; strategy: { ligne: string; ton: string; cible: string } }
   | { t: 'pack'; pack: any }
   | { t: 'pacte'; clauses: string[]; days: number; secret?: boolean }

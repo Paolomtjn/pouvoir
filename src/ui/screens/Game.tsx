@@ -22,6 +22,8 @@ import Reseau from './Reseau';
 import Groupes from './Groupes';
 import Francais from './Francais';
 import Histoire from './Histoire';
+import Primaire from './Primaire';
+import { primaireOf, primairePossible } from '../../engine/primaire';
 import { Previously, FirstVisit, Tutorial, PendingDecisions, DraftOverlay, FFSummary, PrologueOverlay } from '../Overlays';
 import { LANGS, currentLang, setLang } from '../../i18n';
 import { seasonOf } from '../../engine/rythme';
@@ -83,6 +85,7 @@ export default function Game() {
     { id: 'debat', ico: '📺', label: 'Débat télévisé', show: debatePending, badge: debatePending ? 1 : 0 },
     { id: 'sondages', ico: '📊', label: 'Sondages', show: fr },
     { id: 'campagne', ico: '🗳️', label: 'Présidentielle 2027', show: fr },
+    { id: 'primaire', ico: '⚖️', label: 'Primaire droite et centre', show: fr && (!!primaireOf(s) || primairePossible(s, pl).ok) },
     { id: 'parti', ico: '🏳️', label: 'Mon parti', show: !!party },
     { id: 'equipe', ico: '👥', label: 'Mon équipe', show: (pl.role ?? 'politique') === 'politique' },
     { id: 'reseau', ico: '🕸️', label: 'Mon réseau', badge: (pl.sms ?? []).filter((m) => m.day >= s.day - 2).length },
@@ -178,6 +181,7 @@ export default function Game() {
           {tab === 'groupes' && <Groupes />}
           {tab === 'francais' && <Francais />}
           {tab === 'histoire' && <Histoire />}
+          {tab === 'primaire' && <Primaire />}
           {tab === 'options' && <Options />}
         </Suspense>
       </div>
@@ -209,7 +213,7 @@ type NavItem = { id: string; ico: string; label: string; badge?: number; show?: 
 /** Le menu de gauche, rangé en groupes qui se déroulent. Sur iPad (menu en icônes), ☰ le déplie en entier. */
 const NAV_GROUPS: { id: string; label: string; items: string[] }[] = [
   { id: 'base', label: "L'essentiel", items: ['accueil', 'inbox', 'agenda', 'medias', 'debat'] },
-  { id: 'course', label: 'La course', items: ['sondages', 'campagne', 'parti', 'equipe'] },
+  { id: 'course', label: 'La course', items: ['sondages', 'campagne', 'primaire', 'parti', 'equipe'] },
   { id: 'moi', label: 'Ma vie politique', items: ['reseau', 'groupes', 'perso', 'secrets', 'histoire'] },
   { id: 'pays', label: 'Le pays et le monde', items: ['francais', 'gouv', 'parlement', 'monde', 'actu', 'presse', 'chat'] },
 ];

@@ -1,3 +1,4 @@
+import { primaireOf } from '../src/engine/primaire';
 // Tests automatiques (idée X-05) : des parties accélérées pour vérifier que la simulation reste crédible.
 // Lancer : npm run test:sim
 import { createGame } from '../src/engine/world';
@@ -301,6 +302,30 @@ console.log(`Présidentielles dans la partie longue : ${pres.join(', ')}`);
   console.log(`Rapport d'équilibrage écrit dans docs/rapport-equilibrage.md (${ev.length} événements différents vus, ${never.length} jamais vus).`);
   void pmChanges;
 }
+// La primaire de la droite et du centre : lancement, négociations (pas de oui automatique), vote, vainqueur
+{
+  const g = migrate(createGame(4242, [{ pseudo: 'P', mode: 'carriere', countryId: '250', realPolId: 'retailleau' } as any]));
+  const P1 = g.players[0];
+  for (const m of P1.inbox) m.resolved = 'auto';
+  const r0 = applyAction(g, P1.id, { t: 'primaire', op: 'lancer', format: 'ouverte' } as any);
+  check(r0.ok, 'primaire : lancement refusé (' + r0.text + ')');
+  const pr = primaireOf(g)!;
+  check(!!pr && Object.keys(pr.people).length >= 5, 'primaire : trop peu de personnalités invitables');
+  check(Object.values(pr.people).every((p) => p.interest < 72), 'primaire : quelqu\'un dit oui sans négocier');
+  const args = ['rassemblement', 'regles', 'projet', 'ministere', 'mesure', 'amitie'];
+  for (let d = 0; d < 80 && !['finie', 'annulee'].includes(pr.status); d++) {
+    if (pr.status === 'invitations') for (const [id, pe] of Object.entries(pr.people)) {
+      if (pe.st === 'condition') applyAction(g, P1.id, { t: 'primaire', op: 'condition', polId: id, accept: true } as any);
+      else if (!['oui', 'non', 'soutien'].includes(pe.st)) applyAction(g, P1.id, { t: 'primaire', op: 'parler', polId: id, arg: args[(pe.talks + d) % args.length] } as any);
+    }
+    for (const m of P1.inbox) m.resolved = 'auto';
+    advanceDay(g);
+  }
+  const vals = Object.values(pr.people).map((p) => p.st);
+  check(vals.includes('non'), 'primaire : personne ne refuse, c\'est trop facile');
+  check(pr.status === 'annulee' || (!!pr.winner && !!pr.r1), 'primaire : pas de résultat (' + pr.status + ')');
+}
+
 if (fails.length) {
   console.log(`\n❌ ${fails.length} problème(s) :\n- ` + fails.slice(0, 15).join('\n- '));
   process.exit(1);

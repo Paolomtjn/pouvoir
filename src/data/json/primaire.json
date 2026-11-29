@@ -1,0 +1,54 @@
+{
+  "_doc": "La primaire de la droite et du centre. partis : ceux qui peuvent y participer. exclus : personnalités qui ne peuvent pas être candidates. arguments : ce que tu peux dire pour convaincre (cat : argument, secret = promesse en sous-main, pression). base : effet de départ sur l'intérêt (0 à 100) ; si : bonus selon le profil (centre, fort, faible, ambitieux, ami, ennemi, loin, appareil, memeparti_chef) ; fuite : risque qu'une promesse secrète sorte dans la presse ; rel : effet sur votre relation ; cout : M€ pris dans la caisse du parti. reponses : ce que répondent les personnalités. debats : questions des débats de la primaire ; chaque réponse plaît plus ou moins à l'électorat d'une primaire ouverte ou fermée.",
+  "partis": ["fr_lr", "fr_hor", "fr_re", "fr_modem", "fr_ne", "fr_fh"],
+  "exclus": ["macron"],
+  "arguments": [
+    { "id": "rassemblement", "cat": "argument", "label": "« Divisés, on perd face au RN. Une primaire, et on se range tous derrière le gagnant. »", "base": 7, "si": { "centre": 6, "fort": -3, "ennemi": -4 } },
+    { "id": "regles", "cat": "argument", "label": "« Des règles justes : un comité neutre, des débats équitables, chacun à égalité. »", "base": 6, "si": { "fort": 7, "appareil": -2 } },
+    { "id": "projet", "cat": "argument", "label": "« Ce sera une bataille d'idées : ton projet mérite d'être entendu par des millions d'électeurs. »", "base": 5, "si": { "faible": 7, "ambitieux": 4 } },
+    { "id": "amitie", "cat": "argument", "label": "« On se connaît depuis longtemps. J'ai besoin de toi dans cette aventure. »", "base": 2, "si": { "ami": 11, "ennemi": -8 } },
+    { "id": "ministere", "cat": "secret", "label": "🤫 Lui promettre un grand ministère si tu gagnes", "base": 6, "si": { "ambitieux": 12, "fort": -2 }, "fuite": 0.25 },
+    { "id": "investitures", "cat": "secret", "label": "🤫 Lui garantir des investitures aux législatives pour ses proches", "base": 8, "si": { "appareil": 6 }, "fuite": 0.15 },
+    { "id": "frais", "cat": "secret", "label": "🤫 Prendre en charge une partie de ses frais de campagne (0,3 M€ de la caisse du parti)", "base": 9, "si": { "faible": 6 }, "fuite": 0.2, "cout": 0.3 },
+    { "id": "mesure", "cat": "secret", "label": "🤫 Reprendre une de ses mesures phares dans ton programme", "base": 7, "si": { "loin": 8 }, "fuite": 0.1 },
+    { "id": "sondages", "cat": "pression", "label": "😤 Lui rappeler qu'il ou elle plafonne dans les sondages", "base": 0, "si": { "faible": 10, "fort": -10 }, "rel": -6 },
+    { "id": "menace", "cat": "pression", "label": "😤 Laisser entendre qu'il n'y aura plus d'investiture pour ceux qui font cavalier seul", "base": -5, "si": { "memeparti_chef": 18 }, "rel": -15 }
+  ],
+  "reponses": {
+    "oui": ["« C'est d'accord : je serai candidat·e à la primaire. Que le meilleur gagne. »", "« Banco. Je signe la charte et je me lance. »", "« Tu m'as convaincu·e. Rendez-vous devant les électeurs. »"],
+    "chaud": ["« Ton idée fait son chemin. Laisse-moi en parler à mes proches. »", "« Je suis tenté·e… Rappelle-moi dans quelques jours. »", "« Ça peut se faire. Mais je veux des garanties. »"],
+    "tiede": ["« Je ne dis pas non… mais je ne dis pas oui. »", "« Il me faut du temps. Une primaire, ça se prépare. »", "« Intéressant. Mais qu'est-ce que j'y gagne, moi ? »"],
+    "froid": ["« Une primaire ? C'est un piège pour me faire perdre. »", "« Franchement, je n'en vois pas l'intérêt. »", "« Je trace ma route. Je n'ai besoin de personne. »"],
+    "non": ["« Ma décision est prise : je n'irai pas à cette primaire. »", "« C'est non. Je serai candidat·e jusqu'au bout, avec ou sans primaire. »", "« Inutile d'insister. Ma réponse est non. »"],
+    "soutien": ["« Je ne me présenterai pas, mais je te soutiens. Compte sur moi. »", "« Je n'y vais pas moi-même : je préfère t'aider à gagner. »"],
+    "deja": "« On s'est déjà parlé aujourd'hui. Laisse-moi réfléchir, rappelle-moi demain. »",
+    "condition_ouverte": "« J'y vais seulement si la primaire est ouverte à tous les électeurs, pas verrouillée par les appareils. »",
+    "condition_fermee": "« J'y vais si ce sont les adhérents qui votent : je ne veux pas d'une primaire où la gauche vient voter. »"
+  },
+  "debats": [
+    { "id": "secu", "q": "Insécurité, narcotrafic : quelle est votre priorité ?", "r": [
+      { "id": "dur", "l": "« Tolérance zéro : peines planchers et l'armée contre le narcotrafic. »", "ouverte": 5, "fermee": 12 },
+      { "id": "ordre", "l": "« Plus de policiers sur le terrain et une justice qui juge en quelques semaines. »", "ouverte": 10, "fermee": 8 },
+      { "id": "centre", "l": "« La fermeté, oui, mais avec la prévention et l'éducation. »", "ouverte": 7, "fermee": 1 } ] },
+    { "id": "dette", "q": "La dette dépasse 3 400 milliards d'euros. Que faites-vous ?", "r": [
+      { "id": "choc", "l": "« 100 milliards d'économies en cinq ans et moins de fonctionnaires. »", "ouverte": 6, "fermee": 11 },
+      { "id": "reformes", "l": "« Des réformes ciblées, la retraite à 65 ans et la chasse aux gaspillages. »", "ouverte": 10, "fermee": 8 },
+      { "id": "croissance", "l": "« D'abord la croissance : sans croissance, pas de désendettement. »", "ouverte": 7, "fermee": 3 } ] },
+    { "id": "immig", "q": "Immigration : faut-il un référendum ?", "r": [
+      { "id": "referendum", "l": "« Oui, un référendum dès les premiers mois du quinquennat. »", "ouverte": 6, "fermee": 12 },
+      { "id": "europe", "l": "« Durcir les règles, mais au niveau européen : Schengen doit protéger nos frontières. »", "ouverte": 10, "fermee": 6 },
+      { "id": "integration", "l": "« Le vrai sujet, c'est l'intégration : la langue, le travail, la laïcité. »", "ouverte": 8, "fermee": 3 } ] },
+    { "id": "travail", "q": "Comment redonner du pouvoir d'achat sans creuser le déficit ?", "r": [
+      { "id": "charges", "l": "« Baisser les charges : que le travail paie mieux que l'assistanat. »", "ouverte": 9, "fermee": 10 },
+      { "id": "heures", "l": "« Défiscaliser les heures supplémentaires et le travail le dimanche. »", "ouverte": 8, "fermee": 8 },
+      { "id": "cheque", "l": "« Un chèque énergie pour les classes moyennes, financé par des économies. »", "ouverte": 7, "fermee": 2 } ] },
+    { "id": "rn", "q": "Faut-il des accords avec le RN aux élections ?", "r": [
+      { "id": "jamais", "l": "« Jamais. Nos valeurs ne sont pas les leurs. »", "ouverte": 10, "fermee": 4 },
+      { "id": "electeurs", "l": "« Pas d'alliance, mais je parle à leurs électeurs, qui sont souvent des nôtres. »", "ouverte": 9, "fermee": 10 },
+      { "id": "union", "l": "« L'union des droites est la seule façon de gagner. »", "ouverte": 2, "fermee": 9 } ] },
+    { "id": "europe", "q": "Quelle place pour la France en Europe ?", "r": [
+      { "id": "souverain", "l": "« Une Europe des nations : la France décide d'abord chez elle. »", "ouverte": 6, "fermee": 10 },
+      { "id": "puissance", "l": "« Une Europe puissance : défense commune et industrie européenne. »", "ouverte": 10, "fermee": 6 },
+      { "id": "reformer", "l": "« Moins de normes, plus de résultats : réformer Bruxelles de l'intérieur. »", "ouverte": 8, "fermee": 8 } ] }
+  ]
+}
