@@ -1,10 +1,12 @@
 import { useState, lazy, Suspense } from 'react';
 import { useGame, useMe } from '../../store';
-import { LAWS } from '../../data/laws';
+import { LAWS, lawWithParam, DEALS } from '../../data/laws';
 import { PORTFOLIOS } from '../../data/france';
 import { PolPortrait, Stat, Tabs, democracyLabel, knownRange, leanColor, reliability } from '../components';
 import { lean } from '../../engine/media';
-import { majorityParties, campSeats, voteChamber, can493 } from '../../engine/politics';
+import { majorityParties, campSeats, voteChamber, can493, dealBonus, TAX_BASE, TAX_LINES, taxEffects } from '../../engine/politics';
+import { cohabPM } from '../../engine/core';
+import type { Taxes } from '../../engine/types';
 import { indicators } from '../../engine/v2';
 import { dist } from '../../engine/ideology';
 import type { Budget } from '../../engine/types';
@@ -27,6 +29,17 @@ export default function Government() {
           <div className="sub">Popularité {Math.round(country.approval)} % · Ton camp : {campSeats(s, country, g)} sièges sur {country.chambers[0]?.seats} · Solidité {indicators(s, ctx.pl).solidite}/100{indicators(s, ctx.pl).grace > 0 ? ` · État de grâce : encore ${indicators(s, ctx.pl).grace} jours` : ''} · <span style={{ color: demo.c }}>{demo.t}</span></div>
         </div>
       </div>
+      {(() => {
+        const pm = cohabPM(s, country.id);
+        if (!pm) return null;
+        const mePM = pm.id === ctx.pl.id;
+        return (
+          <div className="card hl" style={{ marginBottom: 12 }}>
+            <b>🤝 Cohabitation</b>
+            <p className="small muted" style={{ marginTop: 4 }}>{mePM ? `Tu es Premier ministre face à un président de l'autre camp (${s.pols[country.leaderId!]?.name}). Tu gouvernes : lois, budget, ministres. Les Armées et les Affaires étrangères restent son domaine réservé.` : `${s.pols[pm.polId].name} (l'autre joueur) est ton Premier ministre. Il/elle gouverne au quotidien. Il te reste le domaine réservé (Armées, Affaires étrangères), le référendum et la dissolution.`}</p>
+          </div>
+        );
+      })()}
       <Tabs value={tab} onChange={setTab} items={[{ id: 'equipe', label: 'Mon équipe' }, { id: 'lois', label: 'Lois' }, { id: 'budget', label: 'Budget' }, { id: 'regime', label: 'Démocratie ↔ dictature' }]} />
       {tab === 'equipe' && <Team />}
       {tab === 'lois' && <Laws />}
@@ -125,12 +138,14 @@ function Laws() {
   const g = s.govs[country.id]!;
   const fr = country.id === '250';
   const [busy, setBusy] = useState(false);
+  const [prep, setPrep] = useState<string | null>(null);
   const adopted = new Set(g.laws.filter((l) => l.status === 'adoptee').map((l) => l.id));
-  const propose = async (id: string, use493 = false) => {
+  const propose = async (id: string, use493 = false, param?: number, deals?: Record<string, string>) => {
     setBusy(true);
-    const r = await dispatch({ t: 'law', lawId: id, use493 });
+    const r = await dispatch({ t: 'law', lawId: id, use493, param, deals });
     setBusy(false);
-    if (r.data?.an?.seats) setUI({ lastVote: { votes: r.data.an.seats, key: Date.now(), text: r.text, title: LAWS.find((l) => l.id === id)!.name } });
+    setPrep(null);
+    if (r.data?.an?.seats) setUI({ lastVote: { votes: r.data.an.seats, key: Date.now(), text: r.text, title: lawWithParam(LAWS.find((l) => l.id === id)!, param).name } });
     else useGame.getState().notify(r.text);
   };
   const groups = [
@@ -151,6 +166,7 @@ function Laws() {
           <p className="pre" style={{ marginTop: 10 }}>{lastVote.text}</p>
         </div>
       )}
+      {prep && <LawPrep lawId={prep} busy={busy} onClose={() => setPrep(null)} onVote={(use493, param, deals) => propose(prep, use493, param, deals)} />}
       {groups.map((grp) => (
         <div key={grp.t} className="card" style={{ marginBottom: 14 }}>
           <h3>{grp.t}</h3>
@@ -169,8 +185,7 @@ function Laws() {
                   <span className="chip green">adoptée</span>
                 ) : (
                   <div className="row" style={{ gap: 6 }}>
-                    <button className="btn sm" disabled={busy || pl.creneaux < 1} onClick={() => propose(l.id)}>Vote (1 ⏱)</button>
-                    {fr && !l.constitutional && <button className="btn sm danger" disabled={busy || pl.creneaux < 1 || !can493(s, g, l.id)} title={can493(s, g, l.id) ? 'Adopter sans vote, au risque d\'une motion de censure' : 'Déjà utilisé sur un autre texte pendant cette session'} onClick={() => propose(l.id, true)}>49.3</button>}
+                    <button className="btn sm primary" disabled={busy || pl.creneaux < 1} onClick={() => setPrep(l.id)}>{l.param ? 'Régler et négocier' : 'Préparer le vote'}</button>
                   </div>
                 )}
               </div>
@@ -195,6 +210,84 @@ function PleinsPouvoirs() {
   );
 }
 
+/** L-01 + L-15 · régler la loi, puis négocier les voix groupe par groupe. */
+function LawPrep({ lawId, busy, onClose, onVote }: { lawId: string; busy: boolean; onClose: () => void; onVote: (use493: boolean, param?: number, deals?: Record<string, string>) => void }) {
+  const ctx = useMe()!;
+  const { s, pl, country } = ctx;
+  const g = s.govs[country.id]!;
+  const base = LAWS.find((l) => l.id === lawId)!;
+  const [param, setParam] = useState<number | undefined>(base.param?.def);
+  const [deals, setDeals] = useState<Record<string, string>>({});
+  const law = lawWithParam(base, param);
+  const ch = country.chambers[0];
+  const maj = majorityParties(s, g);
+  const gb = ch ? dealBonus(s, pl, ch, deals) : {};
+  const v = ch ? voteChamber(s, country, ch, law, g, 0, gb) : null;
+  const fr = country.id === '250';
+  const fx = law.fx;
+  const f = (x?: number, suf = '') => (x === undefined ? null : `${x > 0 ? '+' : ''}${x.toFixed(2).replace('.', ',')}${suf}`);
+  return (
+    <div className="overlay" style={{ background: 'rgba(4,7,14,.9)' }} onClick={onClose}>
+      <div className="card" style={{ width: 'min(760px, 96vw)', maxHeight: '88vh', overflowY: 'auto' }} onClick={(e) => e.stopPropagation()}>
+        <h2 style={{ marginBottom: 4 }}>{law.name}</h2>
+        <p className="small muted">{base.desc}</p>
+        {base.param && (
+          <div style={{ margin: '14px 0' }}>
+            <div className="row small"><span>{base.param.label}</span><b className="right num gold">{String(param).replace('.', ',')}{base.param.unit}</b></div>
+            <input type="range" min={base.param.min} max={base.param.max} step={base.param.step} value={param} onChange={(e) => setParam(+e.target.value)} />
+            <p className="tiny muted">Plus tu vas loin, plus les effets sont forts, et plus la loi est clivante au Parlement.</p>
+          </div>
+        )}
+        <div className="row wrap small" style={{ gap: 6, margin: '8px 0' }}>
+          {f(fx.growth, ' pt de croissance') && <span className="chip">{f(fx.growth, ' pt de croissance')}</span>}
+          {f(fx.unemployment, ' pt de chômage') && <span className="chip">{f(fx.unemployment, ' pt de chômage')}</span>}
+          {f(fx.deficit, ' pt de déficit') && <span className="chip">{f(fx.deficit, ' pt de déficit')}</span>}
+          {f(fx.tension, ' tension sociale') && <span className="chip">{f(fx.tension, ' tension sociale')}</span>}
+        </div>
+        {(fx.growth || fx.unemployment) && <p className="tiny dim">Les effets sur la croissance et l'emploi n'arrivent qu'en partie tout de suite : le reste se fait sentir 1 à 3 ans plus tard.</p>}
+        {ch && v && (
+          <>
+            <div className="sep" />
+            <h3>Négocier les voix</h3>
+            <p className="tiny muted" style={{ marginBottom: 8 }}>Pour chaque groupe, tu peux proposer un marché. Ça aide à faire passer la loi, mais chaque marché a un prix.</p>
+            {ch.groups.filter((gr) => gr.seats > 0 && gr.id !== 'vac').map((gr) => {
+              const pos = v.byGroup[gr.id];
+              const mine = gr.partyIds.some((p) => maj.has(p));
+              return (
+                <div key={gr.id} className="li small">
+                  <span className="dot" style={{ background: gr.color }} />
+                  <b style={{ width: 70 }}>{gr.short}</b>
+                  <span className="muted" style={{ width: 60 }}>{gr.seats} sièges</span>
+                  <span className={'chip ' + (pos === 'pour' ? 'green' : pos === 'contre' ? 'red' : '')} style={{ width: 70, justifyContent: 'center' }}>{pos ?? '—'}</span>
+                  <select value={deals[gr.id] ?? ''} onChange={(e) => setDeals({ ...deals, [gr.id]: e.target.value })} style={{ flex: 1, minWidth: 0 }}>
+                    <option value="">{mine ? 'Pas de marché (ton camp)' : 'Pas de marché'}</option>
+                    {DEALS.map((d) => <option key={d.id} value={d.id}>{d.label}</option>)}
+                  </select>
+                </div>
+              );
+            })}
+            {Object.values(deals).some(Boolean) && (
+              <div className="tiny muted" style={{ marginTop: 6 }}>
+                {[...new Set(Object.values(deals).filter(Boolean))].map((id) => <div key={id}>• {DEALS.find((d) => d.id === id)?.cost}</div>)}
+              </div>
+            )}
+            <p style={{ marginTop: 10 }}>Estimation : <b className={v.pour > v.contre ? 'good' : 'bad'}>{v.pour} pour / {v.contre} contre / {v.abst} abstentions</b> <span className="tiny dim">(ça peut bouger le jour du vote)</span></p>
+          </>
+        )}
+        <div className="row" style={{ gap: 8, marginTop: 14 }}>
+          <button className="btn primary" disabled={busy || pl.creneaux < 1} onClick={() => onVote(false, base.param ? param : undefined, clean(deals))}>Soumettre au vote (1 ⏱)</button>
+          {fr && !base.constitutional && <button className="btn danger" disabled={busy || pl.creneaux < 1 || !can493(s, g, lawId)} title="Adopter sans vote, au risque d'une motion de censure" onClick={() => onVote(true, base.param ? param : undefined, clean(deals))}>49.3</button>}
+          <button className="btn ghost right" onClick={onClose}>Annuler</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+const clean = (d: Record<string, string>) => {
+  const o = Object.fromEntries(Object.entries(d).filter(([, v]) => v));
+  return Object.keys(o).length ? o : undefined;
+};
+
 /** Conséquences estimées (T-22) : le vote probable avant de lancer la loi. */
 function Estimate({ lawId }: { lawId: string }) {
   const ctx = useMe()!;
@@ -207,7 +300,7 @@ function Estimate({ lawId }: { lawId: string }) {
   return <span className={'chip ' + (ok ? 'green' : 'red')} title="Estimation avant le vote : ça peut bouger">≈ {v.pour} pour / {v.contre} contre</span>;
 }
 
-const BUDGET_LINES: [keyof Budget, string][] = [
+const BUDGET_LINES: [Exclude<keyof Budget, 'taxes'>, string][] = [
   ['impots', 'Pression fiscale'],
   ['social', 'Social et retraites'],
   ['education', 'Éducation'],
@@ -223,27 +316,46 @@ function BudgetView() {
   const { s, country } = ctx;
   const g = s.govs[country.id]!;
   const [b, setB] = useState<Budget>({ ...g.budget });
+  const [t, setT] = useState<Taxes>({ ...(g.budget.taxes ?? TAX_BASE) });
   const spend = b.social + b.education + b.sante + b.defense + b.securite + b.ecologie;
-  const deficitFx = -b.impots * 0.18 + spend * 0.09;
+  const tx = taxEffects(t);
+  const deficitFx = -b.impots * 0.18 + spend * 0.09 + tx.deficit;
+  const growthFx = -b.impots * 0.04 + spend * 0.012 + tx.growth;
+  const approvalFx = -b.impots * 0.06 + (b.social + b.sante + b.education) * 0.025 + tx.approval;
+  const sg = (v: number, d = 1) => (v >= 0 ? '+' : '') + v.toFixed(d).replace('.', ',');
+  const fr = country.id === '250';
   return (
     <div className="grid g2">
       <div className="card">
-        <h3>Arbitrages budgétaires</h3>
+        <h3>Dépenses</h3>
         {BUDGET_LINES.map(([k, label]) => (
           <div key={k} style={{ marginBottom: 10 }}>
             <div className="row small"><span>{label}</span><b className="right num">{b[k] > 0 ? '+' : ''}{b[k]}</b></div>
             <input type="range" min={-5} max={5} value={b[k]} onChange={(e) => setB({ ...b, [k]: +e.target.value })} />
           </div>
         ))}
-        <button className="btn primary" onClick={async () => useGame.getState().notify((await dispatch({ t: 'budget', budget: b })).text)}>Valider le budget</button>
       </div>
       <div className="card">
-        <h3>Effets attendus (par an)</h3>
-        <p>Déficit : <b className={deficitFx > 0 ? 'bad' : 'good'}>{deficitFx > 0 ? '+' : ''}{deficitFx.toFixed(1)} pt de PIB</b></p>
-        <p>Croissance : <b>{(-b.impots * 0.04 + spend * 0.012) >= 0 ? '+' : ''}{(-b.impots * 0.04 + spend * 0.012).toFixed(2)} pt</b></p>
-        <p>Popularité : <b>{(-b.impots * 0.06 + (b.social + b.sante + b.education) * 0.025) >= 0 ? '+' : ''}{(-b.impots * 0.06 + (b.social + b.sante + b.education) * 0.025).toFixed(2)} pt / mois</b></p>
-        <div className="sep" />
-        <p className="small muted">Situation actuelle : déficit {country.deficit.toFixed(1)} %, dette {Math.round(country.debt)} % du PIB. Au-delà de 120 % de dette, les agences de notation s'énervent.</p>
+        <h3>{fr ? 'Les impôts, un par un' : 'Les impôts'}</h3>
+        {TAX_LINES.map((l) => (
+          <div key={l.k} style={{ marginBottom: 10 }} title={l.help}>
+            <div className="row small"><span>{l.name}</span><b className={'right num ' + (t[l.k] > TAX_BASE[l.k] ? 'bad' : t[l.k] < TAX_BASE[l.k] ? 'good' : '')}>{l.k === 'ir' || l.k === 'fonciere' || l.k === 'succession' ? sg(t[l.k], 0) : String(t[l.k]).replace('.', ',')}{l.unit}</b></div>
+            <input type="range" min={l.min} max={l.max} step={l.step} value={t[l.k]} onChange={(e) => setT({ ...t, [l.k]: +e.target.value })} />
+            <div className="tiny dim">{l.help}</div>
+          </div>
+        ))}
+        <button className="btn sm ghost" onClick={() => setT({ ...TAX_BASE })}>Revenir aux taux actuels</button>
+      </div>
+      <div className="card" style={{ gridColumn: '1 / -1' }}>
+        <h3>Effets attendus</h3>
+        <div className="grid g4" style={{ gap: 8 }}>
+          <div><div className="tiny muted">Recettes en plus</div><b className="num">{sg(tx.recettes, 2)} pt de PIB</b></div>
+          <div><div className="tiny muted">Déficit (par an)</div><b className={'num ' + (deficitFx > 0 ? 'bad' : 'good')}>{sg(deficitFx, 2)} pt de PIB</b></div>
+          <div><div className="tiny muted">Croissance</div><b className="num">{sg(growthFx, 2)} pt</b></div>
+          <div><div className="tiny muted">Popularité</div><b className="num">{sg(approvalFx, 2)} pt / mois</b></div>
+        </div>
+        <p className="small muted" style={{ marginTop: 10 }}>Situation actuelle : déficit {country.deficit.toFixed(1)} %, dette {Math.round(country.debt)} % du PIB. Au-delà de 120 % de dette, les agences de notation s'énervent. Toucher aux impôts fait aussi bouger ton image : la TVA pèse sur les petits revenus, la CSG sur les retraités, l'IR sur les classes moyennes et aisées.</p>
+        <button className="btn primary" style={{ marginTop: 10 }} onClick={async () => useGame.getState().notify((await dispatch({ t: 'budget', budget: { ...b, taxes: t } })).text)}>Valider le budget</button>
       </div>
     </div>
   );

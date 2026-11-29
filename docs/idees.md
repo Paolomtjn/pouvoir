@@ -452,7 +452,7 @@ Le cœur du jeu, c'est le vote. Ici, l'idée est de passer de 9 catégories à u
 
 ### Rendre l'opinion vivante
 
-- [ ] **B-11 · Les sujets prioritaires qui bougent** — ★★★ indispensable · taille moyen
+- [x] **B-11 · Les sujets prioritaires qui bougent** — ★★★ indispensable · taille moyen
   - Un classement « Les sujets qui comptent pour vous » publié chaque mois, qui bouge selon l'actu : un attentat fait monter la sécurité, une canicule l'écologie.
 - [ ] **B-12 · L'humeur du pays en un mot** — ★★ très bien · taille petit
   - « Colère », « inquiétude », « résignation », « espoir » : une humeur générale qui change le poids des discours (un pays en colère adore les clivants).
@@ -522,7 +522,7 @@ Football Manager fait aimer ses personnages en leur donnant une vie. Ici, ton pe
 
 ### Monter les échelons
 
-- [ ] **C-10 · Les mandats locaux jouables** — ★★★ indispensable · taille gros
+- [x] **C-10 · Les mandats locaux jouables** — ★★★ indispensable · taille gros
   - Conseiller municipal, maire, conseiller départemental et régional, président de région : chacun donne des pouvoirs, du réseau et des parrainages.
 - [ ] **C-11 · Le cumul interdit** — ★★ très bien · taille petit
   - Comme en vrai : un député ne peut pas être maire. Il faut choisir, et chaque choix a un coût.
@@ -580,9 +580,9 @@ Football Manager fait aimer ses personnages en leur donnant une vie. Ici, ton pe
 
 Dans FM, ton staff fait la différence. Ici, tu recrutes des vraies personnes avec des stats, des salaires, des défauts, et qui peuvent partir chez l'adversaire.
 
-- [ ] **D-01 · Recruter son équipe de campagne** — ★★★ indispensable · taille gros
+- [x] **D-01 · Recruter son équipe de campagne** — ★★★ indispensable · taille gros
   - Directeur·rice de campagne, dircom, plume, trésorier·ère, conseiller·e politique, responsable du numérique, porte-parole, chef·fe de cabinet. Chacun a des stats.
-- [ ] **D-02 · Des stats pour chaque membre** — ★★★ indispensable · taille moyen
+- [x] **D-02 · Des stats pour chaque membre** — ★★★ indispensable · taille moyen
   - Talent, loyauté, réseau, discrétion, expérience, salaire. Un bon dircom rate moins les interviews ; une plume talentueuse améliore les discours.
 - [ ] **D-03 · Le marché des conseillers** — ★★ très bien · taille moyen
   - Des conseillers libres, d'autres qui travaillent pour des rivaux et qu'on peut débaucher. Le « mercato » des communicants.
@@ -626,7 +626,7 @@ Le parti, c'est ton club. Il a ses courants, son argent, ses barons, ses militan
   - Débats internes, vote des adhérents ou primaire ouverte avec bureaux de vote. Le perdant peut rester loyal… ou partir.
 - [ ] **E-04 · Le bureau politique** — ★★ très bien · taille moyen
   - L'instance qui décide des investitures et des alliances. Il faut y avoir une majorité.
-- [ ] **E-05 · Les investitures aux législatives** — ★★★ indispensable · taille gros
+- [x] **E-05 · Les investitures aux législatives** — ★★★ indispensable · taille gros
   - Choisir qui ton parti présente dans chaque circonscription : un fidèle, une star locale, un parachuté. Les déçus peuvent partir en dissidence.
 - [ ] **E-06 · Les dissidents** — ★★ très bien · taille petit
   - Un candidat non investi se présente quand même et divise ton camp.
@@ -769,7 +769,7 @@ Les médias deviennent des personnages : avec des journalistes, une mémoire, de
 
 - [ ] **G-01 · Des journalistes avec un nom** — ★★★ indispensable · taille moyen
   - Chaque média a ses intervieweurs vedettes (fictifs ou réels), avec leur style : dur, complaisant, technique, provocateur.
-- [ ] **G-02 · La relation avec chaque média** — ★★★ indispensable · taille moyen
+- [x] **G-02 · La relation avec chaque média** — ★★★ indispensable · taille moyen
   - Chaque rédaction a une jauge envers toi : exclusivités si tu la soignes, enquêtes si tu l'attaques.
 - [ ] **G-03 · Les propriétaires des médias** — ★★ très bien · taille moyen
   - Bolloré, Bouygues, LVMH, Dassault, Kretinsky, Niel… Leurs intérêts influencent la ligne de leurs médias.
@@ -908,7 +908,7 @@ Rendre ces moments plus intenses, comme des vrais matchs.
   - Un temps limité pour choisir ta réponse : plus réaliste et plus stressant.
 - [ ] **I-03 · Les questions surprises sur les prix** — ★★ très bien · taille petit
   - « Combien coûte une baguette ? » « Le prix d'un ticket de métro ? » Les questions de terrain qui piègent.
-- [ ] **I-04 · La petite phrase** — ★★★ indispensable · taille moyen
+- [x] **I-04 · La petite phrase** — ★★★ indispensable · taille moyen
   - Une réponse peut devenir une petite phrase reprise partout pendant une semaine.
 - [ ] **I-05 · Le choix du ton** — ★★ très bien · taille moyen
   - Pour chaque réponse : calme, combatif, ironique, émouvant. Le ton change l'effet selon le média et ton image.
@@ -939,13 +939,13 @@ Rendre ces moments plus intenses, comme des vrais matchs.
   - Débats aux municipales, aux législatives, en primaire.
 - [ ] **I-17 · Refuser un débat** — ★★ très bien · taille petit
   - La chaise vide : on te reproche de fuir, mais tu évites le risque.
-- [ ] **I-18 · Le duel de l'entre-deux-tours en grand** — ★★★ indispensable · taille gros
+- [x] **I-18 · Le duel de l'entre-deux-tours en grand** — ★★★ indispensable · taille gros
   - Un mode spécial, plus long, avec un vrai décor 3D, la phrase d'ouverture, la conclusion et un sondage final.
 - [ ] **I-19 · Les fact-checks après le débat** — ★★ très bien · taille petit
   - Le lendemain, les médias comptent les erreurs de chacun.
 - [ ] **I-20 · Les commentateurs après le débat** — ★ bonus · taille petit
   - Un plateau d'après-débat où des éditorialistes disent qui a gagné.
-- [ ] **I-21 · Le mini-jeu de meeting** — ★★★ indispensable · taille gros
+- [x] **I-21 · Le mini-jeu de meeting** — ★★★ indispensable · taille gros
   - Choisir tes punchlines dans l'ordre, gérer l'ambiance de la salle, déclencher les slogans et les ovations.
 - [ ] **I-22 · L'ambiance de la salle** — ★★ très bien · taille moyen
   - Les militants scandent ton nom, les sifflets fusent quand tu cites un rival.
@@ -1086,7 +1086,7 @@ Toutes les élections, avec leurs vraies règles, et un cycle qui ne s'arrête j
 
 ### Toutes les autres élections
 
-- [ ] **K-16 · Les législatives à 577 circonscriptions** — ★★★ indispensable · taille gros
+- [x] **K-16 · Les législatives à 577 circonscriptions** — ★★★ indispensable · taille gros
   - Deux tours, la barre des 12,5 % des inscrits pour aller au 2nd tour, les triangulaires, les désistements, les candidats locaux.
 - [ ] **K-17 · Les municipales (2032)** — ★★★ indispensable · taille gros
   - Choisir une ville, constituer une liste, faire campagne, fusionner des listes entre les deux tours. Les grandes villes comme trophées.
@@ -1109,7 +1109,7 @@ Toutes les élections, avec leurs vraies règles, et un cycle qui ne s'arrête j
 
 ### Stratégie de campagne
 
-- [ ] **K-26 · La stratégie de campagne façon tactique FM** — ★★★ indispensable · taille moyen
+- [x] **K-26 · La stratégie de campagne façon tactique FM** — ★★★ indispensable · taille moyen
   - Choisir sa ligne (rassembler, cliver, cibler une catégorie), son ton (offensif, apaisé) et sa cible principale. Le jeu calcule l'effet.
 - [ ] **K-27 · La carte de campagne** — ★★★ indispensable · taille moyen
   - Choisir où aller chaque semaine sur une carte de France, avec les régions à conquérir et celles déjà acquises.
@@ -1127,7 +1127,7 @@ Toutes les élections, avec leurs vraies règles, et un cycle qui ne s'arrête j
   - Une primaire ouverte entre plusieurs partis d'un même camp, avec des règles à négocier.
 - [ ] **K-34 · La campagne du 2nd tour** — ★★★ indispensable · taille moyen
   - Deux semaines de campagne à part : ralliements, débat, appels au vote, abstention à combattre.
-- [ ] **K-35 · Les soutiens des perdants** — ★★★ indispensable · taille moyen
+- [x] **K-35 · Les soutiens des perdants** — ★★★ indispensable · taille moyen
   - Négocier avec les éliminés du 1er tour : postes, mesures reprises, en échange d'un appel à voter pour toi.
 
 
@@ -1137,7 +1137,7 @@ Rendre la fabrique de la loi plus fine : amendements, commissions, navettes, all
 
 ### La fabrique de la loi
 
-- [ ] **L-01 · Les lois à la carte** — ★★★ indispensable · taille gros
+- [x] **L-01 · Les lois à la carte** — ★★★ indispensable · taille gros
   - Régler soi-même les paramètres : l'âge de départ à la retraite, le taux d'un impôt, le montant d'une aide. Chaque réglage change les effets et les votes.
 - [ ] **L-02 · Les amendements** — ★★★ indispensable · taille gros
   - Les groupes déposent des amendements. Les accepter peut acheter leurs voix, mais change le texte.
@@ -1165,7 +1165,7 @@ Rendre la fabrique de la loi plus fine : amendements, commissions, navettes, all
   - Chaque député a un nom, une circonscription, un caractère. Certains votent contre leur groupe.
 - [ ] **L-14 · Les groupes charnières** — ★★★ indispensable · taille moyen
   - LIOT, les indépendants, les petits groupes deviennent les faiseurs de rois quand personne n'a la majorité.
-- [ ] **L-15 · Négocier vote par vote** — ★★★ indispensable · taille moyen
+- [x] **L-15 · Négocier vote par vote** — ★★★ indispensable · taille moyen
   - Promettre une mesure, un poste ou une subvention locale pour gagner quelques voix.
 - [ ] **L-16 · Les commissions d'enquête** — ★★ très bien · taille moyen
   - L'Assemblée enquête sur ton gouvernement : auditions publiques, rapports qui font mal.
@@ -1296,7 +1296,7 @@ Gouverner doit devenir aussi riche que faire campagne : des arbitrages, des chif
   - Après une censure, il faut un nouveau PM qui ne sera pas censuré. Des négociations comme en 2024-2025.
 - [ ] **M-06 · La cohabitation** — ★★★ indispensable · taille gros
   - Si l'Assemblée est contre toi, tu dois nommer un PM de l'autre camp. Il gouverne, tu gardes la défense et l'international.
-- [ ] **M-07 · Les effets à retardement** — ★★★ indispensable · taille moyen
+- [x] **M-07 · Les effets à retardement** — ★★★ indispensable · taille moyen
   - Une loi a un effet immédiat (la colère) et un effet dans 2 ou 3 ans (les résultats). Il faut tenir jusque-là.
 - [ ] **M-08 · Les administrations** — ★ bonus · taille moyen
   - Chaque ministère a une administration plus ou moins efficace et docile, qui peut traîner des pieds.
@@ -1305,7 +1305,7 @@ Gouverner doit devenir aussi riche que faire campagne : des arbitrages, des chif
 
 ### Le budget détaillé
 
-- [ ] **M-10 · Les vrais impôts** — ★★★ indispensable · taille gros
+- [x] **M-10 · Les vrais impôts** — ★★★ indispensable · taille gros
   - TVA, impôt sur le revenu, impôt sur les sociétés, CSG, taxe foncière, droits de succession : chacun réglable, avec ses gagnants et ses perdants.
 - [ ] **M-11 · Le budget de chaque ministère** — ★★★ indispensable · taille gros
   - Répartir l'argent ministère par ministère. Un ministre mal doté se plaint.
@@ -1780,7 +1780,7 @@ Le livre le dit : 52 modèles, c'est trop peu. Voici 150 idées d'événements, 
 
 ### Mécaniques des événements
 
-- [ ] **P-151 · Des chaînes d'événements** — ★★★ indispensable · taille gros
+- [x] **P-151 · Des chaînes d'événements** — ★★★ indispensable · taille gros
   - Un événement en entraîne d'autres sur des semaines, comme une vraie histoire (grève, puis blocage, puis négociation, puis accord ou crise).
 - [ ] **P-152 · Le calendrier réel** — ★★★ indispensable · taille moyen
   - Les événements suivent le vrai calendrier : rentrée, Toussaint, fêtes, vacances, grands événements sportifs.
@@ -1912,15 +1912,15 @@ Le mode à deux est ce qui rend ton jeu unique. Voici de quoi le rendre encore p
 
 ### Rivaux ou alliés
 
-- [ ] **S-01 · La cohabitation entre joueurs** — ★★★ indispensable · taille gros
+- [x] **S-01 · La cohabitation entre joueurs** — ★★★ indispensable · taille gros
   - Un joueur président, l'autre Premier ministre de l'autre camp. Le jeu partage les pouvoirs : coopérer ou se saboter.
-- [ ] **S-02 · Le débat entre les deux joueurs** — ★★★ indispensable · taille gros
+- [x] **S-02 · Le débat entre les deux joueurs** — ★★★ indispensable · taille gros
   - Le mini-jeu de débat en face à face entre deux humains, chacun sur son écran, avec choix simultanés.
 - [ ] **S-03 · Le duo président / Premier ministre du même camp** — ★★★ indispensable · taille gros
   - Un joueur à l'Élysée, l'autre à Matignon : alliés, mais un seul peut être candidat la prochaine fois.
 - [ ] **S-04 · Les deux joueurs dans le même parti** — ★★★ indispensable · taille moyen
   - Rivaux internes : primaire, congrès, courants. Le parti peut exploser.
-- [ ] **S-05 · Le pacte écrit** — ★★★ indispensable · taille moyen
+- [x] **S-05 · Le pacte écrit** — ★★★ indispensable · taille moyen
   - Un vrai contrat entre joueurs (« tu te retires, je te nomme Premier ministre »), enregistré par le jeu, avec un malus de crédibilité si on le trahit.
 - [ ] **S-06 · La promesse publique** — ★★ très bien · taille petit
   - Une promesse faite à l'autre joueur devant les médias : la briser coûte plus cher qu'en privé.
@@ -1984,7 +1984,7 @@ Plus il y a de mécaniques, plus il faut un jeu clair. Ces idées évitent que l
 
 - [ ] **T-01 · Un vrai tutoriel** — ★★★ indispensable · taille moyen
   - Une première partie guidée sur 2 semaines de jeu, avec un conseiller qui explique chaque écran.
-- [ ] **T-02 · Le conseiller qui explique** — ★★★ indispensable · taille moyen
+- [x] **T-02 · Le conseiller qui explique** — ★★★ indispensable · taille moyen
   - Un bouton « Pourquoi ? » sur chaque chiffre : pourquoi ma cote a baissé, pourquoi cette loi a été rejetée.
 - [x] **T-03 · Plusieurs emplacements de sauvegarde** — ★★★ indispensable · taille petit
   - Au moins 5 sauvegardes, avec le nom de la partie, la date en jeu et une miniature.
@@ -2052,7 +2052,7 @@ Ce qui fait qu'on a envie de relancer une partie le soir.
   - Ton avatar face au journaliste, avec caméras, lumières et bandeau « EN DIRECT ».
 - [ ] **U-08 · La foule de meeting en 3D** — ★★ très bien · taille gros
   - Une salle qui se remplit selon ta popularité, avec drapeaux et pancartes.
-- [ ] **U-09 · La carte de France qui s'allume** — ★★★ indispensable · taille moyen
+- [x] **U-09 · La carte de France qui s'allume** — ★★★ indispensable · taille moyen
   - Les départements qui se colorent à 20 h, un par un.
 - [ ] **U-10 · Les unes de journaux générées** — ★★★ indispensable · taille moyen
   - Des unes qui ressemblent à de vrais journaux (sans copier les vrais logos), avec ta photo et un titre.
@@ -2088,7 +2088,7 @@ Ce qui fait qu'on a envie de relancer une partie le soir.
 
 Des idées pour que le jeu ressemble encore plus au vrai fonctionnement de la politique française.
 
-- [ ] **V-01 · Les packs d'actualité** — ★★★ indispensable · taille moyen
+- [x] **V-01 · Les packs d'actualité** — ★★★ indispensable · taille moyen
   - Un fichier de mise à jour (personnalités, sondages, événements) que tu prépares chaque mois et importes dans le jeu. Le jeu reste sans IA et hors ligne.
 - [ ] **V-02 · Les vraies déclarations publiques** — ★ bonus · taille moyen
   - Des phrases réellement prononcées par les personnalités, reprises dans leurs fiches (à garder courtes et sourcées).
@@ -2185,7 +2185,7 @@ Pour que chaque partie soit différente et qu'on ait envie d'y revenir pendant d
   - Un mode où une seule grosse erreur peut finir ta carrière.
 - [ ] **W-23 · Les adversaires IA plus malins** — ★★★ indispensable · taille gros
   - Des candidats IA avec des stratégies différentes : certains attaquent, d'autres attendent, d'autres trahissent.
-- [ ] **W-24 · La personnalité des IA** — ★★★ indispensable · taille moyen
+- [x] **W-24 · La personnalité des IA** — ★★★ indispensable · taille moyen
   - Chaque personnalité réelle gérée par l'ordinateur a un style de jeu (Mélenchon clive, Philippe attend, Bardella mise sur TikTok).
 
 
@@ -2193,9 +2193,9 @@ Pour que chaque partie soit différente et qu'on ait envie d'y revenir pendant d
 
 Des chantiers moins visibles mais qui rendent tout le reste possible. Formulés simplement, pour que Claude Code sache quoi faire.
 
-- [ ] **X-01 · Séparer les données du code** — ★★★ indispensable · taille moyen
+- [x] **X-01 · Séparer les données du code** — ★★★ indispensable · taille moyen
   - Mettre personnalités, médias, lois, thèmes et événements dans des fichiers de données (JSON) plutôt que dans le code. Ajouter du contenu devient facile.
-- [ ] **X-02 · Un format d'événement unique** — ★★★ indispensable · taille moyen
+- [x] **X-02 · Un format d'événement unique** — ★★★ indispensable · taille moyen
   - Un modèle commun pour tous les événements : conditions, texte avec variantes, choix, effets, suites programmées.
 - [ ] **X-03 · Un moteur d'effets commun** — ★★★ indispensable · taille moyen
   - Tous les effets (sur une jauge, une catégorie, une relation) passent par la même fonction. Plus simple à équilibrer.

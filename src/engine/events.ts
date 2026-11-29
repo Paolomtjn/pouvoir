@@ -1704,6 +1704,11 @@ export function ctxOf(s: GameState, pl: Player): Ctx {
   return { s, pl, me, party: pl.partyId ? s.parties[pl.partyId] ?? null : null, c, gov: s.govs[c.id], chef };
 }
 
+/** Crochets appelés à chaque événement envoyé (sujets qui bougent, etc.). */
+export const DELIVER_HOOKS: ((s: GameState, pl: Player, tplId: string) => void)[] = [];
+/** Réponses spéciales enregistrées par d'autres modules (ex. « _pacte »). */
+export const SPECIAL_HOOKS: Record<string, (s: GameState, pl: Player, choiceId: string, p: Record<string, any>) => string> = {};
+
 function deliver(s: GameState, pl: Player, t: Tpl, p: Record<string, any>) {
   const x = ctxOf(s, pl);
   const spec = t.make(x, p);
@@ -1714,6 +1719,7 @@ function deliver(s: GameState, pl: Player, t: Tpl, p: Record<string, any>) {
     ref: { tpl: t.id, p: spec.p ?? p },
   });
   s.cooldowns[pl.id + ':' + t.id] = s.day;
+  for (const h of DELIVER_HOOKS) h(s, pl, t.id);
   return true;
 }
 
@@ -1784,6 +1790,7 @@ export function resolveChoice(s: GameState, pl: Player, msgId: string, choiceId:
 }
 
 function specialChoice(s: GameState, pl: Player, tpl: string, choiceId: string, p: Record<string, any>): string {
+  if (SPECIAL_HOOKS[tpl]) return SPECIAL_HOOKS[tpl](s, pl, choiceId, p);
   if (tpl === '_endorse') {
     if (choiceId.startsWith('end_')) {
       const id = choiceId.slice(4);
@@ -1821,6 +1828,35 @@ function specialChoice(s: GameState, pl: Player, tpl: string, choiceId: string, 
       return 'Les élections sont reportées d\'un an « en raison des circonstances exceptionnelles ».';
     }
     return 'Le scrutin se déroulera normalement.';
+  }
+  if (tpl === '_investiture') {
+    const party = pl.partyId ? s.parties[pl.partyId] : null;
+    if (choiceId === 'stars') {
+      pl.flags.investiture = 2;
+      if (party) party.cohesion = clamp(party.cohesion - 3, 0, 100);
+      return 'Tes stars locales partent en campagne. Quelques fidèles écartés grognent.';
+    }
+    if (choiceId === 'parachutes') {
+      pl.flags.investiture = 3;
+      return 'Tu parachutes des candidats. Pas cher, mais les fédérations locales râlent.';
+    }
+    pl.flags.investiture = 1;
+    if (party) party.cohesion = clamp(party.cohesion + 5, 0, 100);
+    if (choiceId.startsWith('ally_')) {
+      pl.ally = choiceId.slice(5);
+      addNews(s, '250', `Accord de désistement entre ${party?.short} et ${s.parties[pl.ally]?.short} pour les législatives`, 'election');
+      return `Accord signé avec ${s.parties[pl.ally]?.short} : dans chaque circonscription, le moins bien placé des deux se retire.`;
+    }
+    return 'Tu investis des fidèles. Le parti fait bloc.';
+  }
+  if (tpl === '_cumul') {
+    const me = s.pols[pl.polId];
+    if (choiceId === 'depute') {
+      me.mandates = me.mandates.filter((m) => !m.startsWith('maire:'));
+      return 'Tu quittes la mairie pour l\'Assemblée.';
+    }
+    me.mandates = me.mandates.filter((m) => m !== 'depute');
+    return 'Tu restes maire et tu laisses ton siège de député·e à ton suppléant.';
   }
   if (tpl === '_p2alliance') {
     const from = s.players.find((x) => x.id === p.from);

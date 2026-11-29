@@ -156,6 +156,7 @@ label.lbl { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; c
 .choice { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 14px 16px; border-radius: 10px; background: var(--panel); border: 1px solid var(--line2); margin-bottom: 8px; transition: border-color .15s, background .15s; min-height: 52px; }
 .choice:hover { border-color: var(--gold); background: var(--panel2); }
 .choice .t { font-weight: 650; }
+.choice.on { border-color: var(--gold); background: rgba(212,175,55,.08); }
 .outcome { margin-top: 16px; padding: 14px 16px; border-radius: 10px; background: rgba(212,175,55,.08); border: 1px solid rgba(212,175,55,.35); }
 @media (max-width: 900px) { .inbox { grid-template-columns: 1fr; } .inbox.has-sel .inbox-list { display: none; } .inbox:not(.has-sel) .msg-view { display: none; } }
 

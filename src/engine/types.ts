@@ -257,6 +257,7 @@ export interface ElectionResult {
   results: { id: string; name: string; color: string; pct: number; seats?: number }[];
   turnout: number;
   winner: string;
+  map?: Record<string, string>; // département -> couleur du gagnant
 }
 
 export interface Minister {
@@ -269,11 +270,22 @@ export interface LawState {
   uid: string;
   status: 'projet' | 'adoptee' | 'rejetee' | 'censuree' | 'retiree';
   day: number;
+  param?: number;
   votes?: { pour: number; contre: number; abst: number; byGroup: Record<string, 'pour' | 'contre' | 'abst'> };
   via493?: boolean;
 }
 
+export interface Taxes {
+  tva: number; // taux normal (%)
+  ir: number; // variation du barème de l'impôt sur le revenu (%)
+  is: number; // impôt sur les sociétés (%)
+  csg: number; // CSG (%)
+  fonciere: number; // variation de la taxe foncière (%)
+  succession: number; // variation des droits de succession (%)
+}
+
 export interface Budget {
+  taxes?: Taxes;
   impots: number; // -10..10 (variation de pression fiscale)
   social: number;
   education: number;
@@ -330,6 +342,35 @@ export interface Player {
   partyConfidence?: number;
   alerts?: { polls: boolean; infos: boolean; unes: boolean };
   hackUntil?: number;
+  home?: string; // département d'attache (circonscription)
+  ally?: string; // parti allié pour les désistements
+  staffV3?: StaffMember[];
+  strategy?: { ligne: string; ton: string; cible: string };
+  mandatsLocaux?: string[];
+  pp?: { quote: string; day: number; good: boolean };
+  snap?: { day: number; seg: Record<string, number>; total: number; approval: number };
+}
+
+export interface Pact {
+  id: string;
+  from: string; // id du joueur qui propose
+  to: string;
+  clauses: string[];
+  day: number;
+  until: number;
+  status: 'propose' | 'actif' | 'trahi' | 'expire' | 'refuse';
+  breaker?: string;
+}
+
+export interface StaffMember {
+  id: string;
+  role: string;
+  name: string;
+  talent: number;
+  loyalty: number;
+  discretion: number;
+  network: number;
+  salary: number; // k€ par mois
 }
 
 export interface Accomplice {
@@ -387,6 +428,8 @@ export interface FranceState {
   salience: Ideo;
   mood: number; // -100..100 humeur du pays
   debtCrisis: number;
+  lastLeg?: number; // jour des dernières législatives
+  topics?: Record<string, number>; // importance des sujets 0..100 (B-11)
 }
 
 export interface GameState {
@@ -412,6 +455,11 @@ export interface GameState {
   chat: ChatMsg[];
   rel: Record<string, number>; // relations entre pays 'a|b' -> -100..100
   unes?: { day: number; items: Une[] }[];
+  delayed?: { day: number; countryId: string; label: string; fx: { growth?: number; unemployment?: number; deficit?: number; approval?: number } }[];
+  pacts?: Pact[];
+  pvp?: Record<string, Record<string, any>>;
+  packEvents?: any[];
+  packs?: string[];
   front?: number; // force du front républicain (s'use avec le temps)
   idc: number;
   running: boolean;
@@ -423,12 +471,16 @@ export type Action =
   | { t: 'interview'; mediaId: string; answers: string[]; qids: string[] }
   | { t: 'social'; platform: string; theme: string; stance: string; tone: string }
   | { t: 'act'; act: string; target?: string; extra?: any }
-  | { t: 'law'; lawId: string; use493?: boolean }
+  | { t: 'law'; lawId: string; use493?: boolean; param?: number; deals?: Record<string, string> }
   | { t: 'budget'; budget: any }
   | { t: 'appoint'; portfolio: string; polId: string }
-  | { t: 'debate'; rivalId: string; picks: { stance: string; tactic: string }[]; themes: string[] }
+  | { t: 'debate'; rivalId: string; picks: { stance: string; tactic: string }[]; themes: string[]; opening?: string; closing?: string }
   | { t: 'ready'; ready: boolean }
   | { t: 'chat'; text: string }
   | { t: 'program'; measure: string; add: boolean }
   | { t: 'style'; avatar: Avatar }
-  | { t: 'alerts'; alerts: { polls: boolean; infos: boolean; unes: boolean } };
+  | { t: 'alerts'; alerts: { polls: boolean; infos: boolean; unes: boolean } }
+  | { t: 'strategy'; strategy: { ligne: string; ton: string; cible: string } }
+  | { t: 'pack'; pack: any }
+  | { t: 'pacte'; clauses: string[]; days: number }
+  | { t: 'staff'; hire?: string; fire?: string };

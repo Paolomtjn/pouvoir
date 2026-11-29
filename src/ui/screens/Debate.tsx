@@ -1,56 +1,108 @@
-import { useState } from 'react';
+import { useEffect, useState, lazy, Suspense } from 'react';
 import { useGame, useMe } from '../../store';
-import { buildDebate, DEBATE_TACTICS, lean } from '../../engine/media';
+import { buildDebate, DEBATE_TACTICS, lean, OPENINGS, CLOSINGS } from '../../engine/media';
+import { pvpKey } from '../../engine/sim';
 import { THEME_BY_ID } from '../../data/themes';
-import { PolPortrait, leanColor, Bar } from '../components';
+import { PolPortrait, leanColor, Bar, visible } from '../components';
+
+const DuelStudio = lazy(() => import('../three/Avatar3D').then((m) => ({ default: m.DuelStudio })));
 
 export default function Debate() {
   const ctx = useMe()!;
   const dispatch = useGame((x) => x.dispatch);
   const setTab = useGame((x) => x.setTab);
   const { s, pl, pol } = ctx;
-  const m = pl.inbox.find((x) => x.kind === 'debate' && !x.resolved);
+  const mOpen = pl.inbox.find((x) => x.kind === 'debate' && !x.resolved);
+  const m = mOpen ?? pl.inbox.find((x) => x.kind === 'debate' && x.day === s.day);
   const [picks, setPicks] = useState<{ stance: string; tactic: string }[]>([]);
+  const [opening, setOpening] = useState<string | null>(null);
+  const [closing, setClosing] = useState<string | null>(null);
   const [result, setResult] = useState<any>(null);
   const [shown, setShown] = useState(0);
-  if (!m && !result) return <p className="muted">Aucun débat prévu pour l'instant.</p>;
   const rivals: string[] = m?.ref?.p?.rivals ?? result?.rivals ?? [];
-  const plan = buildDebate(s, pl, rivals);
+  const final = !!m?.ref?.p?.final || !!result?.final;
+  const other = rivals.length === 1 ? s.players.find((o) => o.id !== pl.id && o.polId === rivals[0]) : undefined;
+  const slot: any = other ? s.pvp?.[pvpKey(s, pol.id, other.polId)] : undefined;
+  const pvpRes = slot?.results?.[pl.id];
+  const waiting = !!other && !!slot?.[pl.id] && !pvpRes;
+  // le résultat du débat entre joueurs arrive quand l'autre a joué
+  useEffect(() => {
+    if (pvpRes && !result) reveal({ ...pvpRes, rivals, final });
+  }, [!!pvpRes]);
+  if (!mOpen && !result && !pvpRes) return <p className="muted">Aucun débat prévu pour l'instant.</p>;
+  const plan = buildDebate(s, pl, rivals, final);
   const round = picks.length;
   const cur = plan.themes[round];
   const th = cur ? THEME_BY_ID[cur] : null;
+  const needOpening = final && !opening;
+  const needClosing = final && round >= plan.themes.length && !closing;
 
+  function reveal(data: any) {
+    setResult(data);
+    setShown(0);
+    const id = setInterval(() => setShown((x) => {
+      if (x >= (data?.rounds?.length ?? 0)) clearInterval(id);
+      return x + 1;
+    }), 1100);
+  }
+  const submit = async (all: { stance: string; tactic: string }[], close: string | null) => {
+    const r = await dispatch({ t: 'debate', rivalId: rivals.join(','), picks: all, themes: plan.themes, opening: opening ?? undefined, closing: close ?? undefined });
+    if (r.data?.pending) return;
+    reveal({ ...r.data, rivals, final });
+  };
   const choose = async (st: string, tac: string) => {
     const next = [...picks, { stance: st, tactic: tac }];
     setPicks(next);
-    if (next.length === plan.themes.length) {
-      const r = await dispatch({ t: 'debate', rivalId: rivals.join(','), picks: next, themes: plan.themes });
-      setResult({ ...r.data, rivals });
-      setShown(0);
-      const id = setInterval(() => setShown((x) => {
-        if (x >= (r.data?.rounds?.length ?? 0)) clearInterval(id);
-        return x + 1;
-      }), 1100);
-    }
+    if (next.length === plan.themes.length && !final) submit(next, null);
   };
+  const shownRound = result ? result.rounds?.[Math.min(shown, (result.rounds?.length ?? 1)) - 1] : null;
+  const speaking: 'a' | 'b' | null = result ? (shownRound ? (shownRound.win === false ? 'b' : 'a') : null) : th && !needOpening ? 'a' : null;
+  const rp = rivals[0] ? s.pols[rivals[0]] : null;
 
   return (
     <div className="fadein" style={{ maxWidth: 940, margin: '0 auto' }}>
-      <div className="row" style={{ marginBottom: 18, gap: 14 }}>
-        <PolPortrait s={s} p={pol} size={64} />
-        <h1 style={{ fontSize: 26 }}>VS</h1>
-        {rivals.map((r) => <PolPortrait key={r} s={s} p={s.pols[r]} size={64} />)}
-        <div className="right">
-          <div className="tiny gold" style={{ textTransform: 'uppercase', letterSpacing: '.1em' }}>Débat télévisé · en direct</div>
-          <b>{rivals.map((r) => s.pols[r].name).join(', ')}</b>
+      {final && rp ? (
+        <div style={{ marginBottom: 14 }}>
+          <Suspense fallback={<div style={{ height: 300 }} />}>
+            <DuelStudio a={pol.avatar} b={rp.avatar} colorA={visible(s.parties[pol.partyId ?? '']?.color ?? '#d4af37')} colorB={visible(s.parties[rp.partyId ?? '']?.color ?? '#64748b')} speaking={speaking} />
+          </Suspense>
+          <div className="row" style={{ marginTop: 8 }}>
+            <b>{pol.name}</b>
+            <span className="tiny gold" style={{ margin: '0 auto', textTransform: 'uppercase', letterSpacing: '.12em' }}>Le grand débat d'entre-deux-tours · 17 millions de téléspectateurs</span>
+            <b>{rp.name}</b>
+          </div>
         </div>
-      </div>
-      {!result && th && (
+      ) : (
+        <div className="row" style={{ marginBottom: 18, gap: 14 }}>
+          <PolPortrait s={s} p={pol} size={64} />
+          <h1 style={{ fontSize: 26 }}>VS</h1>
+          {rivals.map((r) => <PolPortrait key={r} s={s} p={s.pols[r]} size={64} />)}
+          <div className="right">
+            <div className="tiny gold" style={{ textTransform: 'uppercase', letterSpacing: '.1em' }}>Débat télévisé · en direct</div>
+            <b>{rivals.map((r) => s.pols[r].name).join(', ')}</b>
+          </div>
+        </div>
+      )}
+      {other && !result && !waiting && <p className="small gold" style={{ marginBottom: 10 }}>🎮 Ton adversaire est l'autre joueur : ses vrais choix comptent. Le résultat tombe quand vous avez joué tous les deux.</p>}
+      {waiting && !result && (
+        <div className="card hl center">
+          <h3>Tes réponses sont prêtes</h3>
+          <p className="muted">On attend que {s.pols[other!.polId].name} ({other!.pseudo}) termine son débat. Le résultat s'affichera ici pour vous deux.</p>
+        </div>
+      )}
+      {!result && !waiting && needOpening && (
+        <PhasePicker title="Ouverture : tes premiers mots" sub="La première minute donne le ton du débat." items={OPENINGS} onPick={setOpening} />
+      )}
+      {!result && !waiting && !needOpening && th && (
         <RoundPicker key={round} round={round} total={plan.themes.length} themeId={cur} onPick={choose} />
       )}
-      {!result && !th && <p className="muted">Les caméras se rallument…</p>}
+      {!result && !waiting && needClosing && (
+        <PhasePicker title="Conclusion : le dernier mot" sub="Ce que les téléspectateurs retiendront en éteignant la télé." items={CLOSINGS} onPick={(id) => { setClosing(id); submit(picks, id); }} />
+      )}
+      {!result && !waiting && !th && !needClosing && !needOpening && <p className="muted">Les caméras se rallument…</p>}
       {result && (
         <div>
+          {result.opening && <div className="card fadein" style={{ marginBottom: 10 }}><b>Ouverture</b> <span className="small muted">· {result.opening}</span></div>}
           {result.rounds?.slice(0, shown).map((r: any, k: number) => (
             <div key={k} className="card fadein" style={{ marginBottom: 10, borderColor: r.win === true ? 'var(--green)' : r.win === false ? 'var(--red)' : 'var(--line)' }}>
               <div className="row"><b>{r.theme}</b><span className={'chip right ' + (r.win === true ? 'green' : r.win === false ? 'red' : '')}>{r.text}</span></div>
@@ -60,6 +112,7 @@ export default function Debate() {
           ))}
           {shown > (result.rounds?.length ?? 0) && (
             <div className="card hl fadein">
+              {result.closing && <p className="small muted" style={{ marginBottom: 8 }}>Ta conclusion : <b>{result.closing}</b></p>}
               <h3>Sondage flash : qui a été le plus convaincant ?</h3>
               {Object.entries(result.verdict as Record<string, number>).sort((a, b) => b[1] - a[1]).map(([id, v]) => (
                 <div key={id} className="resbar" style={{ gridTemplateColumns: '200px 1fr 50px' }}>
@@ -73,6 +126,25 @@ export default function Debate() {
           )}
         </div>
       )}
+    </div>
+  );
+}
+
+function PhasePicker({ title, sub, items, onPick }: { title: string; sub: string; items: { id: string; label: string; desc: string }[]; onPick: (id: string) => void }) {
+  return (
+    <div className="fadein">
+      <div className="card" style={{ marginBottom: 12 }}>
+        <span className="chip gold">Grand duel</span>
+        <h2 style={{ fontSize: 22, margin: '10px 0 4px' }}>{title}</h2>
+        <p className="muted">{sub}</p>
+      </div>
+      <div className="grid g3">
+        {items.map((t) => (
+          <button key={t.id} className="choice" onClick={() => onPick(t.id)}>
+            <div><div className="t">{t.label}</div><div className="tiny muted">{t.desc}</div></div>
+          </button>
+        ))}
+      </div>
     </div>
   );
 }

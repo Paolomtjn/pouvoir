@@ -1,7 +1,8 @@
 import { useState, lazy, Suspense } from 'react';
 import { useMe } from '../../store';
 import { useUI } from '../uiState';
-import { Tabs } from '../components';
+import { Tabs, visible } from '../components';
+import FranceMap from '../FranceMap';
 
 const Hemicycle = lazy(() => import('../three/Hemicycle'));
 
@@ -14,6 +15,7 @@ export default function Parliament() {
   const chamber = country.chambers.find((c) => c.id === ch) ?? country.chambers[0];
   if (!chamber) return <p className="muted">Pas de parlement dans ce pays.</p>;
   const maj = Math.floor(chamber.seats / 2) + 1;
+  const lastLeg = [...ctx.s.elections].reverse().find((e) => e.type === 'legislatives' && e.countryId === country.id && e.map);
   return (
     <div className="fadein">
       <div className="page-title">
@@ -29,6 +31,12 @@ export default function Parliament() {
           <Hemicycle groups={chamber.groups} votes={showVote && lastVote ? lastVote.votes : undefined} revealKey={showVote ? lastVote?.key : 0} />
         </Suspense>
       </div>
+      {lastLeg && chamber === country.chambers[0] && (
+        <div className="card" style={{ marginTop: 14 }}>
+          <h3>{lastLeg.title} — le parti le plus représenté par département</h3>
+          <FranceMap animate={false} map={Object.fromEntries(Object.entries(lastLeg.map!).map(([k, v]) => [k, visible(v)]))} legend={lastLeg.results.slice(0, 8).map((r) => ({ color: visible(r.color), label: r.name }))} />
+        </div>
+      )}
       <div className="card" style={{ marginTop: 14 }}>
         <h3>Groupes</h3>
         <div className="grid g3">

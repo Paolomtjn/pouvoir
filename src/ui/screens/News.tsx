@@ -1,3 +1,4 @@
+import { PactForm } from './Agenda';
 import { useEffect, useRef, useState } from 'react';
 import { useGame, useMe } from '../../store';
 import { fmtDay } from '../../engine/core';
@@ -47,8 +48,12 @@ export function Chat() {
           <h1>☎️ Téléphone rouge</h1>
           <div className="sub">Ligne directe avec {other ? `${other.pseudo} (${s.pols[other.polId].name}, ${s.countries[other.countryId].name})` : 'l\'autre joueur'}. Négocie, menace, bluffe.</div>
         </div>
-        <button className="btn" onClick={() => setTab('agenda')}>Alliance, financement, déstabilisation →</button>
+        <button className="btn" onClick={() => setTab('agenda')}>Financement, déstabilisation →</button>
       </div>
+      <details className="card" style={{ marginBottom: 12 }}>
+        <summary style={{ cursor: 'pointer' }}><b>📜 Rédiger un pacte écrit</b> <span className="tiny muted">— le jeu l'enregistre et repère les trahisons</span></summary>
+        <div style={{ marginTop: 10 }}><PactForm /></div>
+      </details>
       <div className="card" style={{ height: 'calc(100vh - 260px)', display: 'flex', flexDirection: 'column' }}>
         <div style={{ flex: 1, overflowY: 'auto' }}>
           {s.chat.map((m, i) => {

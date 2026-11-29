@@ -445,3 +445,6 @@ export function useMe() {
   const pl = s.players.find((p) => p.id === me) ?? s.players[0];
   return { s, pl, pol: s.pols[pl.polId], country: s.countries[pl.countryId], party: pl.partyId ? s.parties[pl.partyId] : null };
 }
+
+// outil de test en développement uniquement (absent de la version en ligne)
+if (import.meta.env.DEV) (window as any).__pouvoir = useGame;

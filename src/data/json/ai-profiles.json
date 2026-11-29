@@ -1,0 +1,241 @@
+{
+ "_doc": "Personnalité des IA (W-24). tv / social / meeting / attaque / polemique / programme : poids relatifs des types d'actions ; prudence : 0 à 3 (rareté des apparitions) ; themes : sujets favoris.",
+ "default": {
+  "tv": 2,
+  "social": 1.5,
+  "meeting": 1.5,
+  "attaque": 1,
+  "polemique": 0.5,
+  "programme": 1,
+  "prudence": 0.5,
+  "themes": [],
+  "style": "Classique"
+ },
+ "profiles": {
+  "lepen": {
+   "tv": 3,
+   "social": 2,
+   "meeting": 2,
+   "attaque": 1,
+   "polemique": 0.5,
+   "programme": 1,
+   "prudence": 0,
+   "themes": [
+    "pouvoir_achat",
+    "immigration",
+    "securite",
+    "retraites"
+   ],
+   "style": "Normalisée, joue la présidentiabilité"
+  },
+  "bardella": {
+   "tv": 2,
+   "social": 4,
+   "meeting": 2,
+   "attaque": 1,
+   "polemique": 0.5,
+   "programme": 1,
+   "prudence": 0,
+   "themes": [
+    "immigration",
+    "pouvoir_achat",
+    "securite"
+   ],
+   "style": "Mise tout sur TikTok et les jeunes"
+  },
+  "melenchon": {
+   "tv": 1.5,
+   "social": 2,
+   "meeting": 4,
+   "attaque": 3,
+   "polemique": 2,
+   "programme": 1,
+   "prudence": 0,
+   "themes": [
+    "pouvoir_achat",
+    "retraites",
+    "institutions",
+    "moyen_orient"
+   ],
+   "style": "Clive et remplit les salles"
+  },
+  "philippe": {
+   "tv": 1,
+   "social": 0.5,
+   "meeting": 1,
+   "attaque": 0.5,
+   "polemique": 0,
+   "programme": 3,
+   "prudence": 2.5,
+   "themes": [
+    "dette",
+    "institutions",
+    "ecole"
+   ],
+   "style": "Attend son heure, parle peu"
+  },
+  "glucksmann": {
+   "tv": 3,
+   "social": 1.5,
+   "meeting": 1.5,
+   "attaque": 1,
+   "polemique": 0.3,
+   "programme": 2,
+   "prudence": 0.5,
+   "themes": [
+    "ukraine",
+    "europe",
+    "ecologie",
+    "moyen_orient"
+   ],
+   "style": "Européen, international"
+  },
+  "lisnard": {
+   "tv": 2,
+   "social": 1.5,
+   "meeting": 2,
+   "attaque": 1.5,
+   "polemique": 0.5,
+   "programme": 3,
+   "prudence": 0.5,
+   "themes": [
+    "dette",
+    "fiscalite",
+    "travail"
+   ],
+   "style": "Libéral, programme chiffré"
+  },
+  "retailleau": {
+   "tv": 2.5,
+   "social": 1,
+   "meeting": 1.5,
+   "attaque": 1.5,
+   "polemique": 0.5,
+   "programme": 1.5,
+   "prudence": 0.5,
+   "themes": [
+    "securite",
+    "immigration",
+    "drogues"
+   ],
+   "style": "Ordre et fermeté"
+  },
+  "zemmour": {
+   "tv": 3,
+   "social": 2,
+   "meeting": 1.5,
+   "attaque": 2,
+   "polemique": 4,
+   "programme": 0.5,
+   "prudence": 0,
+   "themes": [
+    "immigration",
+    "societe",
+    "securite"
+   ],
+   "style": "Provocations permanentes"
+  },
+  "attal": {
+   "tv": 3,
+   "social": 3,
+   "meeting": 1.5,
+   "attaque": 1.5,
+   "polemique": 0.5,
+   "programme": 1.5,
+   "prudence": 0,
+   "themes": [
+    "ecole",
+    "travail",
+    "europe"
+   ],
+   "style": "Omniprésent dans les médias"
+  },
+  "villepin": {
+   "tv": 2,
+   "social": 0.5,
+   "meeting": 1,
+   "attaque": 1,
+   "polemique": 0.5,
+   "programme": 1.5,
+   "prudence": 1.5,
+   "themes": [
+    "moyen_orient",
+    "ukraine",
+    "europe"
+   ],
+   "style": "La voix de la diplomatie"
+  },
+  "tondelier": {
+   "tv": 2,
+   "social": 2.5,
+   "meeting": 1.5,
+   "attaque": 1.5,
+   "polemique": 0.5,
+   "programme": 1.5,
+   "prudence": 0,
+   "themes": [
+    "ecologie",
+    "logement",
+    "pouvoir_achat"
+   ],
+   "style": "Écologie de combat"
+  },
+  "roussel": {
+   "tv": 2.5,
+   "social": 1,
+   "meeting": 2,
+   "attaque": 1,
+   "polemique": 1,
+   "programme": 1,
+   "prudence": 0,
+   "themes": [
+    "pouvoir_achat",
+    "travail",
+    "securite"
+   ],
+   "style": "Communiste populaire, aime la polémique"
+  },
+  "arthaud": {
+   "tv": 1,
+   "social": 0.5,
+   "meeting": 2,
+   "attaque": 2,
+   "polemique": 0.5,
+   "programme": 0.5,
+   "prudence": 1,
+   "themes": [
+    "travail",
+    "pouvoir_achat"
+   ],
+   "style": "Discours ouvrier"
+  },
+  "dupont": {
+   "tv": 1.5,
+   "social": 1,
+   "meeting": 1,
+   "attaque": 1.5,
+   "polemique": 1,
+   "programme": 0.5,
+   "prudence": 1,
+   "themes": [
+    "europe",
+    "pouvoir_achat"
+   ],
+   "style": "Souverainiste"
+  },
+  "philippot": {
+   "tv": 1,
+   "social": 3,
+   "meeting": 1,
+   "attaque": 2,
+   "polemique": 2,
+   "programme": 0.5,
+   "prudence": 0.5,
+   "themes": [
+    "europe",
+    "sante"
+   ],
+   "style": "Anti-système sur les réseaux"
+  }
+ }
+}

@@ -1,0 +1,28 @@
+{
+  "pouvoirPack": 1,
+  "name": "Exemple — actu de décembre 2026",
+  "_doc": "Un pack d'actualité met à jour le jeu sans toucher au code. Glisse ce fichier dans Options > Importer un pack d'actualité. Tous les champs sont facultatifs. Les événements utilisent le même format que src/data/json/events.json. Les événements restent fictifs.",
+  "politicians": [
+    { "id": "bardella", "notoriete": 88 }
+  ],
+  "polls": { "targets": {} },
+  "news": [
+    { "country": "250", "title": "Pack d'actualité chargé : de nouveaux événements arrivent", "media": "AFP" }
+  ],
+  "events": [
+    {
+      "id": "pack_marche_noel",
+      "who": "any",
+      "weight": 1.5,
+      "cooldown": 300,
+      "conditions": { "country": "250", "dateFrom": "12-01", "dateTo": "12-24" },
+      "from": "secretaire",
+      "subject": "Les marchés de Noël",
+      "body": ["Les marchés de Noël ouvrent partout en France. Ton équipe te propose d'aller serrer des mains au milieu du vin chaud.", "Un marché de Noël t'invite à son inauguration. Les caméras de France 3 seront là."],
+      "choices": [
+        { "id": "y_aller", "label": "Y aller, bonnet sur la tête", "tag": "Terrain", "cost": 1, "effects": { "symp": 1.5, "noto": 1, "seg": { "retraites": 1, "employes": 0.5 } }, "text": "Tu passes une heure au milieu des chalets. Les images sont sympathiques." },
+        { "id": "non", "label": "Rester travailler", "effects": {}, "text": "Tu restes au bureau." }
+      ]
+    }
+  ]
+}

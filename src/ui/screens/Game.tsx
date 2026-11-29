@@ -16,6 +16,7 @@ import News, { Chat } from './News';
 import ElectionNight from './ElectionNight';
 import Presse from './Presse';
 import Secrets from './Secrets';
+import Team from './Team';
 import { listSlots, saveToSlot, loadSlot, deleteSlot, exportSave, importSave, shareSave, type SlotMeta } from '../../store';
 import { soundOn, setSoundOn } from '../sound';
 import { useEffect, useState } from 'react';
@@ -68,6 +69,7 @@ export default function Game() {
     { id: 'sondages', ico: '📊', label: 'Sondages', show: fr },
     { id: 'campagne', ico: '🗳️', label: 'Présidentielle 2027', show: fr },
     { id: 'parti', ico: '🏳️', label: 'Mon parti', show: !!party },
+    { id: 'equipe', ico: '👥', label: 'Mon équipe' },
     { id: 'gouv', ico: '🏛️', label: 'Gouvernement', show: chef },
     { id: 'parlement', ico: '🪑', label: 'Parlement' },
     { id: 'monde', ico: '🌍', label: 'Monde' },
@@ -157,6 +159,7 @@ export default function Game() {
           {tab === 'chat' && <Chat />}
           {tab === 'presse' && <Presse />}
           {tab === 'secrets' && <Secrets />}
+          {tab === 'equipe' && <Team />}
           {tab === 'options' && <Options />}
         </Suspense>
       </div>
@@ -231,6 +234,14 @@ function Options() {
         <div className="sep" />
         <button className={'btn sm ' + (snd ? 'primary' : '')} onClick={() => { setSoundOn(!snd); setSnd(!snd); }}>{snd ? '🔊 Son activé' : '🔇 Son coupé'}</button>
       </div>
+      {role !== 'client' && (
+        <div className="card" style={{ marginTop: 14 }}>
+          <h3>Packs d'actualité</h3>
+          <p className="tiny muted" style={{ marginBottom: 8 }}>Un pack est un petit fichier qui met le jeu à jour sans rien installer : nouveaux sondages, nouvelles personnalités, nouveaux événements. Tout reste fictif et marche hors ligne. Modèle : docs/pack-exemple.json.</p>
+          {(ctx.s.packs ?? []).length > 0 && <p className="small" style={{ marginBottom: 8 }}>Déjà chargés : {(ctx.s.packs ?? []).join(', ')}</p>}
+          <label className="btn">📦 Importer un pack<input type="file" accept="application/json,.json" style={{ display: 'none' }} onChange={async (e) => { const f = e.target.files?.[0]; if (!f) return; try { const pack = JSON.parse(await f.text()); notify((await dispatch({ t: 'pack', pack })).text); } catch { notify('Fichier invalide.'); } }} /></label>
+        </div>
+      )}
       <div className="card" style={{ marginTop: 14 }}>
         <h3>Joueurs</h3>
         {ctx.s.players.map((p) => (

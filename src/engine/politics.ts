@@ -1,5 +1,5 @@
 // La mécanique politique : campagne présidentielle, parrainages, élections, Parlement, économie, monde.
-import type { Candidacy, Chamber, Country, GameState, Government, LawState, Player, Politician } from './types';
+import type { Candidacy, Chamber, Country, GameState, Government, LawState, Player, Politician , Taxes } from './types';
 import { clamp } from './rng';
 import { dist, I } from './ideology';
 import {
@@ -8,11 +8,14 @@ import {
 } from './core';
 import { FR_DATES, SEGMENTS } from '../data/france';
 import { THEMES } from '../data/themes';
-import { LAW_BY_ID, type LawDef } from '../data/laws';
+import { LAW_BY_ID, lawWithParam, DEALS, type LawDef } from '../data/laws';
 import { genName } from './names';
 import { genericGov } from './world';
 import { BALANCE } from '../data/balance';
+import { legislatives577, investitureMessage, deptMap } from './legislatives';
 import { dateOf } from './core';
+import { AI_PROFILES, DEFAULT_PROFILE } from '../data/ai';
+import { offerSupports, topics } from './v3';
 
 export function mods(g: Government) {
   if (!g.mods) g.mods = { growth: 0, unemployment: 0, deficit: 0, tension: 30 };
@@ -122,8 +125,17 @@ export function frenchDaily(s: GameState) {
   if (s.day === P.round2 && P.finalists) round2(s);
   if (s.day === (P.passation ?? dayOf(s, FR_DATES.passation)) && P.winner) passation(s);
 
-  // Législatives après dissolution
+  // Législatives après dissolution, ou législatives normales tous les 5 ans (juin)
   const fr = s.countries['250'];
+  const lastLeg = s.fr.lastLeg ?? dayOf(s, '2024-07-07');
+  const dd = dateOf(s, s.day);
+  if (!fr.electionType && s.day - lastLeg > 365 * 5 - 40 && dd.getUTCMonth() === 4 && dd.getUTCDate() === 10) {
+    const d = new Date(Date.parse(s.start) + (s.day + 35) * 86400000);
+    fr.nextElection = d.toISOString().slice(0, 10);
+    fr.electionType = 'Législatives';
+    addNews(s, '250', `Fin de la législature : élections législatives le ${fmtDay(s, s.day + 35)}`, 'institutions');
+  }
+  if (fr.electionType === 'Législatives' && fr.nextElection && s.day === dayOf(s, fr.nextElection) - 33) for (const pl of s.players) if (pl.countryId === '250') investitureMessage(s, pl);
   if (fr.electionType === 'Législatives' && fr.nextElection && s.day === dayOf(s, fr.nextElection)) frenchLegislatives(s);
 }
 
@@ -156,13 +168,25 @@ export function withdraw(s: GameState, c: Candidacy, endorse?: string) {
 function aiCampaignMoment(s: GameState) {
   const active = s.fr.pres.candidates.filter((c) => c.status !== 'retire' && !playerOfPol(s, c.polId));
   if (!active.length) return;
-  const c = R.pickW(active, (x) => 1 + pollOf(s, x.polId) / 4);
+  // W-24 · chaque personnalité a son style de campagne
+  const prof = (id: string) => AI_PROFILES[id] ?? DEFAULT_PROFILE;
+  const c = R.pickW(active, (x) => (1 + pollOf(s, x.polId) / 4) / (1 + prof(x.polId).prudence * 0.5));
   const p = s.pols[c.polId];
-  const { theme, stance } = closestStance(p);
+  const pr = prof(c.polId);
+  const tp = topics(s);
+  const themeId = pr.themes.length && R.chance(0.65) ? R.pickW(pr.themes, (t) => 1 + (tp[t] ?? 20) / 25) : undefined;
+  const { theme, stance } = closestStance(p, themeId && THEMES.some((t) => t.id === themeId) ? themeId : undefined);
   const media = R.pick(['TF1', 'France 2', 'BFMTV', 'CNews', 'France Inter', 'RTL', 'LCI', 'franceinfo', 'Le Parisien', 'Le Figaro', 'Le Monde', 'RMC', 'Europe 1']);
-  const roll = R.next();
+  const kinds = ['tv', 'meeting', 'programme', 'polemique', 'attaque', 'social'] as const;
+  const kind = R.pickW([...kinds], (k) => pr[k]);
+  const roll = kind === 'tv' ? 0.2 : kind === 'meeting' ? 0.6 : kind === 'programme' ? 0.75 : kind === 'polemique' ? 0.85 : kind === 'attaque' ? 0.95 : -1;
   const short = p.name;
-  if (roll < 0.45) {
+  if (roll < 0) {
+    const plat = R.pick(['TikTok', 'X', 'Instagram', 'YouTube']);
+    addPost(s, p.name, handle(p.name), plat === 'X' ? 'x' : plat.toLowerCase(), `${stance.quote}. ${R.pick(['Partagez !', 'Vous êtes avec moi ?', 'La vérité qu\'on vous cache.', '#Présidentielle2027'])}`, p.notoriete * 200 * (0.5 + R.next()), s.parties[c.partyId]?.color);
+    c.momentum += R.normal(0.006, 0.018);
+    if (R.chance(0.25)) addNews(s, '250', `La vidéo de ${short} sur ${theme.name.toLowerCase()} cartonne sur ${plat}`, 'campagne', plat);
+  } else if (roll < 0.45) {
     addNews(s, '250', `${short} sur ${media} : « ${stance.quote} »`, 'campagne', media);
     c.momentum += R.normal(0.008, 0.02);
     if (R.chance(0.5)) addPost(s, p.name, handle(p.name), 'x', `${stance.quote}. ${R.pick(['Je ne lâcherai rien.', 'Les Français méritent mieux.', 'C\'est ça, le changement.', 'Rendez-vous en avril.', '#Présidentielle2027'])}`, (p.notoriete * 120) * (0.5 + R.next()), s.parties[c.partyId]?.color);
@@ -299,9 +323,10 @@ function round1(s: GameState) {
   const sorted = Object.entries(shares).sort((a, b) => b[1] - a[1]);
   P.r1 = Object.fromEntries(sorted.map(([k, v]) => [k, Math.round(v * 100) / 100]));
   const res = {
-    day: s.day, countryId: '250', type: 'presidentielle', title: 'Présidentielle 2027 — premier tour', round: 1,
+    day: s.day, countryId: '250', type: 'presidentielle', title: `Présidentielle ${P.year ?? 2027} — premier tour`, round: 1,
     results: sorted.map(([id, v]) => ({ id, name: s.pols[id].name, color: s.parties[P.candidates.find((c) => c.polId === id)!.partyId]?.color ?? '#888', pct: Math.round(v * 100) / 100 })),
     turnout: Math.round(turnout * 0.97 * 10) / 10, winner: sorted[0][0],
+    map: deptMap(s, Object.fromEntries(sorted.slice(0, 6)), (id) => P.candidates.find((c) => c.polId === id)!.partyId, (id) => s.parties[P.candidates.find((c) => c.polId === id)!.partyId]?.color ?? '#888'),
   };
   s.elections.push(res);
   const idx = s.elections.length - 1;
@@ -313,10 +338,17 @@ function round1(s: GameState) {
     P.phase = 'entre2';
   }
   addNews(s, '250', `Premier tour : ${s.pols[sorted[0][0]].name} (${sorted[0][1].toFixed(1)} %) et ${s.pols[sorted[1][0]].name} (${sorted[1][1].toFixed(1)} %) qualifiés`, 'election', 'France 2');
-  // ralliements IA
+  // ralliements IA (K-35 : si un joueur est qualifié, les trois premiers éliminés négocient avec lui)
+  const playerFinalist = !!P.finalists?.some((id) => playerOfPol(s, id));
+  const negotiate = new Set(playerFinalist ? sorted.slice(2).filter(([id]) => !playerOfPol(s, id)).slice(0, 3).map(([id]) => id) : []);
+  if (playerFinalist) offerSupports(s);
   for (const [id] of sorted.slice(2)) {
     const c = P.candidates.find((x) => x.polId === id)!;
     if (playerOfPol(s, id)) continue;
+    if (negotiate.has(id)) {
+      c.status = 'retire';
+      continue;
+    }
     const me = s.pols[id];
     const [a, b] = P.finalists ?? [];
     if (!a) break;
@@ -338,7 +370,7 @@ function round1(s: GameState) {
     sendMsg(s, pl, {
       kind: 'election', urgent: true, from: 'Soirée électorale', role: '20h00', subject: 'Résultats du premier tour', ref: { tpl: '_election', p: { idx } },
       body: mine !== undefined ? (qualified ? `Tu es qualifié·e pour le second tour avec ${mine.toFixed(1)} % !` : `Tu fais ${mine.toFixed(1)} %. C'est terminé pour cette présidentielle.`) : 'Les résultats sont tombés.',
-      choices: mine !== undefined && !qualified ? endorseChoices(s, pl.polId).filter((ch) => ch.id === 'neutre' || P.finalists!.some((f) => ch.id === 'end_' + f)) : undefined,
+      choices: mine !== undefined && !qualified ? endorseChoices(s, pl.polId).filter((ch) => ch.id === 'neutre' || (P.finalists ?? []).some((f) => ch.id === 'end_' + f)) : undefined,
     });
     if (qualified) {
       const o = pl.objectives.find((x) => x.id === 'qualif');
@@ -395,7 +427,7 @@ function round2(s: GameState) {
   P.r2 = { [a]: Math.round(r.a * 100) / 100, [b]: Math.round(r.b * 100) / 100 };
   P.phase = 'fini';
   const colorOf = (id: string) => s.parties[P.candidates.find((c) => c.polId === id)!.partyId]?.color ?? '#888';
-  s.elections.push({ day: s.day, countryId: '250', type: 'presidentielle', title: 'Présidentielle 2027 — second tour', round: 2, results: [a, b].map((id) => ({ id, name: s.pols[id].name, color: colorOf(id), pct: P.r2![id] })).sort((x, y) => y.pct - x.pct), turnout: Math.round(r.turnout * 10) / 10, winner });
+  s.elections.push({ day: s.day, countryId: '250', type: 'presidentielle', title: `Présidentielle ${P.year ?? 2027} — second tour`, round: 2, results: [a, b].map((id) => ({ id, name: s.pols[id].name, color: colorOf(id), pct: P.r2![id] })).sort((x, y) => y.pct - x.pct), turnout: Math.round(r.turnout * 10) / 10, winner, map: deptMap(s, { [a]: r.a, [b]: r.b }, (id) => P.candidates.find((c) => c.polId === id)!.partyId, colorOf) });
   const idx = s.elections.length - 1;
   addNews(s, '250', `${s.pols[winner].name} est élu·e président·e de la République avec ${P.r2[winner].toFixed(1)} %`, 'election', 'France 2', 'neu');
   for (const pl of s.players) {
@@ -544,7 +576,8 @@ export function majorityParties(s: GameState, gov: Government): Set<string> {
 // ---------- Législatives (France) ----------
 export function frenchLegislatives(s: GameState) {
   const fr = s.countries['250'];
-  const res = legislativeElection(s, fr, 0.45);
+  const res = legislatives577(s).summary;
+  s.fr.lastLeg = s.day;
   fr.electionType = undefined;
   fr.nextElection = undefined;
   const idx = s.elections.length - 1;
@@ -606,7 +639,7 @@ export interface VoteResult {
   seats: ('pour' | 'contre' | 'abst')[];
 }
 
-export function voteChamber(s: GameState, c: Country, ch: Chamber, law: LawDef, gov: Government, bonus = 0): VoteResult {
+export function voteChamber(s: GameState, c: Country, ch: Chamber, law: LawDef, gov: Government, bonus = 0, groupBonus: Record<string, number> = {}): VoteResult {
   const maj = majorityParties(s, gov);
   const head = s.pols[gov.headId];
   const demoDocile = Math.max(0, (60 - c.democracy) / 60);
@@ -626,7 +659,7 @@ export function voteChamber(s: GameState, c: Country, ch: Chamber, law: LawDef, 
     }
     const inMaj = g.partyIds.some((p) => maj.has(p));
     const lawIdeo = law.id === 'loi_finances' ? head.ideo : law.ideo;
-    let score = (law.id === 'loi_finances' && !inMaj ? -0.45 : 0) + 0.85 - 3.0 * dist(g.ideo, lawIdeo) + (inMaj ? 0.45 + grace : -0.12 + grace * 0.4) + demoDocile * (inMaj ? 0.6 : 0.35) + mComp + nego + bonus + R.normal(0, 0.12);
+    let score = (law.id === 'loi_finances' && !inMaj ? -0.45 : 0) + 0.85 - 3.0 * dist(g.ideo, lawIdeo) + (inMaj ? 0.45 + grace : -0.12 + grace * 0.4) + demoDocile * (inMaj ? 0.6 : 0.35) + mComp + nego + bonus + (groupBonus[g.id] ?? 0) + R.normal(0, 0.12);
     if (law.authoritarian) score -= (inMaj ? 1.0 : 1.3) * (c.democracy / 100);
     const v: 'pour' | 'contre' | 'abst' = score > 0.18 ? 'pour' : score < -0.12 ? 'contre' : 'abst';
     byGroup[g.id] = v;
@@ -653,19 +686,44 @@ export interface LawOutcome {
 }
 
 /** Propose une loi : vote, 49.3 éventuel, Sénat, Conseil constitutionnel. */
-export function proposeLaw(s: GameState, pl: Player, lawId: string, use493 = false): LawOutcome {
+/** Bonus de vote par groupe : négociations (L-15) et pacte entre joueurs (S-05). */
+export function dealBonus(s: GameState, pl: Player, ch: Chamber, deals?: Record<string, string>): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const g of ch.groups) {
+    const d = deals?.[g.id] ? DEALS.find((x) => x.id === deals[g.id]) : undefined;
+    if (d) out[g.id] = d.bonus;
+    for (const pact of s.pacts ?? []) {
+      if (pact.status !== 'actif' || !pact.clauses.includes('lois') || pact.from !== pl.id) continue;
+      const B = s.players.find((p) => p.id === pact.to);
+      if (B?.partyId && g.partyIds.includes(B.partyId)) out[g.id] = (out[g.id] ?? 0) + 0.6;
+    }
+  }
+  return out;
+}
+
+export function proposeLaw(s: GameState, pl: Player, lawId: string, use493 = false, param?: number, deals?: Record<string, string>): LawOutcome {
   const c = s.countries[pl.countryId];
   const gov = s.govs[c.id];
-  const law = LAW_BY_ID[lawId];
+  const law = lawWithParam(LAW_BY_ID[lawId], param);
   const ch = c.chambers[0];
   const isFr = c.id === '250';
-  const an = voteChamber(s, c, ch, law, gov);
+  const gb = dealBonus(s, pl, ch, deals);
+  // le prix des négociations, payé que la loi passe ou non
+  const me = s.pols[pl.polId];
+  const party = pl.partyId ? s.parties[pl.partyId] : null;
+  for (const d of Object.values(deals ?? {})) {
+    if (d === 'amendement') nudge(me, { cred: -0.5 });
+    if (d === 'poste' && party) party.cohesion = clamp(party.cohesion - 3, 0, 100);
+    if (d === 'enveloppe') mods(gov).deficit += 0.05;
+    if (d === 'circo') pl.flags.circosPromises = (pl.flags.circosPromises ?? 0) + 1;
+  }
+  const an = voteChamber(s, c, ch, law, gov, 0, gb);
   let ok = an.pour > an.contre;
   let text = '';
   let censure: LawOutcome['censure'];
   let senat: VoteResult | undefined;
   let cc = false;
-  const ls: LawState = { id: lawId, uid: uid(s, 'l'), status: 'projet', day: s.day, votes: { pour: an.pour, contre: an.contre, abst: an.abst, byGroup: an.byGroup } };
+  const ls: LawState = { id: lawId, uid: uid(s, 'l'), status: 'projet', day: s.day, param, votes: { pour: an.pour, contre: an.contre, abst: an.abst, byGroup: an.byGroup } };
   if (use493 && isFr && lawId !== 'loi_finances') gov.used493Session = sessionOf(s, s.day);
   if (gov.usedArt16) {
     ls.via493 = true;
@@ -740,8 +798,13 @@ export function can493(s: GameState, gov: Government, lawId: string) {
 export function applyLaw(s: GameState, c: Country, gov: Government, law: LawDef) {
   const m = mods(gov);
   const fx = law.fx;
-  if (fx.growth) m.growth += fx.growth;
-  if (fx.unemployment) m.unemployment += fx.unemployment;
+  // M-07 · effets à retardement : une partie de l'effet économique n'arrive que 1 à 3 ans plus tard
+  const now = 0.35;
+  if (fx.growth) m.growth += fx.growth * now;
+  if (fx.unemployment) m.unemployment += fx.unemployment * now;
+  if (fx.growth || fx.unemployment) {
+    (s.delayed ??= []).push({ day: s.day + R.int(400, 1000), countryId: c.id, label: law.name, fx: { growth: (fx.growth ?? 0) * (1 - now), unemployment: (fx.unemployment ?? 0) * (1 - now), approval: (fx.growth ?? 0) > 0 || (fx.unemployment ?? 0) < 0 ? 2 : -1 } });
+  }
   if (fx.deficit) m.deficit += fx.deficit;
   if (fx.tension) m.tension = clamp(m.tension + fx.tension, 0, 100);
   if (fx.democracy) c.democracy = clamp(c.democracy + fx.democracy, 0, 100);
@@ -808,14 +871,50 @@ export function monthlyWorld(s: GameState) {
   worldNews(s);
 }
 
-function budgetEffects(gov: Government) {
+export function budgetEffects(gov: Government) {
   const b = gov.budget;
   const spend = b.social + b.education + b.sante + b.defense + b.securite + b.ecologie;
+  const t = taxEffects(b.taxes);
   return {
-    growth: -b.impots * 0.04 + spend * 0.012,
-    deficit: -b.impots * 0.18 + spend * 0.09,
-    approval: -b.impots * 0.06 + (b.social + b.sante + b.education) * 0.025,
+    growth: -b.impots * 0.04 + spend * 0.012 + t.growth,
+    deficit: -b.impots * 0.18 + spend * 0.09 + t.deficit,
+    approval: -b.impots * 0.06 + (b.social + b.sante + b.education) * 0.025 + t.approval,
   };
+}
+
+// ---------- M-10 · Les vrais impôts ----------
+export const TAX_BASE: Taxes = { tva: 20, ir: 0, is: 25, csg: 9.2, fonciere: 0, succession: 0 };
+export const TAX_LINES: { k: keyof Taxes; name: string; min: number; max: number; step: number; unit: string; help: string }[] = [
+  { k: 'tva', name: 'TVA (taux normal)', min: 15, max: 25, step: 0.5, unit: ' %', help: 'Rapporte gros, mais pèse sur tout le monde, surtout les petits revenus.' },
+  { k: 'ir', name: 'Impôt sur le revenu (barème)', min: -20, max: 20, step: 1, unit: ' %', help: 'Payé surtout par les classes moyennes et aisées.' },
+  { k: 'is', name: 'Impôt sur les sociétés', min: 15, max: 35, step: 0.5, unit: ' %', help: 'Le baisser attire les entreprises, le monter fait rentrer de l\'argent.' },
+  { k: 'csg', name: 'CSG', min: 7, max: 12, step: 0.1, unit: ' %', help: 'Prélevée sur presque tous les revenus, retraites comprises.' },
+  { k: 'fonciere', name: 'Taxe foncière', min: -30, max: 30, step: 5, unit: ' %', help: 'Payée par les propriétaires, souvent retraités.' },
+  { k: 'succession', name: 'Droits de succession', min: -50, max: 50, step: 5, unit: ' %', help: 'Très impopulaire, même chez ceux qui ne la paient pas.' },
+];
+/** Effets mensuels d'un barème (écart au barème de départ). Recettes en points de PIB. */
+export function taxEffects(t?: Taxes) {
+  if (!t) return { growth: 0, deficit: 0, approval: 0, recettes: 0 };
+  const d = { tva: t.tva - TAX_BASE.tva, ir: t.ir - TAX_BASE.ir, is: t.is - TAX_BASE.is, csg: t.csg - TAX_BASE.csg, fonciere: t.fonciere - TAX_BASE.fonciere, succession: t.succession - TAX_BASE.succession };
+  const recettes = d.tva * 0.33 + d.ir * 0.03 + d.is * 0.11 + d.csg * 0.5 + d.fonciere * 0.012 + d.succession * 0.004;
+  return {
+    recettes,
+    deficit: -recettes,
+    growth: -d.tva * 0.05 - d.ir * 0.006 - d.is * 0.035 - d.csg * 0.04 - d.fonciere * 0.001,
+    approval: -d.tva * 0.12 - d.ir * 0.012 - d.is * 0.008 - d.csg * 0.12 - d.fonciere * 0.006 - d.succession * 0.004,
+  };
+}
+/** Qui gagne, qui perd quand on change un impôt (effet ponctuel sur l'image du chef). */
+export function taxSegments(before: Taxes, after: Taxes): Record<string, number> {
+  const d = (k: keyof Taxes) => after[k] - before[k];
+  const seg: Record<string, number> = {};
+  const add = (id: string, v: number) => (seg[id] = (seg[id] ?? 0) + v);
+  for (const id of ['ouvriers', 'employes', 'precaires', 'jeunes']) add(id, -d('tva') * 1.2);
+  add('retraites', -d('tva') * 0.6 - d('csg') * 1.5 - d('fonciere') * 0.08 - d('succession') * 0.05);
+  for (const id of ['cadres', 'intermediaires']) add(id, -d('ir') * 0.12 - d('csg') * 0.6);
+  add('artisans', -d('is') * 0.5 - d('succession') * 0.04);
+  add('agriculteurs', -d('succession') * 0.06 - d('fonciere') * 0.05);
+  return seg;
 }
 
 function foreignElection(s: GameState, c: Country) {

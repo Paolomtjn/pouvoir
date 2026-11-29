@@ -47,7 +47,17 @@ Le terminal affiche une adresse du style `http://192.168.x.x:8787`. Ouvre-la sur
 - **Gouverner** : ministres (compétence, loyauté, ambition, imprévisibilité à découvrir), lois votées siège par siège dans un hémicycle 3D, Sénat, Conseil constitutionnel, 49.3, budget, crises.
 - **Curseur démocratie ↔ dictature** : mesures d'exception, pleins pouvoirs, élections truquées ou reportées… et leurs conséquences (manifestations, sanctions de l'UE, coup d'État).
 - **Monde** : globe 3D, ~180 pays avec leurs dirigeants au 29/11/2026, élections, coups d'État, conflits en cours.
-- **À deux** : téléphone rouge (chat), alliances, financement secret, opérations de déstabilisation, objectifs secrets.
+- **À deux** : téléphone rouge (chat), pacte écrit (le jeu repère les trahisons), cohabitation, débat entre les deux joueurs, financement secret, opérations de déstabilisation, objectifs secrets.
+
+### Nouveautés de la V3 (tout le top 40 des idées)
+
+- **Législatives à 577 circonscriptions** (triangulaires, désistements, front républicain), investitures et accords entre partis.
+- **Carte de France** qui s'allume à 20 h, département par département (et dans l'onglet Parlement).
+- **Ton équipe** (onglet Mon équipe) : 7 postes, des conseillers avec talent, loyauté, discrétion et réseau, un marché qui change chaque lundi.
+- **Stratégie de campagne** façon tactique de foot, **meeting en mini-jeu** (phrases et timing), **grand duel d'entre-deux-tours** sur un plateau 3D.
+- **Lois à la carte** (âge de la retraite, hausse du SMIC, montants…), **négociation** groupe par groupe, **vrais impôts** (TVA, IR, IS, CSG, foncière, succession), **effets à retardement**.
+- Sujets du moment qui bougent, relation avec chaque média, petite phrase, mandats locaux et partielles, soutiens négociés des éliminés, personnalité des candidats IA, grève en 4 épisodes.
+- Bouton **« Pourquoi ça bouge ? »** et **packs d'actualité** à importer (modèle : `docs/pack-exemple.json`).
 
 ## Mettre à jour le site
 
@@ -60,13 +70,17 @@ npm run deploy
 ## Modifier les données
 
 Tout est dans `src/data/` et peut être modifié à la main :
+- `json/laws.json` : lois (avec leurs réglages « à la carte »)
+- `json/balance.json` : les chiffres d'équilibrage
+- `json/ai-profiles.json` : la personnalité de campagne des candidats gérés par l'ordinateur
+- `json/events.json` : des événements écrits en données (format décrit dans le fichier) ; on en ajoute sans toucher au code
+- `departements.ts` : les 96 départements, leurs circonscriptions et leur couleur politique
 - `france.ts` : partis, politiques, sondages, Assemblée, Sénat, gouvernement, médias, dates
 - `world.ts` : pays, dirigeants, partis étrangers
 - `themes.ts` : thèmes d'interview et positions
-- `laws.ts` : lois
 - `backgrounds.ts` : métiers, traits, casseroles, mesures de programme
 
-Les événements aléatoires sont dans `src/engine/events.ts`.
+Les autres événements aléatoires sont dans `src/engine/events.ts`, `tentations.ts` et `v3.ts`. Après une modification, `npm run test:sim` simule des dizaines de parties pour vérifier que tout reste crédible.
 
 ## Sources des données (au 29/11/2026)
 

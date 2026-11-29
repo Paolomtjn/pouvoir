@@ -4,6 +4,9 @@ import { expectedParrainages, deptsOf } from '../../engine/politics';
 import { BALANCE } from '../../data/balance';
 import { PolPortrait, Bar } from '../components';
 import { ideoLabel } from '../../engine/ideology';
+import { LIGNES, TONS } from '../../engine/v3';
+import { SEGMENTS } from '../../data/france';
+import { useState } from 'react';
 
 export default function Campaign() {
   const ctx = useMe()!;
@@ -82,6 +85,7 @@ export default function Campaign() {
           </div>
         </div>
       )}
+      <StrategyCard />
       <div className="card">
         <h3>Candidat·es {showCounts ? '— parrainages validés' : '— promesses de parrainages (estimation)'}</h3>
         {cands.map((c) => {
@@ -105,6 +109,47 @@ export default function Campaign() {
           );
         })}
         <p className="tiny dim" style={{ marginTop: 10 }}>Il faut 500 signatures d'élus (maires, parlementaires, conseillers…) venant d'au moins 30 départements. Les petits candidats et les nouveaux partis galèrent : fais des tournées des maires.</p>
+      </div>
+    </div>
+  );
+}
+
+/** K-26 · la tactique de campagne, comme la tactique d'un match. */
+export function StrategyCard() {
+  const ctx = useMe()!;
+  const dispatch = useGame((x) => x.dispatch);
+  const cur = ctx.pl.strategy ?? { ligne: 'rassembler', ton: 'apaise', cible: 'retraites' };
+  const [st, setSt] = useState(cur);
+  const changed = st.ligne !== cur.ligne || st.ton !== cur.ton || st.cible !== cur.cible || !ctx.pl.strategy;
+  const save = async () => useGame.getState().notify((await dispatch({ t: 'strategy', strategy: st })).text);
+  return (
+    <div className="card" style={{ marginBottom: 14 }}>
+      <h3>Ta stratégie de campagne</h3>
+      <p className="tiny muted" style={{ marginBottom: 10 }}>Comme une tactique de match : elle agit un peu chaque semaine, sans te coûter de créneau.</p>
+      <div className="grid g3">
+        <div>
+          <div className="small muted" style={{ marginBottom: 6 }}>Ligne</div>
+          {LIGNES.map((l) => (
+            <button key={l.id} className={'choice' + (st.ligne === l.id ? ' on' : '')} style={{ marginBottom: 6, width: '100%' }} onClick={() => setSt({ ...st, ligne: l.id })}>
+              <div><div className="t">{st.ligne === l.id ? '● ' : ''}{l.name}</div><div className="tiny muted">{l.desc}</div></div>
+            </button>
+          ))}
+        </div>
+        <div>
+          <div className="small muted" style={{ marginBottom: 6 }}>Ton</div>
+          {TONS.map((l) => (
+            <button key={l.id} className={'choice' + (st.ton === l.id ? ' on' : '')} style={{ marginBottom: 6, width: '100%' }} onClick={() => setSt({ ...st, ton: l.id })}>
+              <div><div className="t">{st.ton === l.id ? '● ' : ''}{l.name}</div><div className="tiny muted">{l.desc}</div></div>
+            </button>
+          ))}
+        </div>
+        <div>
+          <div className="small muted" style={{ marginBottom: 6 }}>Catégorie visée {st.ligne !== 'cibler' && <span className="dim">(si tu choisis « Cibler »)</span>}</div>
+          <select value={st.cible} onChange={(e) => setSt({ ...st, cible: e.target.value })} style={{ width: '100%' }} disabled={st.ligne !== 'cibler'}>
+            {SEGMENTS.map((sg) => <option key={sg.id} value={sg.id}>{sg.name}</option>)}
+          </select>
+          <button className="btn primary" style={{ marginTop: 12, width: '100%' }} disabled={!changed} onClick={save}>{ctx.pl.strategy ? 'Changer de stratégie' : 'Adopter cette stratégie'}</button>
+        </div>
       </div>
     </div>
   );

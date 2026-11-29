@@ -10,6 +10,7 @@ import { brandWords, normAvatar } from './style';
 import { BALANCE } from '../data/balance';
 import { FR_DATES, SEGMENTS } from '../data/france';
 import { majorityParties } from './politics';
+import { registerDataEvents, TOPIC_BASE, ensureStaff } from './v3';
 
 registerTemplates(V2_TEMPLATES);
 
@@ -24,6 +25,9 @@ export function initFollowers(p: Politician): Record<string, number> {
 
 export function migrate(s: GameState): GameState {
   s.unes ??= [];
+  if (s.packEvents?.length) registerDataEvents(s.packEvents);
+  s.fr.topics ??= { ...TOPIC_BASE };
+  for (const pl of s.players) ensureStaff(s, pl);
   s.front ??= BALANCE.front;
   const P = s.fr.pres;
   P.year ??= 2027;

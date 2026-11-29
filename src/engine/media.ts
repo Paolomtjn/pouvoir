@@ -59,7 +59,18 @@ function stanceAnswers(me: Politician, themeId: string): IAnswer[] {
   return arr;
 }
 
+const staffB = (pl: Player, role: string) => {
+  const m = pl.staffV3?.find((x) => x.role === role);
+  return m ? (m.talent - 50) / 50 : -0.2;
+};
+
 function hotTheme(s: GameState, rng: Rng): string {
+  // B-11 : les journalistes parlent des sujets qui préoccupent les Français en ce moment
+  const t = s.fr.topics;
+  if (t) {
+    const pool = Object.entries(t).filter(([k]) => THEME_BY_ID[k]);
+    if (pool.length) return rng.pickW(pool, (x) => Math.pow(Math.max(1, x[1]), 1.5))[0];
+  }
   const sal = s.fr.salience;
   const pool: [string, number][] = [
     ['pouvoir_achat', sal.eco * 2 + (s.world.oil > 100 ? 1.5 : 0)],
@@ -86,7 +97,9 @@ export function buildInterview(s: GameState, pl: Player, mediaId: string, long =
   const media = s.medias[mediaId];
   const me = s.pols[pl.polId];
   const rng = new Rng(hashStr(`${s.day}|${mediaId}|${me.id}|${pl.flags.interviews ?? 0}`));
-  const hostility = clamp(dist(me.ideo, media.ideo) * 1.6 + (media.tone === 'investigation' ? 0.15 : 0), 0, 1);
+  // G-02 : une rédaction que tu ménages est moins dure avec toi, et inversement
+  const rel = pl.flags['rel_' + mediaId] ?? 0;
+  const hostility = clamp(dist(me.ideo, media.ideo) * 1.6 + (media.tone === 'investigation' ? 0.15 : 0) - rel / 200, 0, 1);
   const n = long || media.tone === 'jeune' ? 5 : 3;
   const qs: IQuestion[] = [];
   const used = new Set<string>();
@@ -173,6 +186,7 @@ export function resolveInterview(s: GameState, pl: Player, mediaId: string, answ
     if (me.traits.includes('mediatique')) p += 0.08;
     if (me.traits.includes('gaffeur')) p -= 0.1;
     if (me.fatigue > 70) p -= 0.1;
+    p += staffB(pl, 'dircom') * 0.06;
     p = clamp(p, 0.08, 0.93);
     const success = R.chance(p);
     const quality = success ? R.range(0.6, 1) : R.range(0, 0.45);
@@ -235,6 +249,7 @@ export function resolveInterview(s: GameState, pl: Player, mediaId: string, answ
   me.fatigue = clamp(me.fatigue + (long ? 10 : 6), 0, 100);
   me.stats.eloquence = clamp(me.stats.eloquence + 0.3, 0, 99);
   pl.flags.interviews = (pl.flags.interviews ?? 0) + 1;
+  if (!answers.some((id, i) => iv.questions[i]?.answers.find((x) => x.id === id)?.style === 'attaque_media')) pl.flags['rel_' + mediaId] = clamp((pl.flags['rel_' + mediaId] ?? 0) + (long ? 5 : 3), -100, 100);
   const after = presShares(s).shares[me.id] ?? 0;
   let headline: string;
   if (worst && scoreTot <= iv.questions.length / 2) {
@@ -244,6 +259,11 @@ export function resolveInterview(s: GameState, pl: Player, mediaId: string, answ
   } else headline = bestQuote ? `${me.name} sur ${media.name} : « ${bestQuote} »` : `${me.name} invité·e de ${iv.show} (${media.name})`;
   addNews(s, me.countryId, headline, 'media', media.name, worst ? 'neg' : 'pos');
   reactPosts(s, me, bestQuote || headline, !worst);
+  // I-04 · la petite phrase qui tourne en boucle pendant des jours
+  if (bestQuote && media.reach >= 50 && (worst || R.chance(0.3 + (scoreTot === iv.questions.length ? 0.2 : 0)))) {
+    pl.pp = { quote: bestQuote, day: s.day, good: !worst };
+    nudge(me, { noto: 2 });
+  }
   const delta = after - before;
   const sg = (v: number) => (v >= 0 ? '+' : '') + v.toFixed(1);
   const imageTxt = `crédibilité ${sg(me.credibilite - b0.cred)}, opinion ${sg(me.sympathie - b0.symp)}, notoriété ${sg(me.notoriete - b0.noto)}`;
@@ -284,7 +304,7 @@ export function resolveSocial(s: GameState, pl: Player, platformId: string, them
   const fit = fitOf(me, st.ideo);
   const viral = Math.exp(R.normal(0, 0.8));
   const followers = pl.followers?.[platformId] ?? 0;
-  const views = Math.round((Math.pow(me.notoriete / 100 + 0.05, 0.8) * 500000 + followers * 0.35) * plat.reach * tone.viral * viral);
+  const views = Math.round((Math.pow(me.notoriete / 100 + 0.05, 0.8) * 500000 + followers * 0.35) * plat.reach * tone.viral * viral * (1 + staffB(pl, 'numerique') * 0.25));
   const seg: Record<string, number> = {};
   for (const sg of SEGMENTS) {
     const appeal = 1 - 2.6 * dist(sg.ideo, st.ideo);
@@ -300,7 +320,7 @@ export function resolveSocial(s: GameState, pl: Player, platformId: string, them
   const gained = Math.round(views * 0.006 * (0.5 + fit) * (toneId === 'clash' ? 0.7 : 1));
   if (pl.followers) pl.followers[platformId] = (pl.followers[platformId] ?? 0) + gained;
   let bad = false;
-  let risk = tone.risk * (me.traits.includes('gaffeur') ? 2 : 1) * (1 + (60 - me.stats.eloquence) / 100);
+  let risk = tone.risk * (me.traits.includes('gaffeur') ? 2 : 1) * (1 + (60 - me.stats.eloquence) / 100) * (1 - staffB(pl, 'numerique') * 0.3);
   const text = toneId === 'clash' ? `${st.quote}. Pendant que d'autres ${R.pick(['font des promesses', 'dorment', 'se cachent', 'mentent'])}, moi j'agis.` : toneId === 'humour' ? `POV : tu découvres que ${st.quote.toLowerCase()} 😅 #${th.name.split(' ')[0]}` : toneId === 'pedago' ? `🧵 ${th.name} : pourquoi je dis « ${st.quote} ». Les chiffres, les solutions. (1/8)` : toneId === 'emotion' ? `Ce matin j'ai rencontré Sylvie, aide-soignante. Elle m'a dit : « on n'en peut plus ». ${st.quote}.` : toneId === 'coulisses' ? `Dans les coulisses de la campagne 🎬 ${st.quote}.` : `${st.quote}.`;
   addPost(s, me.name, '@' + me.name.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z]/g, '').slice(0, 15), platformId, text, views / 40, s.parties[me.partyId ?? '']?.color, true);
   let out = `${views.toLocaleString('fr-FR')} vues sur ${plat.name}.`;
@@ -335,11 +355,44 @@ export interface DebatePlan {
   themes: string[];
   rivals: string[];
 }
-export function buildDebate(s: GameState, pl: Player, rivals: string[]): DebatePlan {
-  const rng = new Rng(hashStr(`deb|${s.day}|${pl.polId}`));
+/** Les thèmes du débat. Même tirage pour tous les participants (utile quand les deux joueurs s'affrontent). */
+export function buildDebate(s: GameState, pl: Player, rivals: string[], final = false): DebatePlan {
+  const rng = new Rng(hashStr(`deb|${s.day}|${[pl.polId, ...rivals].sort().join(',')}`));
   const pool = ['pouvoir_achat', 'immigration', 'securite', 'retraites', 'ecologie', 'ukraine', 'moyen_orient', 'dette', 'institutions', 'ecole'];
-  const themes = rng.shuffle([...pool]).slice(0, 3);
+  const t = s.fr.topics;
+  // les sujets du moment ont plus de chances de tomber
+  const ordered = t ? [...pool].sort((a, b) => (t[b] ?? 20) * (0.6 + rng.next()) - (t[a] ?? 20) * (0.6 + rng.next())) : rng.shuffle([...pool]);
+  const themes = ordered.slice(0, final ? 5 : 3);
   return { themes, rivals };
+}
+
+// I-18 · le grand duel : une ouverture et une conclusion en plus des thèmes
+export const OPENINGS = [
+  { id: 'vision', label: 'Une vision pour le pays', desc: 'Prendre de la hauteur. Bat « Attaquer d\'entrée ».' },
+  { id: 'attaque', label: 'Attaquer d\'entrée', desc: 'Déstabiliser l\'adversaire dès la première minute. Bat « Parler de soi ».' },
+  { id: 'proximite', label: 'Parler de soi, de ses racines', desc: 'Toucher les gens. Bat « Une vision ».' },
+];
+const OPEN_BEATS: Record<string, string> = { vision: 'attaque', attaque: 'proximite', proximite: 'vision' };
+export const CLOSINGS = [
+  { id: 'espoir', label: 'L\'espoir', desc: 'Finir sur une note positive. Efficace si tu as bien débattu.' },
+  { id: 'peur', label: 'Le danger', desc: '« Si mon adversaire gagne… ». Mobilise ta base, braque les autres.' },
+  { id: 'rassembler', label: 'La main tendue', desc: 'S\'adresser aux électeurs des autres. Plus de crédibilité.' },
+];
+export interface DebateExtra {
+  opening?: string;
+  closing?: string;
+  /** l'adversaire est l'autre joueur : ses vrais choix remplacent ceux de l'ordinateur (S-02) */
+  human?: { pl: Player; picks: { stance: string; tactic: string }[]; opening?: string; closing?: string };
+}
+export type DebateResult = { rounds: { theme: string; me: string; rival: string; rivalTactic: string; win: boolean | null; text: string }[]; verdict: Record<string, number>; headline: string; opening?: string; closing?: string };
+
+/** Le point de vue de l'autre joueur sur le même débat. */
+export function mirrorDebate(s: GameState, r: DebateResult, aId: string): DebateResult {
+  const a = s.pols[aId];
+  return {
+    ...r,
+    rounds: r.rounds.map((x) => ({ theme: x.theme, me: x.rival.replace(/^[^:]+ : /, ''), rival: `${a.name} : ${x.me}`, rivalTactic: '', win: x.win === null ? null : !x.win, text: x.win === null ? 'Match nul sur ce thème.' : x.win ? `${a.name.split(' ').slice(-1)[0]} prend le dessus.` : 'Tu remportes cet échange.' })),
+  };
 }
 
 function medianVoter(): Ideo {
@@ -349,8 +402,17 @@ function medianVoter(): Ideo {
   return m;
 }
 
-export function resolveDebate(s: GameState, pl: Player, rivals: string[], picks: { stance: string; tactic: string }[], final = false): { rounds: { theme: string; me: string; rival: string; rivalTactic: string; win: boolean | null; text: string }[]; verdict: Record<string, number>; headline: string } {
-  const plan = buildDebate(s, pl, rivals);
+export function resolveDebate(s: GameState, pl: Player, rivals: string[], picks: { stance: string; tactic: string }[], final = false, ex: DebateExtra = {}): DebateResult {
+  const plan = buildDebate(s, pl, rivals, final);
+  const H = ex.human;
+  // ouverture
+  const rOpen = H?.opening ?? R.pick(OPENINGS).id;
+  let openA = 0;
+  let openB = 0;
+  if (final && ex.opening) {
+    if (OPEN_BEATS[ex.opening] === rOpen) openA = 8;
+    if (OPEN_BEATS[rOpen] === ex.opening) openB = 8;
+  }
   const me = s.pols[pl.polId];
   const mv = medianVoter();
   const rounds: { theme: string; me: string; rival: string; rivalTactic: string; win: boolean | null; text: string }[] = [];
@@ -371,11 +433,17 @@ export function resolveDebate(s: GameState, pl: Player, rivals: string[], picks:
         rst = x;
       }
     }
-    const rTactic = rp.traits.includes('tribun') || rp.stats.imprevisibilite > 50 ? R.pick(['attaque', 'emotion', 'attaque']) : rp.traits.includes('techno') ? 'chiffres' : R.pick(['attaque', 'chiffres', 'emotion', 'projet']);
+    const hp = H && H.pl.polId === rv ? H.picks[i] : undefined;
+    if (hp) rst = th.stances.find((x) => x.id === hp.stance) ?? rst;
+    const rTactic = hp ? hp.tactic : rp.traits.includes('tribun') || rp.stats.imprevisibilite > 50 ? R.pick(['attaque', 'emotion', 'attaque']) : rp.traits.includes('techno') ? 'chiffres' : R.pick(['attaque', 'chiffres', 'emotion', 'projet']);
     const base = (p: Politician) => p.stats.eloquence * 0.5 + p.stats.charisme * 0.3 + p.stats.competence * 0.2;
     let a = base(me) + (1 - dist(mv, st.ideo) * 2.5) * 14 + fitOf(me, st.ideo) * 8 + R.normal(0, 9) - (me.fatigue > 70 ? 8 : 0);
-    let b = base(rp) + (1 - dist(mv, rst.ideo) * 2.5) * 14 + 6 + R.normal(0, 9);
+    let b = base(rp) + (1 - dist(mv, rst.ideo) * 2.5) * 14 + (hp ? fitOf(rp, rst.ideo) * 8 + Math.min(3, H!.pl.flags.debatePrep ?? 0) * 4 - (rp.fatigue > 70 ? 8 : 0) : 6) + R.normal(0, 9);
     a += Math.min(3, pl.flags.debatePrep ?? 0) * 4;
+    if (i === 0) {
+      a += openA;
+      b += openB;
+    }
     if (BEATS[pick.tactic] === rTactic) a += 12;
     if (BEATS[rTactic] === pick.tactic) b += 12;
     if (me.traits.includes('calme')) a += 4;
@@ -387,8 +455,24 @@ export function resolveDebate(s: GameState, pl: Player, rivals: string[], picks:
     rounds.push({ theme: th.name, me: `${tl} · « ${st.quote} »`, rival: `${rp.name} : ${rl} · « ${rst.quote} »`, rivalTactic: rTactic, win, text: win === true ? 'Tu remportes cet échange.' : win === false ? `${rp.name.split(' ').slice(-1)[0]} prend le dessus.` : 'Match nul sur ce thème.' });
   });
   pl.flags.debatePrep = 0;
+  if (H) H.pl.flags.debatePrep = 0;
   const total = rounds.length;
-  const myPct = clamp(Math.round(((myScore + 0.5) / (total + 1)) * 100 + R.normal(0, 5)), 8, 85);
+  let myPct = clamp(Math.round(((myScore + 0.5) / (total + 1)) * 100 + R.normal(0, 5)), 8, 85);
+  // conclusion
+  const closeFx = (id: string | undefined, p: Politician, won: boolean) => {
+    if (!final || !id) return 0;
+    const c = candidacyOf(s, p.id);
+    if (id === 'espoir') return won ? 4 : 1;
+    if (id === 'peur') {
+      if (c) c.enthusiasm = clamp((c.enthusiasm ?? 50) + 4, 0, 100);
+      nudge(p, { symp: -1 });
+      return 2;
+    }
+    nudge(p, { cred: 1 });
+    return 2;
+  };
+  const rvTot = rivals.reduce((a, r) => a + rivalScore[r], 0);
+  myPct = clamp(myPct + closeFx(ex.closing, me, myScore >= rvTot) - (H ? closeFx(H.closing, s.pols[H.pl.polId], rvTot >= myScore) : rivals.length === 1 && final ? 2 : 0), 8, 88);
   const verdict: Record<string, number> = { [me.id]: myPct };
   const rest = 100 - myPct;
   const rtot = rivals.reduce((acc, r) => acc + rivalScore[r] + 1, 0);
@@ -399,14 +483,19 @@ export function resolveDebate(s: GameState, pl: Player, rivals: string[], picks:
   if (cand) cand.momentum += ((myPct - myExpected) / 100) * 0.35 * mult;
   for (const r of rivals) {
     const rc = candidacyOf(s, r);
-    if (rc) rc.momentum += ((verdict[r] - myExpected) / 100) * 0.25 * mult;
+    if (rc) rc.momentum += ((verdict[r] - myExpected) / 100) * (H?.pl.polId === r ? 0.35 : 0.25) * mult;
+  }
+  if (H) {
+    const hp = s.pols[H.pl.polId];
+    nudge(hp, { noto: 3, cred: ((verdict[hp.id] ?? 50) - myExpected) / 6 });
+    hp.fatigue = clamp(hp.fatigue + 12, 0, 100);
   }
   nudge(me, { noto: 3, cred: (myPct - myExpected) / 6 });
   me.fatigue = clamp(me.fatigue + 12, 0, 100);
   const winner = Object.entries(verdict).sort((a, b) => b[1] - a[1])[0][0];
   const headline = `Débat : ${s.pols[winner].name} jugé·e le/la plus convaincant·e (${verdict[winner]} %)`;
   addNews(s, '250', headline, 'campagne', 'Elabe pour BFMTV');
-  return { rounds, verdict, headline };
+  return { rounds, verdict, headline, opening: final ? `${OPENINGS.find((o) => o.id === ex.opening)?.label ?? '—'} contre ${OPENINGS.find((o) => o.id === rOpen)?.label}${openA ? ' : tu prends l\'ascendant d\'entrée.' : openB ? ' : ton adversaire démarre mieux.' : '.'}` : undefined, closing: final ? CLOSINGS.find((c) => c.id === ex.closing)?.label : undefined };
 }
 
 export function profileLabel(me: Politician) {

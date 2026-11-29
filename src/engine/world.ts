@@ -470,6 +470,8 @@ function setupPlayer(s: GameState, ps: PlayerSetup, pid: 'p1' | 'p2'): Player {
     score: 0,
   };
   makeObjectives(pl, s);
+  const HOME: Record<string, string> = { lepen: '62', bardella: '93', melenchon: '13', philippe: '76', attal: '92', retailleau: '85', glucksmann: '75', lisnard: '06', zemmour: '75', tondelier: '62', roussel: '59', ciotti: '06', villepin: '75', dupont: '91', arthaud: '93', macron: '80', lecornu: '27', darmanin: '59', bayrou: '64', wauquiez: '43', bertrand: '02', ruffin: '80', faure: '77', hollande: '19', aliot: '66', payan: '13', gregoire: '75', delga: '31', panot: '94', bompard: '13' };
+  if (c.id === '250') pl.home = HOME[polId] ?? R.pick(['75', '13', '69', '31', '33', '59', '44', '35', '67', '06', '34', '62', '76', '92', '93']);
   // Gouvernement si le joueur dirige un pays
   if (c.leaderId === polId) {
     if (c.id === '250') {

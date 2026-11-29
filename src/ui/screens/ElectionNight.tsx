@@ -1,6 +1,7 @@
 import { useEffect, useState, lazy, Suspense } from 'react';
 import { useGame, useMe } from '../../store';
-import { PolPortrait } from '../components';
+import { PolPortrait, visible } from '../components';
+import FranceMap from '../FranceMap';
 import { tick, jingle, crowd, marseillaise } from '../sound';
 
 const Hemicycle = lazy(() => import('../three/Hemicycle'));
@@ -58,6 +59,15 @@ export default function ElectionNight({ idx }: { idx: number }) {
               <Suspense fallback={null}>
                 <Hemicycle groups={c.chambers[0].groups} />
               </Suspense>
+            </div>
+          )}
+          {e.map && Object.keys(e.map).length > 0 && (
+            <div className="card" style={{ marginBottom: 14 }}>
+              <div className="tiny gold" style={{ textTransform: 'uppercase', letterSpacing: '.12em', marginBottom: 6 }}>{isLeg ? 'Le parti en tête dans chaque département' : 'Le candidat en tête dans chaque département'}</div>
+              <FranceMap
+                map={Object.fromEntries(Object.entries(e.map).map(([k, v]) => [k, visible(v)]))}
+                legend={e.results.slice(0, 8).map((r) => ({ color: visible(r.color), label: r.name }))}
+              />
             </div>
           )}
           <div className="card" style={{ maxHeight: '34vh', overflowY: 'auto' }}>

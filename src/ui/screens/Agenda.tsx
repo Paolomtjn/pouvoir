@@ -8,6 +8,8 @@ import { LAWS } from '../../data/laws';
 import { PolPortrait, leanColor } from '../components';
 import { lean } from '../../engine/media';
 import { ideoLabel } from '../../engine/ideology';
+import MeetingGame from '../MeetingGame';
+import { CLAUSES } from '../../engine/v3';
 
 export default function Agenda() {
   const ctx = useMe()!;
@@ -86,6 +88,23 @@ function Target({ a, onRun, onCancel }: { a: ActDef; onRun: (target?: string, ex
   const [q, setQ] = useState('');
   const [text, setText] = useState('');
   const fr = country.id === '250';
+  if (a.id === 'meeting') return <MeetingTarget onRun={onRun} onCancel={onCancel} />;
+  if (a.target === 'media') {
+    const list = country.medias.map((id) => s.medias[id]).filter(Boolean);
+    return (
+      <div className="col">
+        <div style={{ maxHeight: 240, overflowY: 'auto' }}>
+          {list.map((m) => (
+            <div key={m.id} className="li click" onClick={() => onRun(m.id)}>
+              <b className="small">{m.name}</b>
+              <span className={'tiny right ' + ((pl.flags['rel_' + m.id] ?? 0) < 0 ? 'bad' : 'muted')}>relation {Math.round(pl.flags['rel_' + m.id] ?? 0)}</span>
+            </div>
+          ))}
+        </div>
+        <button className="btn sm ghost" onClick={onCancel}>Annuler</button>
+      </div>
+    );
+  }
   if (a.target === 'city' || a.target === 'region') {
     const list = fr ? (a.target === 'city' ? FR_CITIES : FR_REGIONS) : ['la capitale', 'le nord', 'le sud', 'l\'est', 'l\'ouest', 'une zone rurale'];
     return (
@@ -178,6 +197,7 @@ function Target({ a, onRun, onCancel }: { a: ActDef; onRun: (target?: string, ex
       </div>
     );
   }
+  if (a.target === 'player' && a.id === 'p2_alliance') return <PactForm onCancel={onCancel} />;
   if (a.target === 'player') {
     return (
       <div className="col">
@@ -188,4 +208,75 @@ function Target({ a, onRun, onCancel }: { a: ActDef; onRun: (target?: string, ex
     );
   }
   return null;
+}
+
+function MeetingTarget({ onRun, onCancel }: { onRun: (target?: string, extra?: any) => void; onCancel: () => void }) {
+  const ctx = useMe()!;
+  const [city, setCity] = useState<string | null>(null);
+  const [play, setPlay] = useState(false);
+  const fr = ctx.country.id === '250';
+  const list = fr ? FR_CITIES : ['la capitale', 'le nord', 'le sud', 'l\'est', 'l\'ouest', 'une zone rurale'];
+  return (
+    <div className="col">
+      <select className="input" onChange={(e) => setCity(e.target.value)} defaultValue="">
+        <option value="" disabled>Dans quelle ville ?</option>
+        {list.map((c) => <option key={c} value={c}>{c}</option>)}
+      </select>
+      {city && (
+        <div className="row" style={{ gap: 6 }}>
+          <button className="btn sm primary" style={{ flex: 1 }} onClick={() => setPlay(true)}>Monter sur scène</button>
+          <button className="btn sm" style={{ flex: 1 }} title="Sans mini-jeu : le résultat dépend de ton charisme" onClick={() => onRun(city)}>Laisser faire</button>
+        </div>
+      )}
+      <button className="btn sm ghost" onClick={onCancel}>Annuler</button>
+      {play && city && <MeetingGame s={ctx.s} me={ctx.pol} city={city} onCancel={() => setPlay(false)} onDone={(score, slogan) => { setPlay(false); onRun(city, { score, slogan }); }} />}
+    </div>
+  );
+}
+
+/** S-05 · le pacte écrit entre les deux joueurs : le jeu l'enregistre et détecte les trahisons. */
+export function PactForm({ onCancel }: { onCancel?: () => void }) {
+  const ctx = useMe()!;
+  const dispatch = useGame((x) => x.dispatch);
+  const { s, pl } = ctx;
+  const other = s.players.find((p) => p.id !== pl.id);
+  const [cl, setCl] = useState<string[]>(['noattack']);
+  const [days, setDays] = useState(180);
+  if (!other) return null;
+  const op = s.pols[other.polId];
+  const mine = (s.pacts ?? []).filter((p) => p.from === pl.id || p.to === pl.id).slice(-4).reverse();
+  const toggle = (id: string) => setCl(cl.includes(id) ? cl.filter((x) => x !== id) : [...cl, id]);
+  const send = async () => {
+    const r = await dispatch({ t: 'pacte', clauses: cl, days });
+    useGame.getState().notify(r.text);
+    onCancel?.();
+  };
+  const st = { propose: 'en attente', actif: 'en vigueur', trahi: 'trahi', expire: 'expiré', refuse: 'refusé' } as Record<string, string>;
+  return (
+    <div className="col">
+      <p className="tiny muted">Coche ce que vous vous promettez avec {op.name}. Le trahir coûte cher en crédibilité.</p>
+      {CLAUSES.map((c) => (
+        <label key={c.id} className="row small" style={{ gap: 8, cursor: 'pointer' }}>
+          <input type="checkbox" checked={cl.includes(c.id)} onChange={() => toggle(c.id)} />
+          <span>{c.label.replace('Tu retires', `${op.name} retire`).replace('Tes députés', `Les députés de ${op.name}`)}</span>
+        </label>
+      ))}
+      <div className="row small" style={{ gap: 8 }}>
+        <span>Durée</span>
+        <select value={days} onChange={(e) => setDays(+e.target.value)}>
+          <option value={90}>3 mois</option>
+          <option value={180}>6 mois</option>
+          <option value={365}>1 an</option>
+          <option value={1825}>5 ans</option>
+        </select>
+      </div>
+      <button className="btn sm primary" disabled={!cl.length} onClick={send}>Envoyer le pacte</button>
+      {onCancel && <button className="btn sm ghost" onClick={onCancel}>Annuler</button>}
+      {mine.length > 0 && (
+        <div style={{ marginTop: 6 }}>
+          {mine.map((p) => <div key={p.id} className="tiny muted">• {p.clauses.length} clause(s) · {st[p.status]}{p.status === 'trahi' && p.breaker ? ` par ${s.pols[s.players.find((x) => x.id === p.breaker)!.polId].name}` : ''}</div>)}
+        </div>
+      )}
+    </div>
+  );
 }

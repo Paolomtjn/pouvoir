@@ -6,6 +6,9 @@ import { PolPortrait, Signed, Stat, LineChart, democracyLabel, money, shortName,
 import { useUI } from '../uiState';
 import { expectedParrainages } from '../../engine/politics';
 import { indicators } from '../../engine/v2';
+import { explain } from '../../engine/v3';
+import { THEME_BY_ID } from '../../data/themes';
+import { useState } from 'react';
 
 export default function Dashboard() {
   const ctx = useMe()!;
@@ -112,7 +115,18 @@ export default function Dashboard() {
         </div>
       </div>
 
+      {pl.pp && s.day - pl.pp.day <= 6 && (
+        <div className="card hl" style={{ marginTop: 14 }}>
+          <div className="tiny gold" style={{ textTransform: 'uppercase', letterSpacing: '.1em' }}>Ta petite phrase tourne en boucle</div>
+          <h2 style={{ fontSize: 22, margin: '6px 0' }}>« {pl.pp.quote} »</h2>
+          <p className="small muted">{pl.pp.good ? 'Elle est reprise partout : ta notoriété grimpe et tes soutiens la partagent.' : 'Elle passe mal : les chaînes info la repassent en boucle, et ce n\'est pas à ton avantage.'} Encore {6 - (s.day - pl.pp.day)} jour(s).</p>
+        </div>
+      )}
       <IndicatorsCard />
+      <div className="grid g2" style={{ marginTop: 14 }}>
+        <WhyCard />
+        {fr && <TopicsCard />}
+      </div>
       <div className="grid g2" style={{ marginTop: 14 }}>
         {fr && series.length > 0 && (
           <div className="card" style={{ gridColumn: chef ? undefined : '1 / -1' }}>
@@ -179,6 +193,36 @@ function IndicatorsCard() {
         {chef && <Gauge label="Solidité de la majorité" v={ind.solidite} />}
         {chef && ind.promesses.total > 0 && <Gauge label="Promesses tenues" v={Math.round((ind.promesses.done / ind.promesses.total) * 100)} suffix=" %" />}
       </div>
+    </div>
+  );
+}
+
+/** T-02 · « Pourquoi ? » : ton conseiller t'explique ce qui a fait bouger tes chiffres. */
+function WhyCard() {
+  const ctx = useMe()!;
+  const [open, setOpen] = useState(false);
+  const lines = open ? explain(ctx.s, ctx.pl) : [];
+  return (
+    <div className="card">
+      <div className="row"><h3 style={{ margin: 0 }}>Pourquoi ça bouge ?</h3><button className="btn sm right" onClick={() => setOpen(!open)}>{open ? 'Fermer' : 'Demander à mon conseiller'}</button></div>
+      {!open && <p className="small muted" style={{ marginTop: 8 }}>Ton conseiller ou ta conseillère te dit, chiffres à l'appui, ce qui a fait monter ou baisser tes scores cette semaine.</p>}
+      {open && <div style={{ marginTop: 8 }}>{lines.map((l, i) => <p key={i} className={'small' + (l.startsWith('•') ? '' : ' muted')} style={{ marginTop: 4 }}>{l}</p>)}</div>}
+    </div>
+  );
+}
+
+/** B-11 · les sujets qui comptent pour les Français en ce moment. */
+function TopicsCard() {
+  const { s } = useMe()!;
+  const t = s.fr.topics ?? {};
+  const top = Object.entries(t).sort((a, b) => b[1] - a[1]).slice(0, 6);
+  return (
+    <div className="card">
+      <h3>Ce qui préoccupe les Français</h3>
+      {top.map(([k, v]) => (
+        <Stat key={k} label={THEME_BY_ID[k]?.name ?? k} v={Math.round(v)} color="var(--gold2)" />
+      ))}
+      <p className="tiny dim" style={{ marginTop: 6 }}>Ça bouge avec l'actualité. Parler des sujets du moment rapporte plus ; les journalistes et les débats y reviennent sans cesse.</p>
     </div>
   );
 }

@@ -70,7 +70,19 @@ export const playerById = (s: GameState, id: string): Player => s.players.find((
 export const playerOfPol = (s: GameState, polId: string): Player | undefined => s.players.find((p) => p.polId === polId);
 export function isHeadOfState(s: GameState, pl: Player): boolean {
   const c = s.countries[pl.countryId];
-  return !!c && c.leaderId === pl.polId;
+  if (!c) return false;
+  if (c.leaderId === pl.polId) return true;
+  // cohabitation entre joueurs : le Premier ministre gouverne la politique intérieure
+  const g = s.govs[c.id];
+  return !!g && g.pmId === pl.polId && s.players.some((o) => o.id !== pl.id && o.polId === c.leaderId);
+}
+/** Cohabitation entre les deux joueurs : renvoie le joueur Premier ministre. */
+export function cohabPM(s: GameState, countryId: string): Player | undefined {
+  const c = s.countries[countryId];
+  const g = s.govs[countryId];
+  if (!c || !g?.pmId) return undefined;
+  const pm = s.players.find((o) => o.polId === g.pmId);
+  return pm && s.players.some((o) => o.id !== pm.id && o.polId === c.leaderId) ? pm : undefined;
 }
 
 // ---------- Messages, actu, réseaux ----------
@@ -105,7 +117,7 @@ export function nudge(p: Politician, d: { symp?: number; cred?: number; noto?: n
   if (d.symp) p.sympathie = clamp(p.sympathie + d.symp, -100, 100);
   if (d.cred) p.credibilite = clamp(p.credibilite + d.cred, 0, 100);
   if (d.noto) p.notoriete = clamp(p.notoriete + d.noto * (d.noto > 0 ? (100 - p.notoriete) / 100 + 0.15 : 1), 0, 100);
-  if (d.seg) for (const k in d.seg) p.segImage[k] = clamp((p.segImage[k] ?? 0) + d.seg[k], -60, 60);
+  if (d.seg) for (const k in d.seg) p.segImage[k] = clamp((p.segImage[k] ?? 0) + d.seg[k] * (1 - Math.abs(p.segImage[k] ?? 0) / 80), -45, 45);
 }
 export function moveIdeo(p: Politician, target: Partial<Ideo>, t: number) {
   for (const ax of AXES) {
@@ -222,7 +234,32 @@ export function calibrate(s: GameState, cands: Candidacy[], targets: Record<stri
 }
 
 export function presShares(s: GameState, noise = 0) {
-  return computeShares(s, presOptions(s), noise);
+  const r = computeShares(s, presOptions(s), noise);
+  // plafond de verre : au-delà de 38 %, chaque point est de plus en plus dur à gagner (aucun candidat
+  // n'a dépassé 47 % au premier tour sous la Ve République). Le surplus est redistribué aux autres.
+  const CAP = 36;
+  const capped = new Set<string>();
+  const ids = Object.keys(r.shares);
+  for (let pass = 0; pass < 6; pass++) {
+    let excess = 0;
+    for (const id of ids) {
+      const v = r.shares[id];
+      if (v > CAP && !capped.has(id)) {
+        const nv = CAP + 12 * (1 - Math.exp(-(v - CAP) / 12)); // ne peut pas dépasser 48 %
+        excess += v - nv;
+        r.shares[id] = nv;
+        capped.add(id);
+        for (const k in r.bySeg) if (r.bySeg[k][id] !== undefined) r.bySeg[k][id] *= nv / v;
+      }
+    }
+    if (excess <= 0.001) break;
+    // le surplus va aux autres, sans qu'aucun ne puisse dépasser le plafond à son tour
+    const rest = ids.filter((id) => !capped.has(id));
+    const tot = rest.reduce((a, id) => a + r.shares[id], 0);
+    if (!rest.length) break;
+    for (const id of rest) r.shares[id] += tot > 0 ? (excess * r.shares[id]) / tot : excess / rest.length;
+  }
+  return r;
 }
 
 /** Second tour : deux candidats + abstention / blanc. */

@@ -446,10 +446,14 @@ function Torso({ a, color, partyColor }: { a: Avatar; color: string; partyColor:
   }
 }
 
-function Bust({ a, color }: { a: Avatar; color: string }) {
+function Bust({ a, color, yaw = 0, sway = 0.4, x = 0, talking = false }: { a: Avatar; color: string; yaw?: number; sway?: number; x?: number; talking?: boolean }) {
   const g = useRef<THREE.Group>(null);
   useFrame(({ clock }) => {
-    if (g.current) g.current.rotation.y = Math.sin(clock.getElapsedTime() * 0.5) * 0.4;
+    const t = clock.getElapsedTime();
+    if (g.current) {
+      g.current.rotation.y = yaw + Math.sin(t * 0.5 + x) * sway + (talking ? Math.sin(t * 6) * 0.04 : 0);
+      g.current.position.y = -0.25 + (talking ? Math.abs(Math.sin(t * 5)) * 0.015 : 0);
+    }
   });
   const n = normAvatar(a);
   const o = OUTFIT_BY_ID[n.outfit!] ?? OUTFIT_BY_ID.costume;
@@ -457,7 +461,7 @@ function Bust({ a, color }: { a: Avatar; color: string }) {
   const hair = HAIR_COLORS[n.hairColor % HAIR_COLORS.length];
   const cloth = o.colors[n.suit % o.colors.length];
   return (
-    <group ref={g} position={[0, -0.25, 0]}>
+    <group ref={g} position={[x, -0.25, 0]}>
       <Torso a={n} color={cloth} partyColor={color} />
       <Head skin={skin} />
       <Hair style={n.hairStyle!} color={hair} />
@@ -476,6 +480,50 @@ export default function Avatar3D({ a, color = '#d4af37', height = 260 }: { a: Av
         <directionalLight position={[-3, 1, -2]} intensity={0.7} color={color} />
         <pointLight position={[0, 1.5, 2]} intensity={2} distance={6} />
         <Bust a={a} color={color} />
+      </Canvas>
+    </div>
+  );
+}
+
+/** I-18 · Le plateau du grand duel d'entre-deux-tours : deux pupitres face à face. */
+export function DuelStudio({ a, b, colorA, colorB, speaking, height = 300 }: { a: Avatar; b: Avatar; colorA: string; colorB: string; speaking?: 'a' | 'b' | null; height?: number }) {
+  return (
+    <div style={{ height, borderRadius: 14, overflow: 'hidden', background: 'radial-gradient(ellipse at 50% 20%, #1e3a8a 0%, #0b1220 55%, #04070e 100%)' }}>
+      <Canvas camera={{ position: [0, 0.55, 4.1], fov: 38 }} dpr={[1, 2]}>
+        <ambientLight intensity={0.45} />
+        <spotLight position={[-2.2, 3.5, 2.5]} angle={0.5} penumbra={0.6} intensity={speaking === 'a' ? 60 : 25} color="#ffffff" />
+        <spotLight position={[2.2, 3.5, 2.5]} angle={0.5} penumbra={0.6} intensity={speaking === 'b' ? 60 : 25} color="#ffffff" />
+        <directionalLight position={[0, 2, -3]} intensity={0.8} color="#60a5fa" />
+        {/* sol brillant et écran du fond */}
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -1.05, 0]}>
+          <circleGeometry args={[4, 48]} />
+          <meshStandardMaterial color="#0f172a" roughness={0.25} metalness={0.6} />
+        </mesh>
+        <mesh position={[0, 0.6, -2.2]}>
+          <planeGeometry args={[6.5, 2.6]} />
+          <meshStandardMaterial color="#1d4ed8" emissive="#1e40af" emissiveIntensity={0.55} />
+        </mesh>
+        <mesh position={[0, 0.6, -2.18]}>
+          <ringGeometry args={[0.55, 0.62, 48]} />
+          <meshStandardMaterial color="#f8fafc" emissive="#f8fafc" emissiveIntensity={0.6} />
+        </mesh>
+        {/* les deux pupitres */}
+        {[[-1.15, colorA], [1.15, colorB]].map(([px, col]) => (
+          <group key={String(px)} position={[px as number, -0.75, 0.45]}>
+            <mesh>
+              <boxGeometry args={[0.95, 0.6, 0.35]} />
+              <meshStandardMaterial color="#e2e8f0" roughness={0.35} />
+            </mesh>
+            <mesh position={[0, 0.12, 0.18]}>
+              <boxGeometry args={[0.96, 0.08, 0.01]} />
+              <meshStandardMaterial color={col as string} emissive={col as string} emissiveIntensity={0.5} />
+            </mesh>
+          </group>
+        ))}
+        <group scale={0.82}>
+          <Bust a={a} color={colorA} x={-1.4} yaw={0.55} sway={0.12} talking={speaking === 'a'} />
+          <Bust a={b} color={colorB} x={1.4} yaw={-0.55} sway={0.12} talking={speaking === 'b'} />
+        </group>
       </Canvas>
     </div>
   );
