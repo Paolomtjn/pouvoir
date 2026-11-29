@@ -561,6 +561,7 @@ export type Action =
   | { t: 'program'; measure: string; add: boolean }
   | { t: 'style'; avatar: Avatar }
   | { t: 'alerts'; alerts: { polls: boolean; infos: boolean; unes: boolean; daily?: boolean } }
+  | { t: 'inter'; op: 'soutien' | 'visite' | 'conseils' | 'alliance' | 'argent' | 'pret_ue' | 'collecte' | 'offre'; polId?: string; id?: string }
   | { t: 'primaire'; op: 'lancer' | 'parler' | 'condition' | 'debat'; format?: 'ouverte' | 'fermee'; polId?: string; arg?: string; accept?: boolean; n?: number; answers?: string[]; perf?: number[] }
   | { t: 'strategy'; strategy: { ligne: string; ton: string; cible: string } }
   | { t: 'pack'; pack: any }

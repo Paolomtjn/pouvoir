@@ -1,3 +1,4 @@
+import { interContacts } from '../src/engine/international';
 import { primaireOf } from '../src/engine/primaire';
 // Tests automatiques (idée X-05) : des parties accélérées pour vérifier que la simulation reste crédible.
 // Lancer : npm run test:sim
@@ -324,6 +325,20 @@ console.log(`Présidentielles dans la partie longue : ${pres.join(', ')}`);
   const vals = Object.values(pr.people).map((p) => p.st);
   check(vals.includes('non'), 'primaire : personne ne refuse, c\'est trop facile');
   check(pr.status === 'annulee' || (!!pr.winner && !!pr.r1), 'primaire : pas de résultat (' + pr.status + ')');
+}
+
+// Les alliés à l'étranger : un vrai dirigeant refuse de financer (c'est illégal), les offres laissent des secrets
+{
+  const g = migrate(createGame(4243, [{ pseudo: 'I', mode: 'carriere', countryId: '250', realPolId: 'retailleau' } as any]));
+  const P1 = g.players[0];
+  const cs = interContacts(g);
+  check(cs.length >= 10, 'international : trop peu de personnalités étrangères (' + cs.length + ')');
+  const t0 = g.parties[g.pols[P1.polId].partyId!].treasury;
+  const ra = applyAction(g, P1.id, { t: 'inter', op: 'argent', polId: cs[0].id } as any);
+  check(ra.ok && /interdit/.test(ra.text), 'international : un dirigeant étranger devrait refuser de financer');
+  check(g.parties[g.pols[P1.polId].partyId!].treasury === t0, 'international : de l\'argent étranger est arrivé sans offre');
+  const ro = applyAction(g, P1.id, { t: 'inter', op: 'offre', id: 'pretenoms' } as any);
+  check(ro.ok && (P1.secrets ?? []).some((x) => x.kind === 'inter_pretenoms'), 'international : l\'offre illégale ne laisse pas de secret');
 }
 
 if (fails.length) {

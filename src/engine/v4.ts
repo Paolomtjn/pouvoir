@@ -8,6 +8,7 @@ import { VIE_TEMPLATES, pricesMonthly, snapshotHist, checkAchievements, bump } f
 import { PARLEMENT_TEMPLATES, parlementDaily } from './parlement';
 import { PARTIS_TEMPLATES, partisDaily } from './partis';
 import { primaireDaily } from './primaire';
+import { interDaily } from './international';
 import { SOCIETE_TEMPLATES, societeMonthly } from './societe';
 import { EQUIPE_TEMPLATES, equipeDaily } from './equipe2';
 import { RYTHME_TEMPLATES, rythmeDaily } from './rythme';
@@ -98,6 +99,7 @@ export function dailyV4(s: GameState) {
   tryRun(() => parlementDaily(s));
   tryRun(() => partisDaily(s));
   tryRun(() => primaireDaily(s));
+  tryRun(() => interDaily(s));
   tryRun(() => equipeDaily(s));
   tryRun(() => rythmeDaily(s));
   tryRun(() => mondeDaily(s));

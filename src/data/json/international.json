@@ -1,0 +1,74 @@
+{
+  "_doc": "Les alliés à l'étranger. familles : les grandes familles politiques européennes. partisFR : la famille de chaque parti français. dirigeants : les personnalités étrangères qu'on peut contacter (nom exact du jeu), leur famille et leur image auprès des Français (-100 à +100). Les offres illégales viennent d'intermédiaires FICTIFS : aucun dirigeant réel ne propose quoi que ce soit d'illégal. regles : le cadre légal réel, résumé.",
+  "familles": {
+    "PPE": { "nom": "Parti populaire européen (droite et centre-droit)", "ue": true },
+    "Renew": { "nom": "Renew Europe (centre libéral)", "ue": true },
+    "PSE": { "nom": "Parti socialiste européen", "ue": true },
+    "Verts": { "nom": "Verts européens", "ue": true },
+    "Gauche": { "nom": "Gauche radicale européenne", "ue": true },
+    "ECR": { "nom": "Conservateurs et réformistes européens", "ue": true },
+    "Patriotes": { "nom": "Patriotes pour l'Europe", "ue": true },
+    "ESN": { "nom": "Europe des nations souveraines", "ue": true },
+    "Monde": { "nom": "Hors de l'Union européenne", "ue": false }
+  },
+  "partisFR": { "fr_lr": "PPE", "fr_ne": "PPE", "fr_re": "Renew", "fr_modem": "Renew", "fr_hor": "Renew", "fr_ps": "PSE", "fr_pp": "PSE", "fr_eco": "Verts", "fr_lfi": "Gauche", "fr_pcf": "Gauche", "fr_rn": "Patriotes", "fr_udr": "Patriotes", "fr_rec": "ESN" },
+  "dirigeants": {
+    "Friedrich Merz": { "famille": "PPE", "image": 10 },
+    "Donald Tusk": { "famille": "PPE", "image": 15 },
+    "Kyriákos Mitsotákis": { "famille": "PPE", "image": 10 },
+    "Ulf Kristersson": { "famille": "PPE", "image": 5 },
+    "Luís Montenegro": { "famille": "PPE", "image": 5 },
+    "Petteri Orpo": { "famille": "PPE", "image": 5 },
+    "Christian Stocker": { "famille": "PPE", "image": 0 },
+    "Péter Magyar": { "famille": "PPE", "image": 15 },
+    "Rob Jetten": { "famille": "Renew", "image": 10 },
+    "Micheál Martin": { "famille": "Renew", "image": 10 },
+    "Pedro Sánchez": { "famille": "PSE", "image": 15 },
+    "Mette Frederiksen": { "famille": "PSE", "image": 10 },
+    "Giorgia Meloni": { "famille": "ECR", "image": -5 },
+    "Bart De Wever": { "famille": "ECR", "image": -5 },
+    "Andrej Babiš": { "famille": "Patriotes", "image": -20 },
+    "Robert Fico": { "famille": "Monde", "image": -35 },
+    "Andy Burnham": { "famille": "Monde", "image": 15 },
+    "Jonas Gahr Støre": { "famille": "Monde", "image": 10 },
+    "Mark Carney": { "famille": "Monde", "image": 20 },
+    "Volodymyr Zelensky": { "famille": "Monde", "image": 40 },
+    "Donald Trump": { "famille": "Monde", "image": -45 },
+    "Javier Milei": { "famille": "Monde", "image": -20 },
+    "Luiz Inácio Lula da Silva": { "famille": "Monde", "image": 5 },
+    "Recep Tayyip Erdoğan": { "famille": "Monde", "image": -50 },
+    "Vladimir Poutine": { "famille": "Monde", "image": -90 }
+  },
+  "regles": [
+    "Seules les personnes physiques peuvent donner : 7 500 € par an au plus à des partis, 4 600 € par élection à un candidat. Depuis 2017, il faut être Français ou résider en France.",
+    "Les entreprises n'ont pas le droit de donner (depuis 1995).",
+    "Un État étranger ou une personne morale étrangère ne peut pas financer un parti ou un candidat français.",
+    "Depuis la loi de 2017, on ne peut emprunter qu'à des personnes physiques (encadré) ou à des banques de l'Union européenne : un prêt d'une banque hors UE est interdit.",
+    "Un parti européen n'a pas le droit de financer un parti ou un candidat national.",
+    "Les assistants payés par le Parlement européen ne peuvent pas travailler pour le parti : c'est un détournement de fonds publics.",
+    "La présidentielle a un plafond de dépenses (environ 17 M€ au premier tour) ; au-delà, pas de remboursement et l'inéligibilité est possible."
+  ],
+  "reponses": {
+    "soutien_oui": ["« Je soutiens sa candidature : c'est un ami, et nous partageons les mêmes valeurs. »", "« La France a besoin de quelqu'un comme lui ou elle. Je le dis sans détour. »"],
+    "soutien_non": ["« Je ne me mêle pas des élections françaises. »", "« Je respecte ta démarche, mais je ne peux pas prendre parti. »", "« Nos idées sont trop éloignées pour que je te soutienne publiquement. »"],
+    "visite_oui": ["« Viens, je te reçois volontiers. Les photographes seront là. »"],
+    "visite_non": ["« Mon agenda est trop chargé en ce moment. Une autre fois, peut-être. »", "« Te recevoir maintenant ? Ce serait mal compris chez moi. »"],
+    "conseils_oui": ["« Je t'envoie mon équipe de campagne. Ils ont gagné des élections difficiles. »"],
+    "conseils_non": ["« Mes équipes sont débordées. Désolé. »"],
+    "argent": "« La loi française interdit à un parti ou à un État étranger de te financer, même d'un euro. Je ne peux pas. »",
+    "alliance_oui": ["« Bienvenue dans notre famille. Ensemble, nous pèserons à Bruxelles. »"],
+    "alliance_non": ["« Notre famille n'est pas prête à vous accueillir. »", "« Vos positions ne sont pas compatibles avec les nôtres. »"],
+    "deja": "« On s'est parlé aujourd'hui. Rappelle-moi un autre jour. »"
+  },
+  "legal": [
+    { "id": "pret_ue", "label": "Emprunter 2 M€ à une banque française ou européenne", "desc": "Légal. Il faudra rembourser 2,2 M€ dans un an." },
+    { "id": "collecte", "label": "Lancer une collecte auprès des Français de l'étranger", "desc": "Légal : dons de particuliers plafonnés. Prend ton activité du jour." }
+  ],
+  "offres": [
+    { "id": "pret_hors_ue", "de": "Un homme d'affaires présenté par un ancien diplomate", "label": "Un prêt de 5 M€ d'une banque hors de l'Union européenne", "texte": "« Ma banque peut vous prêter 5 millions, à un taux imbattable. Personne n'en saura rien. »", "gain": 5, "niveau": 3, "loi": "Interdit depuis 2017 : seuls les prêts de banques de l'Union européenne sont autorisés." },
+    { "id": "valises", "de": "Un intermédiaire qui dit « représenter des amis » d'un régime étranger", "label": "3 M€ en liquide, livrés discrètement", "texte": "« Des amis très riches veulent vous aider. En liquide, sans traces. »", "gain": 3, "niveau": 5, "loi": "Financement par un État étranger et en liquide : prison et inéligibilité possibles." },
+    { "id": "pretenoms", "de": "Un collecteur de fonds aux méthodes douteuses", "label": "1,5 M€ découpés en centaines de petits dons de prête-noms", "texte": "« Des centaines de petits dons, au nom de gens qui ne savent même pas qu'ils donnent. »", "gain": 1.5, "niveau": 3, "loi": "Dons par prête-noms : fraude au financement, enquête quasi certaine si ça sort." },
+    { "id": "factures", "de": "Le directeur d'un think tank étranger", "label": "1 M€ de « conférences » surpayées par un think tank étranger", "texte": "« Vous donnez quelques conférences, nous payons très bien, et l'argent finance votre parti. »", "gain": 1, "niveau": 4, "loi": "Fausses factures et financement étranger déguisé." },
+    { "id": "assistants", "de": "Le trésorier de ton groupe au Parlement européen", "label": "Faire travailler les assistants européens pour ton parti (0,8 M€ économisés)", "texte": "« Nos assistants sont payés par Bruxelles. Ils pourraient bien travailler pour la campagne… »", "gain": 0.8, "niveau": 4, "loi": "Détournement de fonds publics européens." }
+  ]
+}

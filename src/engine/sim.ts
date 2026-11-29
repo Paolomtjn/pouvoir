@@ -21,6 +21,7 @@ import { genName } from './names';
 import { dailyV3, hireStaff, fireStaff, staffBonus, proposePact, applyPack, checkPacts, DOMAINE_RESERVE, betray } from './v3';
 import { cohabPM } from './core';
 import { primaireAction, primairePossible } from './primaire';
+import { interAction } from './international';
 import { dailyV4 } from './v4';
 import { onAttack, onLunch, onAppoint } from './rel';
 import { microTrottoir, bump, unlock, markSeen } from './vie';
@@ -418,6 +419,17 @@ function doAction(s: GameState, pl: Player, a: Action): ActResult {
       }
       me.avatar = next;
       return { ok: true, text };
+    }
+    case 'inter': {
+      // une visite officielle ou une collecte prennent l'activité du jour (seulement si elles ont lieu) ; parlementer, non
+      const needs = a.op === 'visite' || a.op === 'collecte';
+      if (needs) {
+        if (pl.creneaux < 1) return { ok: false, text: 'Plus de créneaux cette semaine. Appuie sur Continuer.' };
+        if (dailyOn(s, pl) && actedToday(s, pl)) return { ok: false, text: 'Une activité par jour : tu as déjà agi aujourd\'hui. Appuie sur Continuer pour passer à demain.' };
+      }
+      const ri = interAction(s, pl, a);
+      if (needs && (ri as any).data?.costs) spend(s, pl, 1);
+      return ri;
     }
     case 'primaire': {
       // lancer la primaire prend l'activité du jour ; parlementer et débattre, non

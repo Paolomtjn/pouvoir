@@ -23,6 +23,7 @@ import Groupes from './Groupes';
 import Francais from './Francais';
 import Histoire from './Histoire';
 import Primaire from './Primaire';
+import International from './International';
 import { primaireOf, primairePossible } from '../../engine/primaire';
 import { Previously, FirstVisit, Tutorial, PendingDecisions, DraftOverlay, FFSummary, PrologueOverlay } from '../Overlays';
 import { LANGS, currentLang, setLang } from '../../i18n';
@@ -95,6 +96,7 @@ export default function Game() {
     { id: 'gouv', ico: '🏛️', label: 'Gouvernement', show: chef },
     { id: 'parlement', ico: '🪑', label: 'Parlement' },
     { id: 'monde', ico: '🌍', label: 'Monde' },
+    { id: 'inter', ico: '🌐', label: 'Alliés à l\'étranger', show: (pl.role ?? 'politique') === 'politique' },
     { id: 'perso', ico: '👤', label: 'Personnage' },
     { id: 'actu', ico: '📰', label: 'Actualités' },
     { id: 'presse', ico: '🗞️', label: 'Revue de presse' },
@@ -182,6 +184,7 @@ export default function Game() {
           {tab === 'francais' && <Francais />}
           {tab === 'histoire' && <Histoire />}
           {tab === 'primaire' && <Primaire />}
+          {tab === 'inter' && <International />}
           {tab === 'options' && <Options />}
         </Suspense>
       </div>
@@ -215,7 +218,7 @@ const NAV_GROUPS: { id: string; label: string; items: string[] }[] = [
   { id: 'base', label: "L'essentiel", items: ['accueil', 'inbox', 'agenda', 'medias', 'debat'] },
   { id: 'course', label: 'La course', items: ['sondages', 'campagne', 'primaire', 'parti', 'equipe'] },
   { id: 'moi', label: 'Ma vie politique', items: ['reseau', 'groupes', 'perso', 'secrets', 'histoire'] },
-  { id: 'pays', label: 'Le pays et le monde', items: ['francais', 'gouv', 'parlement', 'monde', 'actu', 'presse', 'chat'] },
+  { id: 'pays', label: 'Le pays et le monde', items: ['francais', 'gouv', 'parlement', 'monde', 'inter', 'actu', 'presse', 'chat'] },
 ];
 function SideNav({ items, tab, setTab }: { items: NavItem[]; tab: string; setTab: (t: string) => void }) {
   const [closed, setClosed] = useState<Record<string, boolean>>(() => {
