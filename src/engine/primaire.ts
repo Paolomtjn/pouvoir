@@ -56,8 +56,10 @@ function rightCenter(s: GameState, partyId?: string | null) {
   if (DATA.partis.includes(partyId)) return true;
   const p = s.parties[partyId];
   if (!p || p.countryId !== '250' || !p.created) return false;
+  // un parti créé par le joueur : du centre à la droite dure, tant qu'il n'est pas souverainiste
+  // (les partis à l'extrême droite existants, RN, Reconquête, UDR…, ne sont pas dans la liste)
   const l = lean(p.ideo);
-  return l > -0.1 && l < 0.7 && p.ideo.souv < 60;
+  return l > -0.1 && p.ideo.souv < 60;
 }
 
 export function primairePossible(s: GameState, pl: Player): { ok: boolean; why?: string } {
