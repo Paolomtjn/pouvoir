@@ -331,6 +331,7 @@ function curtainGeom(f: FaceP, o: { bottom: number; gap: number; gapLow: number;
   const pos: number[] = [];
   const idx: number[] = [];
   const running: number[] = new Array(nu + 1).fill(0);
+  const uvs: number[] = [];
   for (let j = 0; j <= nv; j++) {
     const v = j / nv;
     const yRel = lerp(top, o.bottom, v);
@@ -354,6 +355,7 @@ function curtainGeom(f: FaceP, o: { bottom: number; gap: number; gapLow: number;
       r -= o.curl * smooth(0.85, 1, v);
       r += o.wave * Math.sin(v * 15 + i * 0.4);
       pos.push(Math.sin(az) * r, yAbs, Math.cos(az) * r * (yAbs < 0.33 ? 1 : 0.98));
+      uvs.push((i / nu) * 6, v * 3);
     }
   }
   for (let j = 0; j < nv; j++) {
@@ -365,9 +367,81 @@ function curtainGeom(f: FaceP, o: { bottom: number; gap: number; gapLow: number;
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
   g.setIndex(idx);
   g.computeVertexNormals();
   return g;
+}
+
+/** Les coiffes : turban, keffieh (avec son cordon noir), toque. */
+function Headwear({ kind, f, bx }: { kind: string; f: FaceP; bx: number }) {
+  const checker = useMemo(() => {
+    if (kind !== 'keffieh') return null;
+    const cv = document.createElement('canvas');
+    cv.width = cv.height = 64;
+    const g = cv.getContext('2d')!;
+    g.fillStyle = '#f4f0ea';
+    g.fillRect(0, 0, 64, 64);
+    g.fillStyle = '#c0283a';
+    for (let y = 0; y < 64; y += 8) for (let x = (y / 8) % 2 ? 4 : 0; x < 64; x += 8) g.fillRect(x, y, 4, 4);
+    const tex = new THREE.CanvasTexture(cv);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  }, [kind]);
+  const cloth = useMemo(() => (kind === 'keffieh' ? curtainGeom(f, { bottom: -0.78, gap: 1.05, gapLow: 1.7, flare: 0.03, wave: 0.006, curl: 0, bx }) : null), [kind, f, bx]);
+  const top = HEAD_Y + HR * f.sy;
+  if (kind === 'turban')
+    return (
+      <group>
+        <mesh position={[0, top - 0.05, -0.02]} scale={[HR * f.sx * 1.2, 0.17, HR * f.sz * 1.18]}>
+          <sphereGeometry args={[1, 32, 20]} />
+          <Mat color="#141414" rough={0.85} />
+        </mesh>
+        {[0, 1, 2].map((i) => (
+          <mesh key={i} position={[0, top - 0.1 + i * 0.045, -0.02]} rotation={[Math.PI / 2 + 0.12 - i * 0.05, 0, 0]} scale={[HR * f.sx * 1.12 - i * 0.02, HR * f.sz * 1.1 - i * 0.02, 1]}>
+            <torusGeometry args={[1, 0.055, 10, 40]} />
+            <Mat color={i % 2 ? '#1c1c1c' : '#101010'} rough={0.85} />
+          </mesh>
+        ))}
+      </group>
+    );
+  if (kind === 'toque')
+    return (
+      <mesh position={[0.02, top - 0.03, -0.02]} rotation={[0, 0, -0.12]} scale={[HR * f.sx * 1.08, 0.2, HR * f.sz * 1.08]}>
+        <sphereGeometry args={[1, 32, 16, 0, Math.PI * 2, 0, Math.PI * 0.62]} />
+        <Mat color="#ece4d2" rough={0.8} side={THREE.DoubleSide} />
+      </mesh>
+    );
+  if (kind === 'keffieh' && cloth && checker) {
+    // le haut du keffieh s'arrête juste au-dessus des sourcils ; le cordon noir (agal) est posé dessus
+    const cy = HEAD_Y + 0.1;
+    const rx = HR * f.sx * 1.1;
+    const ry = HR * f.sy * 0.95;
+    const rz = HR * f.sz * 1.08;
+    return (
+      <group>
+        <mesh position={[0, cy, -0.01]} scale={[rx, ry, rz]}>
+          <sphereGeometry args={[1, 40, 24, 0, Math.PI * 2, 0, Math.PI * 0.5]} />
+          <meshStandardMaterial map={checker} roughness={0.85} side={THREE.DoubleSide} />
+        </mesh>
+        <mesh geometry={cloth}>
+          <meshStandardMaterial map={checker} roughness={0.85} side={THREE.DoubleSide} />
+        </mesh>
+        {[0.42, 0.5].map((k) => {
+          const h = ry * k;
+          const s = Math.sqrt(1 - k * k);
+          return (
+            <mesh key={k} position={[0, cy + h, -0.01]} rotation={[Math.PI / 2, 0, 0]} scale={[rx * s + 0.012, rz * s + 0.012, 1]}>
+              <torusGeometry args={[1, 0.028, 8, 40]} />
+              <Mat color="#111" rough={0.6} />
+            </mesh>
+          );
+        })}
+      </group>
+    );
+  }
+  return null;
 }
 
 function Hair({ a, f, color, skin }: { a: Avatar; f: FaceP; color: string; skin: string }) {
@@ -403,6 +477,7 @@ function Hair({ a, f, color, skin }: { a: Avatar; f: FaceP; color: string; skin:
     };
     return C[style] ? curtainGeom(f, C[style]) : null;
   }, [style, f, bx]);
+  if (a.headwear) return <Headwear kind={a.headwear} f={f} bx={bx} />;
   if (!shell) return null;
   const back = onHead(f, 0, 0.12, -1, 0);
   return (

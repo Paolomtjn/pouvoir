@@ -150,7 +150,12 @@ function makePol(s: GameState, o: Partial<Politician> & { id: string; name: stri
   };
   // V4.2 : les personnalités réelles ont un portrait qui leur ressemble (data/json/looks.json)
   const look = p.real ? lookOf(p.id, p.name) : undefined;
-  if (look) p.avatar = withLook(p.avatar, look, p.age);
+  if (look) {
+    const meta = look as { gender?: 'H' | 'F'; age?: number };
+    if (meta.gender) p.gender = meta.gender;
+    if (meta.age) p.age = meta.age;
+    p.avatar = withLook(p.avatar, look, p.age);
+  }
   p.avatar = { ...p.avatar, age: p.age };
   s.pols[p.id] = p;
   return p;

@@ -292,7 +292,7 @@ export const PARLEMENT_TEMPLATES: Tpl[] = [
       return { from: m.name, role: `Ministre (${p.pf})`, subject: `${m.name} se plaint de son budget`, body: `« Avec les coupes que tu m'imposes, je ne peux plus faire fonctionner mon ministère. Les syndicats me tombent dessus. Il me faut des moyens. »`, choices: [ch('ok', 'Lui redonner des moyens', 'Écoute'), ch('recadrer', 'Le recadrer', 'Autorité'), ch('rien', 'Ne pas répondre')], p };
     },
     res: {
-      ok: (x, p) => { (x.gov!.budget as any)[p.line] += 1; return 'Le budget de son ministère remonte un peu.'; },
+      ok: (x, p) => { if (!x.gov) return 'Le gouvernement a changé entre-temps.'; (x.gov.budget as any)[p.line] += 1; return 'Le budget de son ministère remonte un peu.'; },
       recadrer: (x, p) => { const m = x.s.pols[p.polId]; m.stats.loyaute = clamp(m.stats.loyaute - 10, 0, 100); return 'Il rentre dans le rang, mais sa loyauté baisse.'; },
       rien: (x, p) => { addNews(x.s, x.c.id, `${x.s.pols[p.polId].name} dénonce en off les coupes dans son budget`, 'gouvernement', 'Le Parisien', 'neg'); return 'Il se plaint dans la presse.'; },
     },
@@ -301,7 +301,7 @@ export const PARLEMENT_TEMPLATES: Tpl[] = [
     id: 'charge_dette', who: 'chef', w: 0, cd: 0, followup: true,
     make: (x, p) => ({ from: 'conseiller', role: 'Ministre de l\'Économie', subject: `Le taux à 10 ans dépasse ${p.rate.toFixed(1).replace('.', ',')} %`, body: 'La charge de la dette devient le premier poste du budget, devant l\'Éducation. Les marchés attendent un signal.', choices: [ch('plan', 'Annoncer un plan de réduction du déficit', 'Sérieux'), ch('rien', 'Ne rien changer')] }),
     res: {
-      plan: (x) => { mods(x.gov!).deficit -= 0.4; x.c.approval = clamp(x.c.approval - 2, 1, 97); return 'Les marchés se calment un peu. Les Français grincent.'; },
+      plan: (x) => { if (!x.gov) return 'Tu n\'es plus aux commandes : le plan n\'a plus lieu d\'être.'; mods(x.gov).deficit -= 0.4; x.c.approval = clamp(x.c.approval - 2, 1, 97); return 'Les marchés se calment un peu. Les Français grincent.'; },
       rien: (x) => { x.c.stability = clamp(x.c.stability - 2, 0, 100); return 'Les taux continuent de grimper.'; },
     },
   },

@@ -78,6 +78,7 @@ export interface Avatar {
   tiePattern?: string; // uni, rayures, pois
   pocket?: boolean; // pochette
   bijou?: string; // aucun, chaine, perles
+  headwear?: string; // turban, keffieh, toque (dirigeants étrangers)
 }
 
 export interface Politician {

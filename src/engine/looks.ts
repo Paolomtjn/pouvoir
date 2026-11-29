@@ -3,9 +3,9 @@ import type { Avatar, GameState, Politician } from './types';
 import looksJson from '../data/json/looks.json';
 
 const D = looksJson as unknown as { byId: Record<string, Partial<Avatar>>; byName: Record<string, Partial<Avatar>> };
-export const LOOK_VERSION = 3;
+export const LOOK_VERSION = 4;
 const PHYSICAL = ['skin', 'hairColor', 'hairStyle', 'eyeColor', 'brows', 'face', 'build', 'glassesStyle', 'beardStyle', 'nose', 'eyeSize', 'lips', 'smile', 'cheeks', 'chin', 'ears', 'browArch', 'temples', 'hairVolume'] as const;
-const CLOTHES = ['outfit', 'suit', 'tie', 'shirt', 'tiePattern', 'pocket', 'bijou'] as const;
+const CLOTHES = ['outfit', 'suit', 'tie', 'shirt', 'tiePattern', 'pocket', 'bijou', 'headwear'] as const;
 
 export function lookOf(id: string, name?: string): Partial<Avatar> | undefined {
   return D.byId[id] ?? (name ? D.byName[name] : undefined);
@@ -25,7 +25,13 @@ export function applyLooks(s: GameState) {
   for (const p of Object.values(s.pols) as Politician[]) {
     if (!p.avatar) continue;
     const look = p.real ? lookOf(p.id, p.name) : undefined;
-    if (look && (p.avatar.look ?? 0) < LOOK_VERSION) p.avatar = withLook(p.avatar, look, p.age, p.avatar.outfitSince !== undefined);
+    if (look && (p.avatar.look ?? 0) < LOOK_VERSION) {
+      // le vrai sexe et le vrai âge (les dirigeants étrangers étaient tous créés « homme, 60 ans »)
+      const meta = look as Partial<Avatar> & { gender?: 'H' | 'F'; age?: number };
+      if (meta.gender && !p.playerId) p.gender = meta.gender;
+      if (meta.age && !p.playerId) p.age = meta.age;
+      p.avatar = withLook(p.avatar, look, p.age, p.avatar.outfitSince !== undefined);
+    }
     p.avatar.age = p.age;
   }
 }

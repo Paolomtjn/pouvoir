@@ -178,6 +178,10 @@ export function Portrait({ a: a0, size = 48, bg = '#1c2a48', name }: { a: Avatar
       {(hs === 'chignon' || hs === 'queue' || hs === 'tresses') && <path d={cap(21, 32, 43)} fill={hair} />}
       {(a.temples ?? 0) > 0 && !['chauve', 'long', 'mi_long', 'carre', 'frange', 'ondule'].includes(hs) && <g fill="#d4d0c8" opacity={0.75 * (a.temples ?? 0)}><path d={`M${50 - w - 1} 43 C${50 - w - 1} 37 ${50 - w + 1} 34 ${50 - w + 3} 33 L${50 - w + 3} 43 Z`} /><path d={`M${50 + w + 1} 43 C${50 + w + 1} 37 ${50 + w - 1} 34 ${50 + w - 3} 33 L${50 + w - 3} 43 Z`} /></g>}
       {hs === 'tresses' && [-1, 1].map((s) => <g key={s} fill={hair}>{[0, 1, 2, 3, 4, 5].map((i) => <ellipse key={i} cx={50 + s * (w + 1.5)} cy={52 + i * 7} rx={3 - i * 0.2} ry="3.8" />)}</g>)}
+      {/* coiffes */}
+      {a.headwear === 'turban' && <g><path d={`M${50 - w - 3} 36 C${50 - w - 4} 14 ${50 + w + 4} 14 ${50 + w + 3} 36 C${50 + w - 2} 31 ${50 - w + 2} 31 ${50 - w - 3} 36 Z`} fill="#141414" /><path d={`M${50 - w - 2} 31 Q50 25 ${50 + w + 2} 31`} stroke="#2a2a2a" strokeWidth="1.2" fill="none" /></g>}
+      {a.headwear === 'toque' && <path d={`M${50 - w - 1} 33 C${50 - w} 17 ${50 + w + 2} 15 ${50 + w + 2} 31 C${50 + w - 4} 28 ${50 - w + 4} 29 ${50 - w - 1} 33 Z`} fill="#ece4d2" />}
+      {a.headwear === 'keffieh' && <g><path d={`M${50 - w - 4} 74 C${50 - w - 8} 40 ${50 - w - 6} 16 50 16 C${50 + w + 6} 16 ${50 + w + 8} 40 ${50 + w + 4} 74 L${50 + w - 1} 72 C${50 + w + 1} 52 ${50 + w} 34 50 31 C${50 - w} 34 ${50 - w - 1} 52 ${50 - w + 1} 72 Z`} fill="#f4f0ea" /><g fill="#c0283a" opacity=".55">{[22, 28, 34, 40, 46, 52, 58, 64].map((y) => [-1, 1].map((s) => <rect key={y + ':' + s} x={50 + s * (w + 2.5) - 1} y={y} width="2" height="2" />))}</g><path d={`M${50 - w - 2} 27 Q50 20 ${50 + w + 2} 27`} stroke="#111" strokeWidth="2.2" fill="none" /></g>}
       {/* lunettes */}
       {gl && gl !== 'aucune' && (
         <g stroke={gl === 'fines' || gl === 'rondes' ? '#b8bcc6' : '#111'} strokeWidth={gl === 'epaisses' || gl === 'solaires' || gl === 'rondes_epaisses' ? 2.3 : 1.1} fill={gl === 'solaires' ? 'rgba(10,14,20,.88)' : 'rgba(200,220,255,.12)'}>

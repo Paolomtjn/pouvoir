@@ -32,7 +32,7 @@ export const SITUATIONS: Record<string, string> = {
 export const OUTFITS: Outfit[] = [
   { id: 'costume', name: 'Costume-cravate', desc: 'Le classique. Sérieux, présidentiel, un peu raide.', tie: true, seg: { retraites: 3, cadres: 2, artisans: 1, jeunes: -2, ouvriers: -1 }, cred: 4, stature: 7, words: ['sérieux', 'classique'], fits: ['tv', 'sommet', 'gala', 'hemicycle', 'crise'], clash: ['agri', 'usine', 'stade'], colors: ['#1e2a44', '#2b2f36', '#3a3f4a', '#1f3a5f', '#4a3b2a', '#111318', '#2f56a6'] },
   { id: 'costume_ouvert', name: 'Costume sans cravate', desc: 'Moderne et détendu, le look « nouvelle génération ».', tie: false, seg: { cadres: 3, intermediaires: 2, jeunes: 1, retraites: -1 }, cred: 2, stature: 4, words: ['moderne'], fits: ['tv', 'meeting', 'gala'], clash: [], colors: ['#1e2a44', '#2b2f36', '#3a3f4a', '#1f3a5f', '#5b6472', '#2d4a3e'] },
-  { id: 'tailleur', name: 'Tailleur ajusté', desc: 'Élégance stricte, très « femme ou homme d\'État ».', tie: false, seg: { cadres: 2, retraites: 2, intermediaires: 1, ouvriers: -1 }, cred: 3, stature: 6, words: ['élégant'], fits: ['tv', 'sommet', 'gala', 'hemicycle'], clash: ['usine', 'agri'], colors: ['#1e2a44', '#7a1f2b', '#f2efe9', '#2b2f36', '#3b4f7a', '#5c4033', '#111318', '#e8c4cf', '#b07a45', '#b3262e', '#6b7280', '#2d6a4f'] },
+  { id: 'tailleur', name: 'Tailleur ajusté', desc: 'Élégance stricte, très « femme ou homme d\'État ».', tie: false, seg: { cadres: 2, retraites: 2, intermediaires: 1, ouvriers: -1 }, cred: 3, stature: 6, words: ['élégant'], fits: ['tv', 'sommet', 'gala', 'hemicycle'], clash: ['usine', 'agri'], colors: ['#1e2a44', '#7a1f2b', '#f2efe9', '#2b2f36', '#3b4f7a', '#5c4033', '#111318', '#e8c4cf', '#b07a45', '#b3262e', '#6b7280', '#2d6a4f', '#2f56a6', '#5b2a6e'] },
   { id: 'veste_jean', name: 'Veste et jean', desc: 'Décontracté, proche des gens. Pas toujours pris au sérieux.', tie: false, seg: { jeunes: 3, employes: 2, intermediaires: 1, retraites: -2 }, cred: -1, stature: -2, words: ['décontracté', 'proche des gens'], fits: ['meeting', 'terrain', 'jeunes', 'stade'], clash: ['sommet', 'gala'], colors: ['#1f3a5f', '#4a3b2a', '#2b2f36', '#5b4a36', '#3c4a5c', '#6b2d2d'] },
   { id: 'col_roule', name: 'Col roulé', desc: 'Le look intello, prof de philo ou patron de la tech.', tie: false, seg: { intermediaires: 2, cadres: 2, jeunes: 1, ouvriers: -1 }, cred: 1, stature: 1, words: ['intello'], fits: ['tv', 'jeunes'], clash: ['agri'], colors: ['#111318', '#2b2f36', '#4a3b2a', '#1f3a5f', '#7a1f2b', '#e8e2d6'] },
   { id: 'terrain', name: 'Tenue de terrain', desc: 'Parka, chemise retroussée, chaussures de marche. On te voit sur le terrain.', tie: false, seg: { agriculteurs: 3, ouvriers: 2, artisans: 1, cadres: -1 }, cred: 0, stature: -1, words: ['proche du terrain'], fits: ['agri', 'usine', 'terrain', 'crise', 'stade'], clash: ['gala', 'sommet'], colors: ['#3e4a2f', '#5a4a32', '#2f3e4a', '#6b5a3e', '#29343f', '#4a2f2f'] },
@@ -90,7 +90,7 @@ export const BEARDS: { id: string; name: string }[] = [
   { id: 'collier', name: 'Collier' },
 ];
 
-export const TIE_COLORS = ['#7a1f2b', '#1f3a6b', '#c9a227', '#2d6a4f', '#6b2d5c', '#111318', '#8fb3d9', '#d94f4f'];
+export const TIE_COLORS = ['#7a1f2b', '#1f3a6b', '#c9a227', '#2d6a4f', '#6b2d5c', '#111318', '#8fb3d9', '#d94f4f', '#d98aa0', '#6b7280'];
 
 export const PINS: { id: string; name: string; seg?: Record<string, number>; words?: string[] }[] = [
   { id: 'aucun', name: 'Aucun' },

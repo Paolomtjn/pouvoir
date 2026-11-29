@@ -60,6 +60,7 @@ Le terminal affiche une adresse du style `http://192.168.x.x:8787`. Ouvre-la sur
 ### Nouveautés de la V4.2 (les personnages en 3D)
 
 - **Les personnalités réelles ressemblent à leurs modèles** : coiffure, couleur des cheveux et des yeux, lunettes, barbe, forme du visage, sourire, tempes grises et tenue habituelle, réglés d'après leurs photos récentes (`json/looks.json`). Ce sont des portraits stylisés.
+- **Les dirigeants étrangers aussi** : les 21 dirigeants des grands pays européens et les 22 des grandes puissances (États-Unis, Chine, Russie, Inde, Japon, Brésil, Turquie, Israël, Iran, Arabie saoudite, Ukraine, Canada, Australie, Corée du Sud, Mexique, Argentine, Afrique du Sud, Égypte, Nigéria), avec leur vrai sexe, leur âge et leurs coiffes (turban, keffieh, toque).
 - **Un nouveau modèle 3D** : cheveux et barbes qui épousent la tête (plus de cheveux qui flottent), cheveux longs qui tombent derrière les épaules, costume dessiné sur le buste (plus de « bavoir »), cravate qui passe sous la veste.
 - **Ton personnage** : nez, yeux, lèvres, expression, joues, menton, oreilles, sourcils, tempes grises, volume des cheveux, couleur de chemise, motif de cravate, pochette, bijou, et de nouvelles tenues (pull sur chemise, chemise seule, robe, chemisier).
 - **La roue crantée** en haut à droite (ou Échap) : sauvegarder, options, retour à l'accueil, quitter le jeu.
