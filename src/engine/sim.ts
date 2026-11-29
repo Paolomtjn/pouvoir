@@ -628,9 +628,12 @@ function doAct(s: GameState, pl: Player, act: string, target?: string, extra?: a
       return { ok: true, text: `${gain} maires te promettent leur signature.${cand ? ` Estimation finale : environ ${exp} parrainages.` : ' (Déclare ta candidature pour qu\'elles comptent.)'}` };
     }
     case 'porte': {
-      const n = Math.round(50 + (party?.members ?? 100) * 0.01 * R.range(0.5, 1.5));
+      // joué en 3D : la tournée (0 à 1) décide ; sinon, un peu de hasard
+      const ps = typeof extra?.score === 'number' ? clamp(extra.score, 0, 1) : null;
+      const n = Math.round(50 + (party?.members ?? 100) * 0.01 * (ps !== null ? 0.5 + ps : R.range(0.5, 1.5)));
       if (party) party.members += n;
-      nudge(me, { seg: { employes: 0.8, ouvriers: 0.6, precaires: 0.6 }, noto: 0.3 });
+      const k = ps !== null ? 0.5 + ps : 1;
+      nudge(me, { seg: { employes: 0.8 * k, ouvriers: 0.6 * k, precaires: 0.6 * k }, noto: 0.3, symp: ps !== null ? ps * 1.5 - 0.3 : 0 });
       fatigue(4);
       return { ok: true, text: `Tes militants frappent à ${(n * 40).toLocaleString('fr-FR')} portes. +${n} adhérents.` };
     }

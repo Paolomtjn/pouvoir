@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, lazy } from 'react';
 import { useGame, useMe } from '../../store';
 import { ACTS, type ActDef } from '../../engine/sim';
 import { isHeadOfState, candidacyOf } from '../../engine/core';
@@ -9,7 +9,11 @@ import { PolPortrait, leanColor, Chev } from '../components';
 import { lean } from '../../engine/media';
 import { ideoLabel } from '../../engine/ideology';
 import MeetingGame from '../MeetingGame';
+import TerrainGame from '../TerrainGame';
 import { SpeechWriter, PressConference } from '../SpeechGames';
+import { StageOverlay } from '../Stage3D';
+const PressRoomScene = lazy(() => import('../three/Scenes3D').then((m) => ({ default: m.PressRoomScene })));
+const OfficeScene = lazy(() => import('../three/Scenes3D').then((m) => ({ default: m.OfficeScene })));
 import { LOBBIES, lobbyRel } from '../../engine/societe';
 import { CHANTIERS } from '../../engine/extras';
 import { CLAUSES } from '../../engine/v3';
@@ -122,7 +126,7 @@ export default function Agenda() {
             {open === a.id ? (
               <Target a={a} onRun={(t, e) => run(a, t, e)} onCancel={() => setOpen(null)} />
             ) : (
-              <button className="btn sm block" disabled={pl.creneaux < a.cost} onClick={() => (a.target || a.id === 'marche' ? setOpen(a.id) : run(a))}>
+              <button className="btn sm block" disabled={pl.creneaux < a.cost} onClick={() => (a.target || a.id === 'marche' || a.id === 'porte' ? setOpen(a.id) : run(a))}>
                 {a.target ? 'Choisir…' : 'Lancer'}
               </button>
             )}
@@ -165,7 +169,7 @@ function Target({ a, onRun, onCancel }: { a: ActDef; onRun: (target?: string, ex
     );
   }
   if (a.id === 'meeting') return <MeetingTarget onRun={onRun} onCancel={onCancel} />;
-  if (a.id === 'marche') return <MarketGame onRun={onRun} onCancel={onCancel} />;
+  if (a.id === 'marche' || a.id === 'porte') return <TerrainTarget kind={a.id} onRun={onRun} onCancel={onCancel} />;
   if (a.target === 'media') {
     const list = country.medias.map((id) => s.medias[id]).filter(Boolean);
     return (
@@ -209,8 +213,18 @@ function Target({ a, onRun, onCancel }: { a: ActDef; onRun: (target?: string, ex
             <button className="btn sm primary" onClick={() => setGame('speech')}>✍️ Écrire mon discours</button>
             {a.id === 'conf' && <button className="btn sm primary" onClick={() => setGame('press')}>🎤 Conférence en direct</button>}
           </div>
-          {game === 'speech' && <SpeechWriter s={s} pl={pl} me={pol} onCancel={() => setGame(null)} onDone={(t, st, score) => { setGame(null); onRun(t, { stance: st, score }); }} />}
-          {game === 'press' && <PressConference s={s} pl={pl} me={pol} onCancel={() => setGame(null)} onDone={(t, st, score, rel) => { setGame(null); onRun(t, { stance: st, score, rel }); }} />}
+          {game && (
+            // en 3D plein écran : la salle de presse, ou ton bureau pour l'allocution
+            <StageOverlay
+              scene={a.id === 'allocution' ? <OfficeScene me={pol.avatar} color={ctx.party?.color ?? '#d4af37'} focusY={0.3} /> : <PressRoomScene me={pol.avatar} color={ctx.party?.color ?? '#d4af37'} partyName={ctx.party?.name ?? pol.name} focusY={0.3} />}
+              hud={<><div className="tiny gold" style={{ textTransform: 'uppercase', letterSpacing: '.2em' }}>{a.id === 'allocution' ? 'Allocution télévisée' : game === 'press' ? 'Conférence de presse en direct' : 'Conférence de presse'}</div><div className="row small" style={{ marginTop: 6, gap: 8 }}><span className="live-dot" /> {a.id === 'allocution' ? 'Toutes les chaînes te retransmettent' : 'Les journalistes t\'attendent'}</div></>}
+              exitLabel="✕ Annuler"
+              onExit={() => setGame(null)}
+            >
+              {game === 'speech' && <SpeechWriter embedded s={s} pl={pl} me={pol} onCancel={() => setGame(null)} onDone={(t, st, score) => { setGame(null); onRun(t, { stance: st, score }); }} />}
+              {game === 'press' && <PressConference embedded s={s} pl={pl} me={pol} onCancel={() => setGame(null)} onDone={(t, st, score, rel) => { setGame(null); onRun(t, { stance: st, score, rel }); }} />}
+            </StageOverlay>
+          )}
           <p className="tiny muted">Ou annonce simplement une position :</p>
           {th.stances.slice().sort((x, y) => lean(x.ideo) - lean(y.ideo)).map((st) => (
             <button key={st.id} className="choice" style={{ padding: '8px 10px', minHeight: 0 }} onClick={() => onRun(theme, st.id)}>
@@ -386,22 +400,7 @@ export function PactForm({ onCancel }: { onCancel?: () => void }) {
 }
 
 /** 2F-07 · le marché du dimanche : trois rencontres, il faut réagir vite. */
-function MarketGame({ onRun, onCancel }: { onRun: (target?: string, extra?: any) => void; onCancel: () => void }) {
-  const STEPS = [
-    { t: 'Une retraitée te tend la main devant le stand de fromages.', c: [['Lui serrer la main et goûter le fromage', 0.4], ['Un signe de tête et tu passes', 0]] },
-    { t: 'Un râleur s\'approche, l\'air furieux, caméra de téléphone à la main.', c: [['L\'écouter calmement', 0.3], ['L\'éviter discrètement', 0.15], ['Lui répondre sèchement', -0.3]] },
-    { t: 'Un photographe de la presse locale lève son appareil.', c: [['Poser avec un panier de légumes', 0.35], ['Continuer à parler avec les gens', 0.2]] },
-  ] as const;
-  const [i, setI] = useState(0);
-  const [sc, setSc] = useState(0.2);
-  if (i >= STEPS.length) return (
-    <div className="col"><p className="small">Marché terminé.</p><button className="btn sm primary" onClick={() => onRun(undefined, { score: Math.max(0, Math.min(1, sc)) })}>Rentrer</button></div>
-  );
-  return (
-    <div className="col">
-      <p className="small">{STEPS[i].t}</p>
-      {STEPS[i].c.map(([l, v]) => <button key={l} className="choice" style={{ minHeight: 0, padding: '8px 10px' }} onClick={() => { setSc(sc + (v as number)); setI(i + 1); }}><span className="small">{l}</span></button>)}
-      {i === 0 && <button className="btn sm ghost" onClick={onCancel}>Annuler</button>}
-    </div>
-  );
+function TerrainTarget({ kind, onRun, onCancel }: { kind: 'marche' | 'porte'; onRun: (target?: string, extra?: any) => void; onCancel: () => void }) {
+  const ctx = useMe()!;
+  return <TerrainGame kind={kind} s={ctx.s} me={ctx.pol} onCancel={onCancel} onDone={(score) => onRun(undefined, { score })} />;
 }

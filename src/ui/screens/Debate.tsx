@@ -61,15 +61,15 @@ export default function Debate() {
 
   return (
     <div className="fadein" style={{ maxWidth: 940, margin: '0 auto' }}>
-      {final && rp ? (
+      {rp ? (
         <div style={{ marginBottom: 14 }}>
           <Suspense fallback={<div style={{ height: 300 }} />}>
             <DuelStudio a={pol.avatar} b={rp.avatar} colorA={visible(s.parties[pol.partyId ?? '']?.color ?? '#d4af37')} colorB={visible(s.parties[rp.partyId ?? '']?.color ?? '#64748b')} speaking={speaking} />
           </Suspense>
           <div className="row" style={{ marginTop: 8 }}>
             <b>{pol.name}</b>
-            <span className="tiny gold" style={{ margin: '0 auto', textTransform: 'uppercase', letterSpacing: '.12em' }}>Le grand débat d'entre-deux-tours · 17 millions de téléspectateurs</span>
-            <b>{rp.name}</b>
+            <span className="tiny gold" style={{ margin: '0 auto', textTransform: 'uppercase', letterSpacing: '.12em' }}>{final ? 'Le grand débat d\'entre-deux-tours · 17 millions de téléspectateurs' : 'Débat télévisé · en direct'}</span>
+            <b>{rp.name}{rivals.length > 1 ? ` et ${rivals.length - 1} autre${rivals.length > 2 ? 's' : ''}` : ''}</b>
           </div>
         </div>
       ) : (

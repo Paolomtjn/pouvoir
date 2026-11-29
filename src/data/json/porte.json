@@ -1,0 +1,42 @@
+{
+  "_doc": "Le porte-à-porte en 3D. lieux : le quartier (tiré au hasard). rencontres : 3 sont tirées à chaque tournée, une par porte. Même format que marche.json : l, v, r, et avec \"jeu\": true un mini-jeu décide (raté → rate et rr).",
+  "lieux": ["Quartier de la Duchère, Lyon", "Le Mirail, Toulouse", "Belleville, Paris", "Hautepierre, Strasbourg", "Bois-Blancs, Lille", "La Source, Orléans", "Saint-Michel, Bordeaux", "Lotissement des Tilleuls, Ploërmel", "Centre-ville de Montluçon", "Quartier Saint-Leu, Amiens", "Les Coteaux, Mulhouse", "Rue de la République, Perpignan"],
+  "rencontres": [
+    { "id": "chat", "t": "Une retraitée ouvre, son chat dans les bras : « C'est pour la retraite ? »", "c": [
+      { "l": "Parler retraites avec elle", "jeu": true, "v": 0.3, "r": "Elle t'écoute jusqu'au bout et garde ton tract sur son frigo.", "rate": -0.1, "rr": "Tu t'emmêles dans les chiffres ; elle referme poliment." },
+      { "l": "Caresser le chat et lui laisser un tract", "v": 0.15, "r": "Le chat ronronne, elle sourit." } ] },
+    { "id": "pasinteresse", "t": "Un homme entrouvre à peine : « Pas intéressé. »", "c": [
+      { "l": "Lui souhaiter une bonne journée avec le sourire", "v": 0.1, "r": "Il referme, mais il a souri." },
+      { "l": "Insister : « Juste deux minutes ! »", "jeu": true, "v": 0.2, "r": "Il t'accorde deux minutes… et finit par prendre ton tract.", "rate": -0.2, "rr": "Il te claque la porte au nez." } ] },
+    { "id": "famille", "t": "Une mère de famille, un bébé dans les bras, te parle du prix de la cantine.", "c": [
+      { "l": "L'écouter et parler de ton plan pour les familles", "jeu": true, "v": 0.3, "r": "« Enfin quelqu'un qui comprend. » Elle prend trois tracts pour ses voisines.", "rate": -0.1, "rr": "Le bébé pleure, tu perds le fil ; elle s'excuse et referme." },
+      { "l": "Lui laisser ton tract en t'excusant du dérangement", "v": 0.1, "r": "Elle te remercie de ta délicatesse." } ] },
+    { "id": "etudiant", "t": "Un étudiant en colocation te demande ce que tu feras pour les loyers.", "c": [
+      { "l": "Lui détailler ta mesure sur le logement", "jeu": true, "v": 0.3, "r": "Convaincu, il appelle ses colocs pour t'écouter.", "rate": -0.15, "rr": "Il n'est pas convaincu : « Ça ne changera rien. »" },
+      { "l": "Lui proposer de rejoindre ton équipe", "v": 0.2, "r": "Il note ton site : peut-être un futur militant." } ] },
+    { "id": "chien", "t": "Un gros chien aboie derrière la porte ; son maître ouvre en le retenant.", "c": [
+      { "l": "Rester calme et faire connaissance avec le chien", "v": 0.2, "r": "Le chien te lèche la main ; son maître éclate de rire." },
+      { "l": "Reculer d'un pas, prudent·e", "v": 0, "r": "Le maître s'excuse, la discussion reste brève." } ] },
+    { "id": "nuit", "t": "Un ouvrier de nuit ouvre en pyjama : tu l'as réveillé.", "c": [
+      { "l": "T'excuser sincèrement et repasser plus tard", "v": 0.15, "r": "Il apprécie le respect ; il votera peut-être." },
+      { "l": "Enchaîner sur le travail de nuit et les salaires", "jeu": true, "v": 0.25, "r": "Il se réveille d'un coup : « Ça, c'est mon sujet. »", "rate": -0.2, "rr": "Trop fatigué pour t'écouter, il referme." } ] },
+    { "id": "abstention", "t": "« Moi, je ne vote plus. À quoi bon ? »", "c": [
+      { "l": "Le convaincre que sa voix compte", "jeu": true, "v": 0.35, "r": "Il promet d'aller voter. Un de gagné.", "rate": -0.1, "rr": "Il hausse les épaules : « Vous dites tous ça. »" },
+      { "l": "Respecter son choix et partir", "v": 0, "r": "Il te salue d'un signe de tête." } ] },
+    { "id": "fan", "t": "Une sympathisante t'attendait : elle a ton affiche à sa fenêtre !", "c": [
+      { "l": "Faire une photo avec elle devant sa porte", "v": 0.3, "r": "Elle la partage à tout le quartier." },
+      { "l": "Lui proposer de distribuer des tracts avec toi", "v": 0.25, "r": "Elle accepte : une militante de plus." } ] },
+    { "id": "adverse", "t": "Un militant d'un parti adverse ouvre et te reconnaît : « Vous ici ?! »", "c": [
+      { "l": "Débattre courtoisement sur le pas de la porte", "jeu": true, "v": 0.25, "r": "Les voisins sortent écouter : tu as le dernier mot.", "rate": -0.2, "rr": "Il te coupe sans arrêt ; tu repars agacé·e." },
+      { "l": "Le saluer et passer à la porte suivante", "v": 0.05, "r": "Chacun ses convictions." } ] },
+    { "id": "interphone", "t": "Interphone : « C'est qui ? »", "c": [
+      { "l": "Te présenter avec humour", "jeu": true, "v": 0.25, "r": "La porte s'ouvre sur un éclat de rire.", "rate": -0.05, "rr": "Silence au bout du fil… la porte reste fermée." },
+      { "l": "Glisser un tract dans les boîtes aux lettres", "v": 0.05, "r": "Le tract est déposé, sans plus." } ] },
+    { "id": "mineur", "t": "Un ancien mineur t'offre un café et veut te raconter sa vie.", "c": [
+      { "l": "Accepter le café et l'écouter", "v": 0.3, "r": "Vous parlez une demi-heure ; il te serre longuement la main." },
+      { "l": "Décliner poliment, tu es pressé·e", "v": -0.05, "r": "Il est un peu vexé." } ] },
+    { "id": "boulangere", "t": "La boulangère du rez-de-chaussée sort te parler de ses factures d'énergie.", "c": [
+      { "l": "Lui parler de ton plan pour les petits commerces", "jeu": true, "v": 0.3, "r": "Elle affiche ton tract à côté de sa caisse.", "rate": -0.15, "rr": "Tu restes vague ; elle retourne à son four." },
+      { "l": "Acheter une baguette et promettre de revenir", "v": 0.15, "r": "« À bientôt alors ! »" } ] }
+  ]
+}

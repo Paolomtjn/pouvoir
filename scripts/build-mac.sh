@@ -7,9 +7,9 @@ set -e
 cd "$(dirname "$0")/.."
 TARGET="${1:-labo}"
 if [ "$TARGET" = "stable" ]; then
-  NAME="Pouvoir"; ID="fr.pouvoir.jeu"; PORT=47615; VERSION="4.3"; BUILD=43; BADGE=""
+  NAME="Pouvoir"; ID="fr.pouvoir.jeu"; PORT=47615; VERSION="4.4"; BUILD=44; BADGE=""
 else
-  NAME="Pouvoir Labo"; ID="fr.pouvoir.jeu.labo"; PORT=47617; VERSION="4.4"; BUILD=44; BADGE="LABO"
+  NAME="Pouvoir Labo"; ID="fr.pouvoir.jeu.labo"; PORT=47617; VERSION="4.5"; BUILD=45; BADGE="LABO"
 fi
 OUT=build-mac
 APP="$OUT/$NAME.app"

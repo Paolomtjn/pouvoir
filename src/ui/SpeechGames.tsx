@@ -10,7 +10,7 @@ const OUVERTURES = ['« Mes chers compatriotes… »', '« Je veux vous parler f
 const ANECDOTES = ['L\'histoire de Martine, aide-soignante à Roubaix', 'Le souvenir de ton grand-père à l\'usine', 'La rencontre avec un agriculteur au bord de la faillite', 'Une lettre reçue d\'une lycéenne'];
 const CONCLUSIONS = ['« Vive la République, vive la France ! »', '« Ensemble, nous allons y arriver. »', '« Je ne vous lâcherai pas. »', '« Le meilleur est devant nous. »'];
 
-export function SpeechWriter({ s, pl, me, onDone, onCancel }: { s: GameState; pl: Player; me: Politician; onDone: (themeId: string, stance: string, score: number) => void; onCancel: () => void }) {
+export function SpeechWriter({ s, pl, me, onDone, onCancel, embedded }: { s: GameState; pl: Player; me: Politician; onDone: (themeId: string, stance: string, score: number) => void; onCancel: () => void; embedded?: boolean }) {
   const plume = pl.staffV3?.find((m) => m.role === 'plume');
   const talent = plume?.talent ?? 35;
   const rng = useMemo(() => new Rng(hashStr(`${pl.id}|${s.day}|discours`)), []);
@@ -33,8 +33,8 @@ export function SpeechWriter({ s, pl, me, onDone, onCancel }: { s: GameState; pl
     return Math.max(0, Math.min(1, sc));
   };
   return (
-    <div className="overlay" style={{ alignItems: 'stretch', overflowY: 'auto' }}>
-      <div className="card" style={{ width: 'min(820px, 96vw)', margin: '0 auto' }}>
+    <div className={embedded ? undefined : 'overlay'} style={embedded ? undefined : { alignItems: 'stretch', overflowY: 'auto' }}>
+      <div className="card" style={{ width: embedded ? '100%' : 'min(820px, 96vw)', margin: '0 auto' }}>
         <div className="tiny gold" style={{ textTransform: 'uppercase', letterSpacing: '.2em' }}>Écrire ton discours</div>
         <p className="small muted" style={{ margin: '4px 0 10px' }}>{plume ? `${plume.name} (plume, talent ${talent}) te propose ${nb} versions de chaque bloc.` : 'Sans plume dans ton équipe, tu n\'as que 2 versions par bloc.'} Choisis un bloc de chaque sorte.</p>
         <Block title="1. L'ouverture" items={o} v={sel.o} on={(x) => setSel({ ...sel, o: x })} />
@@ -72,7 +72,7 @@ function Block({ title, items, v, on }: { title: string; items: string[]; v?: st
   );
 }
 
-export function PressConference({ s, pl, me, onDone, onCancel }: { s: GameState; pl: Player; me: Politician; onDone: (themeId: string, stance: string, score: number, rel: Record<string, number>) => void; onCancel: () => void }) {
+export function PressConference({ s, pl, me, onDone, onCancel, embedded }: { s: GameState; pl: Player; me: Politician; onDone: (themeId: string, stance: string, score: number, rel: Record<string, number>) => void; onCancel: () => void; embedded?: boolean }) {
   const medias = useMemo(() => {
     const ids = s.countries[pl.countryId].medias.map((id) => s.medias[id]).filter(Boolean);
     const rng = new Rng(hashStr(`${pl.id}|${s.day}|conf`));
@@ -108,8 +108,8 @@ export function PressConference({ s, pl, me, onDone, onCancel }: { s: GameState;
   };
   const fin = round >= 3;
   return (
-    <div className="overlay">
-      <div className="card" style={{ width: 'min(680px, 94vw)' }}>
+    <div className={embedded ? undefined : 'overlay'}>
+      <div className="card" style={{ width: embedded ? '100%' : 'min(680px, 94vw)' }}>
         <div className="tiny gold" style={{ textTransform: 'uppercase', letterSpacing: '.2em' }}>Conférence de presse · question {Math.min(round + 1, 3)}/3</div>
         {!q && !fin && (
           <>

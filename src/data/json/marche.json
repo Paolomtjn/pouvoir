@@ -1,0 +1,47 @@
+{
+  "_doc": "Le marché du dimanche en 3D. lieux : où se tient le marché (tiré au hasard). rencontres : 4 sont tirées à chaque marché. Chaque choix : l (ce que tu fais), v (effet sur l'ambiance, de -0,3 à +0,35), r (la réaction). Avec \"jeu\": true, un mini-jeu décide : réussi → v et r, raté → rate et rr.",
+  "lieux": ["Marché des Lices, Rennes", "Marché de la Croix-Rousse, Lyon", "Marché d'Aligre, Paris", "Marché de Noailles, Marseille", "Marché des Capucins, Bordeaux", "Marché de Wazemmes, Lille", "Cours Saleya, Nice", "Marché Victor-Hugo, Toulouse", "Marché de Talensac, Nantes", "Marché couvert de Metz", "Marché du Boulingrin, Reims", "Marché Saint-Martin, Pau"],
+  "rencontres": [
+    { "id": "fromage", "t": "Une retraitée te tend la main devant le stand de fromages.", "c": [
+      { "l": "Lui serrer la main et goûter le comté", "v": 0.3, "r": "Elle est ravie, et le fromager t'offre un morceau devant tout le monde." },
+      { "l": "Un signe de tête et tu passes", "v": 0, "r": "Elle hausse les épaules. Personne ne remarque rien." } ] },
+    { "id": "raleur", "t": "Un râleur s'approche, furieux, téléphone levé : « Vous êtes tous pareils ! »", "c": [
+      { "l": "L'écouter et lui répondre calmement", "jeu": true, "v": 0.35, "r": "Tu restes calme, il finit par te serrer la main. La vidéo circule… en ta faveur.", "rate": -0.2, "rr": "Tu t'embrouilles, il filme tout. La vidéo circule." },
+      { "l": "L'éviter discrètement", "v": 0.05, "r": "Tu t'éclipses vers le stand de fleurs. Ouf." },
+      { "l": "Lui répondre sèchement", "v": -0.3, "r": "Le ton monte. Les passants s'éloignent, gênés." } ] },
+    { "id": "photo", "t": "Un photographe de la presse locale lève son appareil.", "c": [
+      { "l": "Poser avec un panier de légumes", "v": 0.25, "r": "La photo fera la une du journal local demain." },
+      { "l": "Continuer à discuter avec les gens", "v": 0.2, "r": "Il te photographie en pleine discussion : naturel et sympathique." },
+      { "l": "Lui demander de ne pas photographier", "v": -0.1, "r": "Il range son appareil, vexé." } ] },
+    { "id": "enfant", "t": "Un enfant te demande un autographe sur son ballon.", "c": [
+      { "l": "Signer et faire quelques passes avec lui", "v": 0.3, "r": "Les parents adorent, toute l'allée applaudit." },
+      { "l": "Signer vite fait", "v": 0.1, "r": "L'enfant est content quand même." } ] },
+    { "id": "maraicher", "t": "Un maraîcher t'interpelle : « Les prix de gros nous tuent, vous allez faire quoi ? »", "c": [
+      { "l": "Lui expliquer ton plan pour les producteurs", "jeu": true, "v": 0.35, "r": "Il hoche la tête : « Enfin quelqu'un qui connaît le sujet. »", "rate": -0.15, "rr": "Tu cherches tes mots ; il retourne à ses cagettes, déçu." },
+      { "l": "Lui promettre de revenir en parler", "v": 0.1, "r": "« On verra bien », lâche-t-il." },
+      { "l": "Acheter ses tomates et passer", "v": 0.05, "r": "Il te rend la monnaie sans un mot." } ] },
+    { "id": "adverses", "t": "Des militants d'un parti adverse distribuent des tracts juste à côté.", "c": [
+      { "l": "Aller les saluer avec le sourire", "v": 0.25, "r": "Le geste surprend ; les passants apprécient ton fair-play." },
+      { "l": "Faire comme s'ils n'existaient pas", "v": 0.05, "r": "Chacun son coin de trottoir." },
+      { "l": "Les interpeller sur leur programme", "jeu": true, "v": 0.2, "r": "Tu marques des points dans un débat improvisé.", "rate": -0.25, "rr": "L'échange tourne à la foire d'empoigne." } ] },
+    { "id": "poisson", "t": "Le poissonnier te met une dorade dans les mains : « Allez, une photo ! »", "c": [
+      { "l": "Jouer le jeu en riant", "v": 0.3, "r": "Fou rire général ; la photo est déjà sur les réseaux." },
+      { "l": "Refuser poliment", "v": 0, "r": "Il range sa dorade, un peu déçu." } ] },
+    { "id": "poste", "t": "Une dame te reproche la fermeture du bureau de poste de son village.", "c": [
+      { "l": "Noter ses coordonnées et promettre de suivre le dossier", "v": 0.25, "r": "Elle te remercie : tu as gagné une électrice." },
+      { "l": "Lui expliquer que ce n'est pas de ton ressort", "jeu": true, "v": 0.15, "r": "Tu expliques clairement ; elle comprend.", "rate": -0.15, "rr": "Ça sonne comme une excuse ; elle s'en va en ronchonnant." } ] },
+    { "id": "accordeon", "t": "Un accordéoniste joue une valse au coin de l'allée.", "c": [
+      { "l": "Inviter une passante à danser", "v": 0.3, "r": "Tout le marché tape dans ses mains." },
+      { "l": "Lui glisser une pièce", "v": 0.1, "r": "Il te remercie d'un clin d'œil." },
+      { "l": "Continuer ta route", "v": 0, "r": "La valse continue sans toi." } ] },
+    { "id": "radio", "t": "Une journaliste de la radio locale te tend son micro : « Un mot sur le pouvoir d'achat ? »", "c": [
+      { "l": "Répondre du tac au tac", "jeu": true, "v": 0.3, "r": "Réponse nette : elle passera au journal de midi.", "rate": -0.2, "rr": "Tu bafouilles au micro… et ça passera aussi au journal de midi." },
+      { "l": "La renvoyer à ta conférence de presse", "v": -0.05, "r": "Elle note, un peu frustrée." } ] },
+    { "id": "lyceens", "t": "Des lycéens te demandent un selfie.", "c": [
+      { "l": "Faire le selfie avec eux", "v": 0.2, "r": "La photo tourne déjà sur leurs réseaux." },
+      { "l": "Leur parler de l'école et de leur avenir", "jeu": true, "v": 0.3, "r": "Ils t'écoutent vraiment. Belle discussion.", "rate": 0, "rr": "Ils décrochent vite et retournent à leurs téléphones." } ] },
+    { "id": "averse", "t": "Une averse soudaine : tout le monde court s'abriter sous les auvents.", "c": [
+      { "l": "Rester sous la pluie pour finir de serrer des mains", "v": 0.25, "r": "Trempé·e mais tenace : ça impressionne." },
+      { "l": "T'abriter avec les commerçants", "v": 0.15, "r": "Tu en profites pour discuter avec eux au sec." } ] }
+  ]
+}
