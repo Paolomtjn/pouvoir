@@ -237,7 +237,8 @@ function Social() {
   const { s, pl } = ctx;
   const [platform, setPlatform] = useState('tiktok');
   const [theme, setTheme] = useState(THEMES[0].id);
-  const [stance, setStance] = useState(THEMES[0].stances[0].id);
+  // rien n'est choisi d'office : tu publies seulement la position que tu as prise toi-même
+  const [stance, setStance] = useState('');
   const [tone, setTone] = useState('punchline');
   const [out, setOut] = useState<string | null>(null);
   const [stats, setStats] = useState<any>(null);
@@ -245,10 +246,12 @@ function Social() {
   const week = Math.floor(s.day / 7);
   const used = pl.flags['posts' + week] ?? 0;
   const publish = async () => {
+    if (!stance) return;
     const r = await dispatch({ t: 'social', platform, theme, stance, tone });
     setOut(r.text);
     setStats(r.data ?? null);
     if (!r.ok) useGame.getState().notify(r.text);
+    else setStance(''); // le prochain post repart de zéro : pas de double publication par erreur
   };
   const feed = useMemo(() => s.feed.slice(0, 60), [s.feed.length, s.feed[0]?.id]);
   return (
@@ -266,16 +269,33 @@ function Social() {
           ))}
         </div>
         <label className="lbl">Sujet</label>
-        <select className="input" value={theme} onChange={(e) => { setTheme(e.target.value); setStance(THEMES.find((t) => t.id === e.target.value)!.stances[0].id); }}>
+        <select className="input" value={theme} onChange={(e) => { setTheme(e.target.value); setStance(''); }}>
           {THEMES.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
         </select>
         <label className="lbl">Ta position</label>
-        {th.stances.slice().sort((a, b) => lean(a.ideo) - lean(b.ideo)).map((st) => (
-          <button key={st.id} className={'pick' + (stance === st.id ? ' on' : '')} style={{ minHeight: 0, padding: '8px 12px' }} onClick={() => setStance(st.id)}>
-            <span className="dot" style={{ background: leanColor(lean(st.ideo)) }} />
-            <div><b className="small">{st.label}</b><div className="tiny muted">« {st.quote} »</div></div>
-          </button>
-        ))}
+        <select className="input" value={stance} onChange={(e) => setStance(e.target.value)}>
+          <option value="" disabled>— Choisis ta position —</option>
+          {th.stances.slice().sort((a, b) => lean(a.ideo) - lean(b.ideo)).map((st) => {
+            const l = lean(st.ideo);
+            return <option key={st.id} value={st.id}>{l < -0.15 ? '◀ ' : l > 0.15 ? '▶ ' : '● '}{st.label}</option>;
+          })}
+        </select>
+        {(() => {
+          const st = th.stances.find((x) => x.id === stance);
+          if (!st) return <p className="tiny muted">◀ plutôt à gauche · ● au centre · ▶ plutôt à droite</p>;
+          const co = coherence(s, pl, ctx.pol, theme, st.id, st.ideo);
+          return (
+            <div className="pick on" style={{ minHeight: 0, padding: '8px 12px', cursor: 'default' }}>
+              <span className="dot" style={{ background: leanColor(lean(st.ideo)) }} />
+              <div>
+                <div className="small">« {st.quote} »</div>
+                {co.kind === 'constant' && <div className="tiny good">● ce que tu as déjà dit</div>}
+                {co.kind === 'volte' && <div className="tiny bad">● l'inverse de ce que tu as dit</div>}
+                {co.kind === 'oppose' && <div className="tiny" style={{ color: 'var(--orange)' }}>● à l'opposé de tes idées</div>}
+              </div>
+            </div>
+          );
+        })()}
         <label className="lbl">Ton</label>
         <div className="row wrap" style={{ gap: 6 }}>
           {TONES.map((t) => (
@@ -283,7 +303,7 @@ function Social() {
           ))}
         </div>
         <p className="tiny muted">{TONES.find((t) => t.id === tone)?.desc} Viralité ×{TONES.find((t) => t.id === tone)?.viral} · risque de bad buzz {Math.round((TONES.find((t) => t.id === tone)?.risk ?? 0) * 100)} %</p>
-        <button className="btn primary lg" onClick={publish}>Publier</button>
+        <button className="btn primary lg" disabled={!stance} onClick={publish}>{stance ? 'Publier' : 'Choisis d\'abord ta position'}</button>
         {out && <div className="outcome fadein">{out}</div>}
         {stats && (
           <div className="grid g3 fadein" style={{ gap: 8 }}>
