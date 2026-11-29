@@ -491,6 +491,8 @@ export interface FranceState {
 
 export interface GameState {
   v: number;
+  /** l'identifiant de la partie dans « Mes parties » (une sauvegarde par partie) */
+  saveId?: string;
   seed: number;
   rng: number;
   day: number; // jour 0 = date de départ

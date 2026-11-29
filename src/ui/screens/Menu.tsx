@@ -1,6 +1,7 @@
 import { useGame } from '../../store';
 import { useEffect, useState, lazy, Suspense } from 'react';
-import { hasAnySave, loadAuto, listSlots, loadSlot, importSave, type SlotMeta } from '../../store';
+import { hasAnySave, loadAuto, listGames, ensureCenter } from '../../store';
+import SaveCenter from '../SaveCenter';
 import { WORLD } from '../../data/world';
 import { localServerAvailable } from '../../net/transport';
 import { LANGS, currentLang, setLang } from '../../i18n';
@@ -19,17 +20,17 @@ function demoColor(id: string) {
   return '#6b2233';
 }
 
-export default function Menu({ onSolo, onHost, onJoin, onHotseat }: { onSolo: () => void; onHost: (kind: 'peer' | 'ws') => void; onJoin: () => void; onHotseat: () => void }) {
+export default function Menu({ onSolo, onHost, onJoin, onHotseat, onSalon }: { onSolo: () => void; onHost: (kind: 'peer' | 'ws') => void; onJoin: () => void; onHotseat: () => void; onSalon: () => void }) {
   const [local, setLocal] = useState(false);
   const [showHost, setShowHost] = useState(false);
   const [save, setSave] = useState(false);
   const [showLoad, setShowLoad] = useState(false);
-  const [slots, setSlots] = useState<(SlotMeta | null)[]>([]);
-  const [err, setErr] = useState('');
+  const [count, setCount] = useState(0);
   useEffect(() => {
     localServerAvailable().then(setLocal);
     hasAnySave().then(setSave);
-    listSlots().then(setSlots);
+    // la première fois, ta partie en cours et tes anciens emplacements sont rangés dans « Mes parties »
+    ensureCenter()?.then(() => listGames()).then((l) => setCount(l?.length ?? 0)).catch(() => {});
   }, []);
   return (
     <div className="menu">
@@ -54,44 +55,35 @@ export default function Menu({ onSolo, onHost, onJoin, onHotseat }: { onSolo: ()
         </button>
         {!showHost ? (
           <button className="btn lg block" onClick={() => setShowHost(true)}>
-            Créer une partie à deux
+            👥 Jouer à deux
           </button>
         ) : (
           <div className="card col fadein">
-            <b>Comment allez-vous jouer ?</b>
-            <button className="btn block blue" onClick={() => onHost('peer')}>
-              🌍 Chacun chez soi (internet)
+            <b>Jouer à deux</b>
+            <button className="btn block blue" onClick={onSalon}>
+              🌍 En ligne : un salon, un code
             </button>
-            <button className="btn block" onClick={() => onHost('ws')} disabled={!local}>
-              📶 Côte à côte, en Wi-Fi local
-            </button>
+            <p className="tiny muted" style={{ marginTop: -4 }}>Vous tapez tous les deux le même code, chacun crée son personnage, et vous êtes dans la même partie.</p>
             <button className="btn block" onClick={onHotseat}>
-              📱 Sur le même appareil (zéro réseau)
+              📱 Sur ce Mac, chacun son tour
             </button>
-            {!local && (
-              <p className="tiny muted">
-                Wi-Fi local : lance d'abord <span className="kbd">npm run local</span> sur le Mac, puis ouvre l'adresse affichée sur le Mac et sur l'iPad. Sans aucun réseau : jouez sur le même appareil, chacun son tour.
-              </p>
+            <p className="tiny muted" style={{ marginTop: -4 }}>Sans internet : vous vous passez l'écran à chaque tour.</p>
+            {local && (
+              <>
+                <button className="btn block" onClick={() => onHost('ws')}>📶 Ouvrir une partie en Wi-Fi local</button>
+                <button className="btn block" onClick={onJoin}>📶 Rejoindre en Wi-Fi local</button>
+              </>
             )}
           </div>
         )}
-        <button className="btn lg block" onClick={onJoin}>
-          Rejoindre une partie
-        </button>
-        {!showLoad ? (
-          <button className="btn lg block" onClick={() => setShowLoad(true)}>Charger une partie</button>
-        ) : (
-          <div className="card col fadein">
-            <b>Charger une partie</b>
-            {slots.map((m, i) => m && (
-              <button key={i} className="pick" style={{ minHeight: 0, padding: '8px 12px', flexDirection: 'column', alignItems: 'flex-start' }} onClick={() => loadSlot(i + 1)}>
-                <b className="small">{i + 1}. {m.name}</b>
-                <span className="tiny muted">{m.date} · {m.pseudo}</span>
-              </button>
-            ))}
-            {!slots.some(Boolean) && <p className="tiny muted">Aucun emplacement utilisé. Tu peux sauvegarder dans un emplacement depuis l'onglet « Partie » en jeu.</p>}
-            <label className="btn block">📂 Ouvrir un fichier de sauvegarde<input type="file" accept="application/json,.json" style={{ display: 'none' }} onChange={async (e) => { const f = e.target.files?.[0]; if (!f) return; try { await importSave(f); } catch { setErr('Ce fichier n\'est pas une sauvegarde de Pouvoir.'); } }} /></label>
-            {err && <p className="tiny bad">{err}</p>}
+        <button className="btn lg block" onClick={() => setShowLoad(true)}>📂 Mes parties{count ? ` (${count})` : ''}</button>
+        {showLoad && (
+          <div className="overlay" onClick={(e) => e.target === e.currentTarget && setShowLoad(false)}>
+            <div className="card fadein" style={{ width: 'min(720px, 94vw)', maxHeight: '86vh', overflowY: 'auto' }}>
+              <div className="row" style={{ marginBottom: 10 }}><h2 style={{ margin: 0 }}>Mes parties</h2><button className="btn sm ghost right" onClick={() => setShowLoad(false)}>✕ Fermer</button></div>
+              <p className="small muted" style={{ marginBottom: 12 }}>Chaque partie se sauvegarde toute seule ici. Lancer une nouvelle partie n'efface jamais les autres.</p>
+              <SaveCenter />
+            </div>
           </div>
         )}
         <div className="row wrap" style={{ gap: 6, marginTop: 14 }}>

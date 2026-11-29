@@ -3,6 +3,7 @@ import { useGame, useMe } from '../../store';
 import { blockers } from '../../engine/sim';
 import { fmtDay, isHeadOfState, pollOf, candidacyOf } from '../../engine/core';
 import { money, Fold, Chev } from '../components';
+import SaveCenter from '../SaveCenter';
 import Dashboard from './Dashboard';
 import Inbox from './Inbox';
 import Agenda from './Agenda';
@@ -342,18 +343,8 @@ function Options() {
         </div>
       </div>
       {role !== 'client' && (
-        <Fold id="opt_slots" title="Emplacements de sauvegarde" style={{ marginTop: 14 }}>
-          {slots.map((m, i) => (
-            <div key={i} className="li">
-              <b style={{ width: 24 }}>{i + 1}</b>
-              <div style={{ flex: 1, minWidth: 0 }}>
-                {m ? <><div className="small ellipsis"><b>{m.name}</b></div><div className="tiny muted">{m.date} · {m.pseudo} · enregistré le {new Date(m.savedAt).toLocaleDateString('fr-FR')}</div></> : <span className="muted small">Vide</span>}
-              </div>
-              <button className="btn sm" onClick={async () => { await saveToSlot(i + 1); setSlots(await listSlots()); notify(`Sauvegardé dans l'emplacement ${i + 1}.`); }}>Sauvegarder ici</button>
-              {m && <button className="btn sm" onClick={() => loadSlot(i + 1)}>Charger</button>}
-              {m && <button className="btn sm ghost" aria-label={`Effacer l'emplacement ${i + 1}`} onClick={async () => { await deleteSlot(i + 1); setSlots(await listSlots()); }}>✕</button>}
-            </div>
-          ))}
+        <Fold id="opt_slots" title="Mes parties" style={{ marginTop: 14 }}>
+          <SaveCenter inGame />
         </Fold>
       )}
       <Fold id="opt_temps" title="Ce qui arrête le temps" defaultOpen={false} style={{ marginTop: 14 }}>

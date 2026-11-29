@@ -13,9 +13,12 @@ import { advanceDay, applyAction, blockers, type ActResult } from './engine/sim'
 import { migrate } from './engine/v2';
 import { fmtDay, pollOf } from './engine/core';
 import { idbGet, idbSet, idbDel, persistStorage } from './idb';
-import { makeCode, peerHost, peerJoin, wsConnect, type Transport } from './net/transport';
+import { makeCode, peerHost, peerJoin, peerSalon, wsConnect, type Transport } from './net/transport';
 
-export type Screen = 'menu' | 'setup' | 'lobby' | 'join' | 'game';
+/** La version du protocole à deux : les deux joueurs doivent avoir la même. */
+const NET_V = 5;
+
+export type Screen = 'menu' | 'setup' | 'lobby' | 'join' | 'salon' | 'game';
 type Role = 'solo' | 'host' | 'client' | 'hotseat';
 
 interface Store {
@@ -40,8 +43,10 @@ interface Store {
   startSolo: (setup: PlayerSetup) => void;
   startHotseat: (setups: PlayerSetup[]) => void;
   takeHandoff: () => void;
-  hostGame: (setup: PlayerSetup, kind: 'peer' | 'ws') => void;
-  joinGame: (code: string, kind: 'peer' | 'ws', setup: PlayerSetup) => void;
+  hostGame: (setup: PlayerSetup, kind: 'peer' | 'ws', code?: string, t?: Transport) => void;
+  joinGame: (code: string, kind: 'peer' | 'ws', setup: PlayerSetup, t?: Transport) => void;
+  /** le salon en ligne : même code pour les deux, le premier arrivé ouvre */
+  salon: (code: string, setup: PlayerSetup) => Promise<void>;
   dispatch: (a: Action) => Promise<ActResult>;
   toggleRun: () => void;
   setSpeed: (n: number) => void;
@@ -151,6 +156,11 @@ export const useGame = create<Store>((set, get) => {
     const s = st.s;
     if (!s) return;
     if (msg.type === 'hello') {
+      if (msg.v !== NET_V) {
+        st.transport?.send({ type: 'refused', text: 'Vous n\'avez pas la même version du jeu : mettez-le à jour tous les deux.' });
+        get().notify('Ton ami a une autre version du jeu : il faut la même des deux côtés.');
+        return;
+      }
       if (s.players.length < 2) {
         addPlayer(s, msg.setup, 'p2');
         if (msg.setup.role === 'journaliste') makeJournalist(s, s.players[1], msg.setup.media ?? 'monde');
@@ -188,6 +198,9 @@ export const useGame = create<Store>((set, get) => {
       bump();
     } else if (msg.type === 'welcome') {
       set({ me: msg.pid });
+    } else if (msg.type === 'refused') {
+      get().notify(msg.text);
+      set({ netStatus: 'refusé : ' + msg.text });
     } else if (msg.type === 'result') {
       const cb = pending.get(msg.id);
       if (cb) {
@@ -232,11 +245,11 @@ export const useGame = create<Store>((set, get) => {
       const h = get().handoff;
       if (h) set({ me: h, handoff: null, tab: 'accueil' });
     },
-    hostGame: (setup, kind) => {
-      const code = makeCode();
+    hostGame: (setup, kind, code0, t0) => {
+      const code = code0 ?? makeCode();
       const s = migrate(createGame((Math.random() * 2 ** 31) | 0, [setup]));
       applySetupOptions(s, [setup]);
-      const t = kind === 'ws' ? wsConnect(code, 'host') : peerHost(code);
+      const t = t0 ?? (kind === 'ws' ? wsConnect(code, 'host') : peerHost(code));
       t.onMessage(handleHostMessage);
       t.onStatus((status, info) => {
         set({ netStatus: status === 'open' ? 'connecté' : status === 'closed' ? 'déconnecté' : 'erreur : ' + (info ?? '') });
@@ -246,15 +259,25 @@ export const useGame = create<Store>((set, get) => {
       set({ s, role: 'host', me: 'p1', code, transport: t, netKind: kind, screen: 'lobby', netStatus: 'en attente du joueur 2…' });
       get().save();
     },
-    joinGame: (code, kind, setup) => {
-      const t = kind === 'ws' ? wsConnect(code.toUpperCase(), 'client') : peerJoin(code.toUpperCase());
+    joinGame: (code, kind, setup, t0) => {
+      const t = t0 ?? (kind === 'ws' ? wsConnect(code.toUpperCase(), 'client') : peerJoin(code.toUpperCase()));
       t.onMessage(handleClientMessage);
       t.onStatus((status, info) => {
         set({ netStatus: status === 'open' ? 'connecté' : status === 'closed' ? 'déconnecté' : 'erreur : ' + (info ?? '') });
-        if (status === 'open') t.send({ type: 'hello', setup });
+        if (status === 'open') t.send({ type: 'hello', setup, v: NET_V });
         if (status === 'closed') get().notify('Connexion perdue avec l\'hôte.');
       });
       set({ role: 'client', me: 'p2', code: code.toUpperCase(), transport: t, netKind: kind, screen: 'lobby', netStatus: 'connexion…', pendingSetup: setup });
+    },
+    salon: async (code, setup) => {
+      set({ screen: 'lobby', role: 'client', code, netKind: 'peer', netStatus: 'recherche du salon…' });
+      try {
+        const r = await peerSalon(code);
+        if (r.role === 'host') get().hostGame(setup, 'peer', code, r.t);
+        else get().joinGame(code, 'peer', setup, r.t);
+      } catch (e) {
+        set({ netStatus: 'impossible d\'ouvrir le salon : ' + String((e as Error).message ?? e) });
+      }
     },
     dispatch: async (a) => {
       const st = get();
@@ -410,6 +433,8 @@ export const useGame = create<Store>((set, get) => {
       const { s, role } = get();
       if (!s || role === 'client') return;
       compactState(s); // 2R-09 : on retire ce qui ne sert plus avant d'écrire
+      // chaque partie a sa propre sauvegarde dans « Mes parties » : une nouvelle partie n'écrase jamais les autres
+      s.saveId ??= newSaveId();
       const json = JSON.stringify(s);
       const mode = role === 'hotseat' ? 'hotseat' : 'solo';
       try {
@@ -420,6 +445,7 @@ export const useGame = create<Store>((set, get) => {
       }
       const packed = packSave(json);
       packed.then((v) => idbSet('autosave', v)).catch(() => {});
+      packed.then((v) => writeGame(s, v, mode, role === 'host')).catch(() => {});
       // 2Q-07 : des points de retour sur les dernières semaines (compressés eux aussi)
       if (s.day % 7 === 0 && s.day !== (get() as any)._lastPoint) {
         (get() as any)._lastPoint = s.day;
@@ -444,6 +470,147 @@ export const useGame = create<Store>((set, get) => {
     closeOverlay: () => set({ overlay: null }),
   };
 });
+
+// ---------- « Mes parties » : le centre des sauvegardes, une par partie ----------
+export interface GameMeta {
+  id: string;
+  name: string;
+  party?: string;
+  partyColor?: string;
+  avatar?: any;
+  country: string;
+  date: string;
+  day: number;
+  savedAt: number;
+  pseudo: string;
+  mode: 'solo' | 'hotseat';
+  online?: boolean;
+  role?: string;
+  copy?: boolean;
+}
+function newSaveId() {
+  return 'g' + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36);
+}
+function metaOf(s: GameState, mode: 'solo' | 'hotseat', online = false, copy = false): GameMeta {
+  const pl = s.players[0];
+  const pol = s.pols[pl.polId];
+  const party = pol.partyId ? s.parties[pol.partyId] : undefined;
+  return {
+    id: s.saveId!,
+    name: s.players.length > 1 ? s.players.map((p) => s.pols[p.polId].name).join(' & ') : pol.name,
+    party: party?.name,
+    partyColor: party?.color,
+    avatar: pol.avatar,
+    country: s.countries[pl.countryId]?.name ?? '',
+    date: fmtDay(s, s.day),
+    day: s.day,
+    savedAt: Date.now(),
+    pseudo: s.players.map((p) => p.pseudo).join(' & '),
+    mode,
+    online,
+    role: pol.role,
+    copy,
+  };
+}
+async function addToIndex(id: string) {
+  const idx = (await idbGet<string[]>('games')) ?? [];
+  if (!idx.includes(id)) await idbSet('games', [...idx, id]);
+}
+async function writeGame(s: GameState, packed: unknown, mode: 'solo' | 'hotseat', online = false, copy = false) {
+  const id = s.saveId!;
+  const prev = await idbGet<GameMeta>(`game_${id}_meta`);
+  await idbSet(`game_${id}`, packed);
+  await idbSet(`game_${id}_meta`, { ...metaOf(s, mode, online, copy || !!prev?.copy) });
+  await idbSet('autosave_id', id);
+  await addToIndex(id);
+}
+/** Toutes tes parties, la plus récente en premier. */
+export async function listGames(): Promise<GameMeta[]> {
+  await ensureCenter();
+  const idx = (await idbGet<string[]>('games')) ?? [];
+  const metas = await Promise.all(idx.map((id) => idbGet<GameMeta>(`game_${id}_meta`)));
+  return metas.filter((m): m is GameMeta => !!m).sort((a, b) => b.savedAt - a.savedAt);
+}
+/** Reprendre une partie du centre (la partie en cours est sauvegardée avant). */
+export async function loadGame(id: string) {
+  const st = useGame.getState();
+  const raw = await unpackSave(await idbGet(`game_${id}`));
+  const meta = await idbGet<GameMeta>(`game_${id}_meta`);
+  if (!raw) return false;
+  // la partie en cours est sauvegardée et arrêtée proprement avant d'ouvrir l'autre
+  if (st.s) st.quit();
+  const s = JSON.parse(raw) as GameState;
+  s.saveId = id;
+  loadState(s, meta?.mode === 'hotseat');
+  return true;
+}
+/** Supprimer une partie (pour de bon). */
+export async function deleteGame(id: string) {
+  await idbDel(`game_${id}`);
+  await idbDel(`game_${id}_meta`);
+  const idx = (await idbGet<string[]>('games')) ?? [];
+  await idbSet('games', idx.filter((x) => x !== id));
+  // si c'était la partie de « Continuer », on l'oublie aussi
+  if ((await idbGet<string>('autosave_id')) === id) {
+    await idbDel('autosave');
+    await idbDel('autosave_id');
+    try { localStorage.removeItem(SAVE_KEY); } catch { /* rien */ }
+  }
+}
+/** Mettre de côté une copie de la partie en cours (elle devient une partie à part dans le centre). */
+export async function copyCurrentGame() {
+  const { s, role } = useGame.getState();
+  if (!s || role === 'client') return false;
+  const copy = JSON.parse(JSON.stringify(compactState(s))) as GameState;
+  copy.saveId = newSaveId();
+  const id = copy.saveId;
+  await idbSet(`game_${id}`, await packSave(JSON.stringify(copy)));
+  await idbSet(`game_${id}_meta`, { ...metaOf(copy, role === 'hotseat' ? 'hotseat' : 'solo', false, true) });
+  await addToIndex(id);
+  return true;
+}
+let centerReady: Promise<void> | null = null;
+/** La première fois : on range dans le centre la partie en cours et les anciens emplacements de sauvegarde. */
+export function ensureCenter() {
+  centerReady ??= (async () => {
+    if (await idbGet<string[]>('games')) return;
+    const idx: string[] = [];
+    // la partie de « Continuer » (copie localStorage d'abord, comme au chargement)
+    let raw: string | null = null;
+    try { raw = localStorage.getItem(SAVE_KEY); } catch { raw = null; }
+    if (!raw) raw = await unpackSave(await idbGet('autosave'));
+    if (raw) {
+      const s = JSON.parse(raw) as GameState;
+      s.saveId ??= newSaveId();
+      const json = JSON.stringify(s);
+      const mode = (localStorage.getItem(SAVE_KEY + '_mode') ?? (await idbGet<string>('autosave_mode'))) === 'hotseat' ? 'hotseat' : 'solo';
+      try { localStorage.setItem(SAVE_KEY, json); } catch { /* la copie IndexedDB suffit */ }
+      const packed = await packSave(json);
+      await idbSet('autosave', packed);
+      await idbSet(`game_${s.saveId}`, packed);
+      await idbSet(`game_${s.saveId}_meta`, metaOf(migrateLite(s), mode));
+      await idbSet('autosave_id', s.saveId);
+      idx.push(s.saveId);
+    }
+    // les anciens emplacements 1 à 5 deviennent des parties du centre (les emplacements restent intacts)
+    for (let n = 1; n <= 5; n++) {
+      const r = await unpackSave(await idbGet(`slot_${n}`)).catch(() => null);
+      const m = await idbGet<SlotMeta>(`slot_${n}_meta`);
+      if (!r || !m) continue;
+      const s = JSON.parse(r) as GameState;
+      s.saveId = newSaveId();
+      await idbSet(`game_${s.saveId}`, await packSave(JSON.stringify(s)));
+      await idbSet(`game_${s.saveId}_meta`, { ...metaOf(migrateLite(s), m.mode, false, true), savedAt: m.savedAt });
+      idx.push(s.saveId);
+    }
+    await idbSet('games', idx);
+  })().catch(() => { centerReady = null; });
+  return centerReady;
+}
+/** Juste ce qu'il faut pour lire le nom, le parti et la date d'une vieille sauvegarde. */
+function migrateLite(s: GameState): GameState {
+  return s;
+}
 
 // ---------- Emplacements de sauvegarde (T-03), export et partage (X-07) ----------
 export interface SlotMeta {
@@ -530,6 +697,9 @@ export async function importSave(file: File) {
   const data = JSON.parse(await file.text());
   const s = (data.s ?? data) as GameState;
   if (!s.players || !s.countries) throw new Error('Fichier invalide');
+  s.saveId = newSaveId(); // un fichier importé devient une partie à part dans « Mes parties »
+  const st = useGame.getState();
+  if (st.s) st.quit();
   loadState(s, data.mode === 'hotseat');
 }
 

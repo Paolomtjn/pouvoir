@@ -2,12 +2,12 @@ import { useState } from 'react';
 import { useGame } from './store';
 import Menu from './ui/screens/Menu';
 import Setup from './ui/screens/Setup';
-import Lobby, { Join } from './ui/screens/Lobby';
+import Lobby, { Join, SalonCode } from './ui/screens/Lobby';
 import Game from './ui/screens/Game';
 import type { PlayerSetup } from './engine/world';
 import { UpdateBanner } from './ui/Overlays';
 
-export type Purpose = 'solo' | 'host' | 'join' | 'hotseat';
+export type Purpose = 'solo' | 'host' | 'join' | 'hotseat' | 'salon';
 
 export default function App() {
   const screen = useGame((s) => s.screen);
@@ -21,6 +21,8 @@ export default function App() {
   const [purpose, setPurpose] = useState<Purpose>('solo');
   const [join, setJoin] = useState<{ code: string; kind: 'peer' | 'ws' }>({ code: '', kind: 'peer' });
   const [hostKind, setHostKind] = useState<'peer' | 'ws'>('peer');
+  const salon = useGame((s) => s.salon);
+  const [salonCode, setSalonCode] = useState('');
 
   const onDone = (setup: PlayerSetup) => {
     if (purpose === 'hotseat') {
@@ -31,6 +33,7 @@ export default function App() {
       }
       return;
     }
+    if (purpose === 'salon') { salon(salonCode, setup); return; }
     if (purpose === 'solo') startSolo(setup);
     else if (purpose === 'host') hostGame(setup, hostKind);
     else joinGame(join.code, join.kind, setup);
@@ -50,9 +53,19 @@ export default function App() {
             setScreen('setup');
           }}
           onJoin={() => setScreen('join')}
+          onSalon={() => setScreen('salon')}
           onHotseat={() => {
             setPurpose('hotseat');
             setHot([]);
+            setScreen('setup');
+          }}
+        />
+      )}
+      {screen === 'salon' && (
+        <SalonCode
+          onNext={(code) => {
+            setSalonCode(code);
+            setPurpose('salon');
             setScreen('setup');
           }}
         />

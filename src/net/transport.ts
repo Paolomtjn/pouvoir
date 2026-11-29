@@ -55,10 +55,13 @@ export function makeCode(): string {
 
 // ---------- PeerJS ----------
 export function peerHost(code: string): Transport {
+  return hostOn(new Peer('pouvoir-jeu-' + code.toLowerCase(), { debug: 0 }));
+}
+/** L'hôte, sur un Peer déjà créé. */
+function hostOn(peer: Peer): Transport {
   let msgCb: (o: any) => void = () => {};
   let statusCb: (s: 'open' | 'closed' | 'error', i?: string) => void = () => {};
   let conn: DataConnection | null = null;
-  const peer = new Peer('pouvoir-jeu-' + code.toLowerCase(), { debug: 0 });
   peer.on('error', (e) => statusCb('error', String((e as any).type ?? e)));
   peer.on('connection', (c) => {
     conn = c;
@@ -99,6 +102,32 @@ export function peerJoin(code: string): Transport {
     onStatus: (cb) => (statusCb = cb),
     close: () => peer.destroy(),
   };
+}
+
+/** Le code d'un salon : lettres et chiffres seulement (« Paolo 27 » → « PAOLO27 »). */
+export function salonCode(raw: string) {
+  return raw.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 16);
+}
+/** Le salon : les deux joueurs tapent le même code. Le premier arrivé ouvre le salon (il devient l'hôte),
+ *  le second trouve le code déjà pris et rejoint automatiquement. */
+export function peerSalon(code: string): Promise<{ role: 'host' | 'client'; t: Transport }> {
+  return new Promise((resolve, reject) => {
+    const peer = new Peer('pouvoir-jeu-' + code.toLowerCase(), { debug: 0 });
+    let done = false;
+    const finish = (fn: () => void) => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      fn();
+    };
+    const timer = setTimeout(() => finish(() => { peer.destroy(); reject(new Error('Pas de réponse du serveur de salons (internet coupé ?)')); }), 15000);
+    peer.on('open', () => finish(() => resolve({ role: 'host', t: hostOn(peer) })));
+    peer.on('error', (e: any) => finish(() => {
+      peer.destroy();
+      if (e?.type === 'unavailable-id') resolve({ role: 'client', t: peerJoin(code) });
+      else reject(new Error(String(e?.type ?? e)));
+    }));
+  });
 }
 
 // ---------- Réseau local (WebSocket vers le serveur du Mac) ----------
