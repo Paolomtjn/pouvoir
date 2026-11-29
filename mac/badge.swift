@@ -1,5 +1,5 @@
-// Ajoute un bandeau « FINAL » en bas de l'icône, pour distinguer la version en cours d'amélioration.
-//   swift mac/badge.swift entree.png sortie.png
+// Ajoute un bandeau (« LABO » par défaut) en bas de l'icône, pour distinguer la copie de travail.
+//   swift mac/badge.swift entree.png sortie.png [TEXTE]
 import AppKit
 let args = CommandLine.arguments
 guard args.count >= 3, let src = NSImage(contentsOfFile: args[1]) else { exit(1) }
@@ -17,6 +17,6 @@ NSBezierPath(rect: band).fill()
 let style = NSMutableParagraphStyle()
 style.alignment = .center
 let attrs: [NSAttributedString.Key: Any] = [.font: NSFont.systemFont(ofSize: 150, weight: .heavy), .foregroundColor: NSColor.white, .paragraphStyle: style, .kern: 18]
-NSAttributedString(string: "FINAL", attributes: attrs).draw(in: NSRect(x: 0, y: 92, width: side, height: 180))
+NSAttributedString(string: args.count > 3 ? args[3] : "LABO", attributes: attrs).draw(in: NSRect(x: 0, y: 92, width: side, height: 180))
 NSGraphicsContext.restoreGraphicsState()
 try! rep.representation(using: .png, properties: [:])!.write(to: URL(fileURLWithPath: args[2]))
