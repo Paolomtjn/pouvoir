@@ -6,7 +6,8 @@ import { THEMES, THEME_BY_ID, type Stance } from '../data/themes';
 import { lean } from '../engine/media';
 import { crowd as crowdSound, tick } from './sound';
 import { Safe } from './components';
-import { TimingBar, type Zone } from './TimingGame';
+import { type Zone } from './TimingGame';
+import { MiniGame, gameFor } from './MiniGames';
 
 // la place de la ville en 3D (chargée à part, comme les autres scènes 3D)
 const MeetingScene = lazy(() => import('./three/Scenes3D').then((m) => ({ default: m.MeetingScene })));
@@ -66,6 +67,7 @@ export default function MeetingGame({ s, me, city, onDone, onCancel }: { s: Game
   const [heckled, setHeckled] = useState(false);
   const [guest, setGuest] = useState<string | null>(null);
   const [mood, setMood] = useState<'cheer' | 'boo' | null>(null);
+  const [gameSeed] = useState(() => Math.floor(Math.random() * 5));
   /** vrai quand le message affiché clôt un passage : à sa disparition, on passe au suivant */
   const [advance, setAdvance] = useState(false);
   // Un seul minuteur efface TOUS les messages de la salle : plus aucun message ne peut rester coincé
@@ -103,7 +105,7 @@ export default function MeetingGame({ s, me, city, onDone, onCancel }: { s: Game
     if (d > 12) crowdSound(1.2, true);
     else tick();
     setFb(
-      `${local ? 'Sujet local : la salle apprécie. ' : ''}${timing > 1.2 ? 'Parfait timing ! ' : timing < 0.8 ? 'Tu as marché sur les applaudissements. ' : ''}` +
+      `${local ? 'Sujet local : la salle apprécie. ' : ''}${timing > 1.2 ? 'Phrase parfaite ! ' : timing < 0.8 ? 'Ta phrase est sortie de travers. ' : ''}` +
         (d > 18 ? 'La salle explose, les drapeaux s\'agitent.' : d > 8 ? 'Belle ovation.' : d > 0 ? 'Applaudissements polis.' : 'Un silence gênant… quelques sifflets au fond.') +
         ` (ambiance ${d >= 0 ? '+' : ''}${d})`,
     );
@@ -164,7 +166,7 @@ export default function MeetingGame({ s, me, city, onDone, onCancel }: { s: Game
               <>
                 <p style={{ margin: '12px 0 6px' }}>« {pick.st.quote} »</p>
                 {!fb ? (
-                  <TimingBar key={'m' + round} half={0.23} perfect={0.08} speed={0.0016 + round * 0.00035} instant label="Lancer la phrase !" hint="Lance ta phrase au bon moment : quand le curseur passe dans la zone dorée (clic, Espace ou Entrée)." onDone={(_, z) => launch(z)} />
+                  <MiniGame key={'m' + round} kind={gameFor(gameSeed, round)} ease={0.6} pressure={round * 0.2} text={pick.st.quote} instant label="Lancer la phrase !" onDone={(_, z) => launch(z)} />
                 ) : (
                   <p className="fadein" style={{ marginTop: 10 }}><b>{fb}</b></p>
                 )}

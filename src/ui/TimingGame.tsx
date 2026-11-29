@@ -68,7 +68,7 @@ export function TimingBar({ half, perfect, speed, label, hint, instant, onDone }
       <div className="timing-bar" aria-hidden>
         <div className="timing-zone" style={{ left: `${(0.5 - h) * 100}%`, width: `${h * 200}%` }} />
         <div className="timing-perfect" style={{ left: `${(0.5 - pf) * 100}%`, width: `${pf * 200}%` }} />
-        <div className={'timing-cursor' + (res ? ' ' + res.zone : '')} style={{ left: `calc(${pos * 100}% - 3px)` }} />
+        <div className={'timing-cursor' + (res ? ' ' + res.zone : '')} style={{ left: `calc(${pos * 100}% - 4px)` }} />
       </div>
       {!res || instant ? (
         <button className="btn primary lg block" disabled={!!res} onClick={go}>{label}</button>

@@ -420,6 +420,7 @@ function Comfort() {
   const [txt, setTxt] = useState(localStorage.getItem('pouvoir_txt') ?? '');
   const [contrast, setContrast] = useState(!!localStorage.getItem('pouvoir_contrast'));
   const [easy, setEasy] = useState(!!localStorage.getItem('pouvoir_easygames'));
+  const [onlyT, setOnlyT] = useState(!!localStorage.getItem('pouvoir_onlytiming'));
   const setText = (id: string) => {
     document.body.classList.remove('txt-l', 'txt-xl');
     if (id) { document.body.classList.add('txt-' + id); localStorage.setItem('pouvoir_txt', id); } else localStorage.removeItem('pouvoir_txt');
@@ -437,6 +438,7 @@ function Comfort() {
         {([['', 'Normale'], ['l', 'Grande'], ['xl', 'Très grande']] as const).map(([id, l]) => <button key={id} className={'btn sm ' + (txt === id ? 'primary' : '')} onClick={() => setText(id)}>{l}</button>)}
         <button className={'btn sm ' + (contrast ? 'primary' : '')} onClick={() => { const v = !contrast; setContrast(v); document.body.classList.toggle('contrast', v); if (v) localStorage.setItem('pouvoir_contrast', '1'); else localStorage.removeItem('pouvoir_contrast'); }}>{contrast ? '✓ Contraste renforcé' : 'Contraste renforcé'}</button>
         <button className={'btn sm ' + (easy ? 'primary' : '')} title="Zone dorée plus large et curseur plus lent dans les meetings et les interviews" onClick={() => { const v = !easy; setEasy(v); if (v) localStorage.setItem('pouvoir_easygames', '1'); else localStorage.removeItem('pouvoir_easygames'); }}>{easy ? '✓ Mini-jeux plus faciles' : 'Mini-jeux plus faciles'}</button>
+        <button className={'btn sm ' + (onlyT ? 'primary' : '')} title="Au lieu de varier les mini-jeux, garder seulement celui du curseur à arrêter dans la zone dorée" onClick={() => { const v = !onlyT; setOnlyT(v); if (v) localStorage.setItem('pouvoir_onlytiming', '1'); else localStorage.removeItem('pouvoir_onlytiming'); }}>{onlyT ? '✓ Seulement « le bon moment »' : 'Seulement « le bon moment »'}</button>
       </div>
       <div className="row wrap" style={{ gap: 6 }}>
         <button className={'btn sm ' + (noanim ? 'primary' : '')} onClick={() => { const v = !noanim; setNoanim(v); if (v) { localStorage.setItem('pouvoir_noanim', '1'); document.body.classList.add('noanim'); } else { localStorage.removeItem('pouvoir_noanim'); document.body.classList.remove('noanim'); } }}>{noanim ? 'Animations coupées' : 'Couper les animations'}</button>

@@ -16,7 +16,7 @@ import { dist } from '../../engine/ideology';
 import { fmtDay } from '../../engine/core';
 import { THEMES, TONES, PLATFORMS } from '../../data/themes';
 import { Bar, Tabs, leanColor, Safe } from '../components';
-import { TimingBar } from '../TimingGame';
+import { MiniGame, gameFor } from '../MiniGames';
 
 const PLAT_ICON: Record<string, string> = { x: '𝕏', tiktok: '♪', instagram: '◎', youtube: '▶', facebook: 'f' };
 
@@ -108,6 +108,8 @@ function InterviewView({ iv, onClose }: { iv: Interview; onClose: () => void }) 
   const [perf, setPerf] = useState<number[]>([]);
   /** la réponse choisie, en attente du mini-jeu de timing */
   const [pending, setPending] = useState<string | null>(null);
+  // un mini-jeu différent à chaque réponse
+  const gameSeed = useMemo(() => Math.floor(Math.random() * 5), []);
   const [result, setResult] = useState<any>(null);
   const [busy, setBusy] = useState(false);
   const [speaking, setSpeaking] = useState<'me' | 'them' | null>('them');
@@ -169,14 +171,16 @@ function InterviewView({ iv, onClose }: { iv: Interview; onClose: () => void }) 
             <div className="card hl fadein" key={'t' + i}>
               <div className="tiny gold" style={{ textTransform: 'uppercase', letterSpacing: '.08em' }}>Ta réponse</div>
               <p style={{ margin: '6px 0 4px' }}><b>{chosen.label}</b> <span className="small muted">{chosen.text}</span></p>
-              <TimingBar
-                key={'tb' + i}
-                half={0.07 + odds * 0.17}
-                speed={0.0019 + iv.hostility * 0.0011 + (q.kind === 'casserole' ? 0.0004 : 0)}
+              <MiniGame
+                key={'mg' + i}
+                kind={gameFor(gameSeed, i)}
+                ease={odds}
+                pressure={iv.hostility + (q.kind === 'casserole' ? 0.35 : 0)}
+                text={chosen.quote ?? chosen.text}
                 label="Répondre !"
-                hint="Réponds quand le curseur passe dans la zone dorée (clic, Espace ou Entrée). Ton éloquence élargit la zone ; un journaliste hostile accélère le curseur. Raté, tu bafouilles."
                 onDone={(sc) => answer(chosen.id, sc)}
               />
+              <p className="tiny dim" style={{ marginTop: 6 }}>Ton éloquence rend le mini-jeu plus facile ; un journaliste hostile le rend plus dur. Raté, tu bafouilles.</p>
               <button className="btn sm ghost" style={{ marginTop: 8 }} onClick={() => setPending(null)}>← Choisir une autre réponse</button>
             </div>
           )}
