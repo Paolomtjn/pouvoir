@@ -1,6 +1,7 @@
 import { useState, lazy } from 'react';
 import { useGame, useMe } from '../../store';
-import { ACTS, type ActDef } from '../../engine/sim';
+import { ACTS, dailyOn, actedToday, isWeekend, type ActDef } from '../../engine/sim';
+import { fmtDay } from '../../engine/core';
 import { isHeadOfState, candidacyOf } from '../../engine/core';
 import { THEMES } from '../../data/themes';
 import { FR_CITIES, FR_REGIONS } from '../../data/france';
@@ -19,6 +20,9 @@ import { CHANTIERS } from '../../engine/extras';
 import { CLAUSES } from '../../engine/v3';
 import { ROLE_BY_ID } from '../../engine/roles2';
 import { searchCommunes } from '../../engine/communes';
+
+/** Les rassemblements : ils attirent bien plus de monde le week-end. */
+const GATHER = ['meeting', 'meeting_multi', 'marche', 'porte'];
 
 /** Les actions rangées par familles, pour ne pas avoir trente cartes d'un coup. */
 const ACT_GROUPS: { id: string; label: string; ico: string; ids: string[]; open?: boolean }[] = [
@@ -41,6 +45,13 @@ export default function Agenda() {
     try { return JSON.parse(localStorage.getItem('pouvoir_actfold') ?? 'null') ?? Object.fromEntries(ACT_GROUPS.map((g) => [g.id, !g.open])); } catch { return {}; }
   });
   const [onlyNow, setOnlyNow] = useState(false);
+  // une activité par jour (pas tout le lundi), et les rassemblements valent plus le week-end
+  const daily = dailyOn(s, pl);
+  const done = daily && actedToday(s, pl);
+  const weekend = isWeekend(s);
+  const adviser = pl.staffV3?.find((m) => m.role === 'directeur') ?? pl.staffV3?.[0];
+  const advName = adviser?.name ?? pl.staff?.conseiller ?? 'Ton conseiller';
+  const advRole = adviser?.role === 'directeur' ? 'ton directeur de campagne' : 'de ton équipe';
   const setFold = (next: Record<string, boolean>) => { setShut(next); localStorage.setItem('pouvoir_actfold', JSON.stringify(next)); };
   const multi = s.players.length > 1;
   const cand = candidacyOf(s, pol.id);
@@ -74,6 +85,7 @@ export default function Agenda() {
         <div>
           <h1>Agenda</h1>
           <div className="sub">{roleDef ? <>{roleDef.emoji} {roleDef.name} · </> : null}Il te reste <b className="gold">{pl.creneaux}</b> créneau{pl.creneaux > 1 ? 'x' : ''} cette semaine. Ils se rechargent chaque lundi.</div>
+          {daily && <div className="sub" style={{ marginTop: 4 }}>{fmtDay(s, s.day, true).split(' ')[0]} : {done ? <b className="good">✓ activité du jour faite, à demain !</b> : <b className="gold">une activité à choisir aujourd'hui</b>}{weekend ? ' · 🎉 c\'est le week-end : les rassemblements attirent bien plus de monde' : ''}</div>}
         </div>
       </div>
       {results.length > 0 && (
@@ -123,11 +135,14 @@ export default function Agenda() {
               </div>
             </div>
             <p className="small muted" style={{ margin: '6px 0 10px' }}>{a.desc}</p>
+            {GATHER.includes(a.id) && (weekend
+              ? <p className="tiny good" style={{ margin: '-4px 0 10px' }}>🎉 C'est le week-end : il y aura bien plus de monde !</p>
+              : <p className="tiny gold" style={{ margin: '-4px 0 10px' }}>💬 {advName}, {advRole} : « Garde ça pour le week-end, il y aura bien plus de monde. »</p>)}
             {open === a.id ? (
               <Target a={a} onRun={(t, e) => run(a, t, e)} onCancel={() => setOpen(null)} />
             ) : (
-              <button className="btn sm block" disabled={pl.creneaux < a.cost} onClick={() => (a.target || a.id === 'marche' || a.id === 'porte' ? setOpen(a.id) : run(a))}>
-                {a.target ? 'Choisir…' : 'Lancer'}
+              <button className="btn sm block" disabled={pl.creneaux < a.cost || (a.cost > 0 && done)} onClick={() => (a.target || a.id === 'marche' || a.id === 'porte' ? setOpen(a.id) : run(a))}>
+                {a.cost > 0 && done ? 'Demain' : a.target ? 'Choisir…' : 'Lancer'}
               </button>
             )}
           </div>

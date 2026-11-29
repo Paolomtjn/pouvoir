@@ -368,7 +368,8 @@ export interface Player {
   secrets?: Secret[];
   followers?: Record<string, number>;
   partyConfidence?: number;
-  alerts?: { polls: boolean; infos: boolean; unes: boolean };
+  /** daily : une activité par jour et une pause chaque matin pour la choisir (par défaut : oui en solo) */
+  alerts?: { polls: boolean; infos: boolean; unes: boolean; daily?: boolean };
   hackUntil?: number;
   home?: string; // département d'attache (circonscription)
   ally?: string; // parti allié pour les désistements
@@ -557,7 +558,7 @@ export type Action =
   | { t: 'chat'; text: string }
   | { t: 'program'; measure: string; add: boolean }
   | { t: 'style'; avatar: Avatar }
-  | { t: 'alerts'; alerts: { polls: boolean; infos: boolean; unes: boolean } }
+  | { t: 'alerts'; alerts: { polls: boolean; infos: boolean; unes: boolean; daily?: boolean } }
   | { t: 'strategy'; strategy: { ligne: string; ton: string; cible: string } }
   | { t: 'pack'; pack: any }
   | { t: 'pacte'; clauses: string[]; days: number; secret?: boolean }

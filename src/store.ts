@@ -9,7 +9,7 @@ import { compactState } from './engine/compact';
 import { packSave, unpackSave, diffState, snapOf, applyDelta, deltaEmpty, type NetSnap } from './saveCodec';
 import { startPrologue } from './engine/prologue';
 import { createGame, addPlayer, type PlayerSetup } from './engine/world';
-import { advanceDay, applyAction, blockers, type ActResult } from './engine/sim';
+import { advanceDay, applyAction, blockers, dailyOn, actedToday, type ActResult } from './engine/sim';
 import { migrate } from './engine/v2';
 import { fmtDay, pollOf } from './engine/core';
 import { idbGet, idbSet, idbDel, persistStorage } from './idb';
@@ -151,6 +151,18 @@ export const useGame = create<Store>((set, get) => {
     bump();
     broadcast();
     if (s.day % 7 === 0) get().save();
+    // chaque matin, une activité à choisir : le temps s'arrête pour te laisser la choisir (solo et même appareil)
+    if (st.role === 'solo' || st.role === 'hotseat') {
+      const who = s.players.find((x) => dailyOn(s, x) && x.creneaux > 0 && !actedToday(s, x));
+      if (who) {
+        for (const x of s.players) x.ready = false;
+        stopLoop();
+        bump();
+        get().save();
+        get().notify(`☀️ ${fmtDay(s, s.day, true)} : choisis ton activité du jour dans l'Agenda, ou appuie sur Continuer pour passer la journée.`);
+        return;
+      }
+    }
     // si un nouveau message bloquant arrive, on s'arrête au prochain pas
     loop = setTimeout(step, st.speed);
   };

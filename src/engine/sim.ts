@@ -286,10 +286,20 @@ export const ACTS: ActDef[] = [
   { id: 'p2_destab', label: 'Opération de déstabilisation', cost: 2, who: 'any', target: 'player', desc: 'Faux comptes, fuites, rumeurs contre l\'autre joueur. Si ça se sait, c\'est un scandale.' },
 ];
 
-function spend(pl: Player, cost: number) {
-  if (pl.creneaux < cost) return false;
+/** Une activité par jour (par défaut en solo) : impossible de tout dépenser le lundi. */
+export function dailyOn(s: GameState, pl: Player) {
+  return pl.alerts?.daily ?? s.players.length === 1;
+}
+export const actedToday = (s: GameState, pl: Player) => pl.flags.actDay === s.day;
+/** Les rassemblements attirent plus de monde le week-end. */
+export const isWeekend = (s: GameState) => [0, 6].includes(weekday(s));
+/** Dépenser des créneaux : renvoie null si c'est bon, sinon la raison du refus. */
+function spend(s: GameState, pl: Player, cost: number): string | null {
+  if (pl.creneaux < cost) return 'Plus de créneaux cette semaine. Appuie sur Continuer.';
+  if (cost > 0 && dailyOn(s, pl) && actedToday(s, pl)) return 'Une activité par jour : tu as déjà agi aujourd\'hui. Appuie sur Continuer pour passer à demain.';
   pl.creneaux -= cost;
-  return true;
+  if (cost > 0) pl.flags.actDay = s.day;
+  return null;
 }
 
 export function applyAction(s: GameState, pid: string, a: Action): ActResult {
@@ -331,7 +341,8 @@ function doAction(s: GameState, pl: Player, a: Action): ActResult {
         candI!.arcom = (candI!.arcom ?? 0) + (long ? BALANCE.arcomLong : BALANCE.arcomInterview);
       }
       const cost = long ? 1 : 1;
-      if (!spend(pl, cost)) return { ok: false, text: 'Plus de créneaux cette semaine.' };
+      const sp = spend(s, pl, cost);
+      if (sp) return { ok: false, text: sp };
       if (long) delete pl.flags['inv:' + a.mediaId];
       const r = resolveInterview(s, pl, a.mediaId, a.answers, long, a.perf);
       logPl(s, pl, r.headline);
@@ -339,7 +350,8 @@ function doAction(s: GameState, pl: Player, a: Action): ActResult {
     }
     case 'social': {
       const used = (pl.flags['posts' + Math.floor(s.day / 7)] ?? 0) + 1;
-      if (used > 3 && !spend(pl, 1)) return { ok: false, text: 'Tu as déjà posté 3 fois cette semaine et tu n\'as plus de créneaux.' };
+      const spp = used > 3 ? spend(s, pl, 1) : null;
+      if (spp) return { ok: false, text: 'Tu as déjà posté 3 fois cette semaine : ' + spp.charAt(0).toLowerCase() + spp.slice(1) };
       pl.flags['posts' + Math.floor(s.day / 7)] = used;
       const r = resolveSocial(s, pl, a.platform, a.theme, a.stance, a.tone);
       if (r.stats.viral) unlock(s, pl, 'viral');
@@ -483,7 +495,8 @@ function doAction(s: GameState, pl: Player, a: Action): ActResult {
       if (a.use493 && c.id === '250' && !can493(s, g, a.lawId)) return { ok: false, text: 'Le 49.3 a déjà servi sur un autre texte pendant cette session parlementaire (octobre à juin). Il reste utilisable pour le budget.' };
       const pmL = cohabPM(s, c.id);
       if (pmL && pmL.id !== pl.id) return { ok: false, text: 'Cohabitation : c\'est le gouvernement de ton Premier ministre (l\'autre joueur) qui présente les lois. Il te reste le référendum et la dissolution.' };
-      if (!spend(pl, 1)) return { ok: false, text: 'Plus de créneaux cette semaine.' };
+      const sp = spend(s, pl, 1);
+      if (sp) return { ok: false, text: sp };
       const r = proposeLaw(s, pl, a.lawId, a.use493, a.param, a.deals);
       if (r.ok && a.lawId === 'mandat_illimite' && c.id === '250') {
         const cand = s.fr.pres.candidates.find((k) => k.polId === me.id);
@@ -584,7 +597,8 @@ function doAct(s: GameState, pl: Player, act: string, target?: string, extra?: a
   const party = pl.partyId ? s.parties[pl.partyId] : null;
   const cand = candidacyOf(s, me.id);
   if (def.money && party && party.treasury < def.money) return { ok: false, text: `Pas assez d'argent (il faut ${def.money} M€).` };
-  if (!spend(pl, def.cost)) return { ok: false, text: 'Plus de créneaux cette semaine. Appuie sur Continuer.' };
+  const sp = spend(s, pl, def.cost);
+  if (sp) return { ok: false, text: sp };
   if (def.money && party) party.treasury = Math.round((party.treasury - def.money) * 1000) / 1000;
   (pl.stats2 ??= {})['act_' + act] = (pl.stats2['act_' + act] ?? 0) + 1;
   const adapted = pl.flags['adapt_' + act] ? 0.85 : 1;
@@ -596,7 +610,7 @@ function doAct(s: GameState, pl: Player, act: string, target?: string, extra?: a
       const city = target ?? 'Lyon';
       const cityDept = CITY_DEPT[city] ?? communeByName(city)?.dept; // 2R-06 : toutes les vraies communes
       if (cityDept) (pl.visits ??= {})[cityDept] = (pl.visits[cityDept] ?? 0) + 2;
-      const crowd = Math.round((300 + me.notoriete * 60 + (cand ? pollOf(s, me.id) * 300 : 0)) * R.range(0.6, 1.4));
+      const crowd = Math.round((300 + me.notoriete * 60 + (cand ? pollOf(s, me.id) * 300 : 0)) * R.range(0.6, 1.4) * (isWeekend(s) ? 1.6 : 1));
       const score = typeof extra?.score === 'number' ? clamp(extra.score, 0, 1) : null;
       const good = score !== null ? score >= 0.55 || R.chance(score * 0.4) : R.chance(0.35 + me.stats.charisme / 200 + staffBonus(pl, 'plume') * 0.08);
       if (score !== null && score >= 0.99) unlock(s, pl, 'meeting_100');
@@ -604,8 +618,9 @@ function doAct(s: GameState, pl: Player, act: string, target?: string, extra?: a
         nudge(me, { noto: 1.5, symp: 1 });
         if (extra?.slogan) addPost(s, me.name, '@' + me.name.toLowerCase().replace(/[^a-z]/g, ''), 'x', `« ${extra.slogan} » 🔥 Merci ${target ?? 'Lyon'} !`, Math.round(1000 + me.notoriete * 300));
       }
-      nudge(me, { noto: 1.5, symp: good ? 1.5 : 0, seg: { ouvriers: good ? 1 : 0, employes: good ? 1 : 0, retraites: 0.5 } });
-      if (cand) cand.momentum += (good ? 0.02 : 0.004) * adapted;
+      const wk = isWeekend(s) ? 1.3 : 1; // le week-end, la place est pleine : l'effet est plus fort
+      nudge(me, { noto: 1.5 * wk, symp: good ? 1.5 * wk : 0, seg: { ouvriers: good ? wk : 0, employes: good ? wk : 0, retraites: 0.5 * wk } });
+      if (cand) cand.momentum += (good ? 0.02 : 0.004) * adapted * wk;
       if (party) party.members += Math.round(crowd * 0.04);
       if (cand) {
         cand.spent = (cand.spent ?? 0) + BALANCE.coutMeeting;
@@ -630,7 +645,7 @@ function doAct(s: GameState, pl: Player, act: string, target?: string, extra?: a
     case 'porte': {
       // joué en 3D : la tournée (0 à 1) décide ; sinon, un peu de hasard
       const ps = typeof extra?.score === 'number' ? clamp(extra.score, 0, 1) : null;
-      const n = Math.round(50 + (party?.members ?? 100) * 0.01 * (ps !== null ? 0.5 + ps : R.range(0.5, 1.5)));
+      const n = Math.round((50 + (party?.members ?? 100) * 0.01 * (ps !== null ? 0.5 + ps : R.range(0.5, 1.5))) * (isWeekend(s) ? 1.3 : 1));
       if (party) party.members += n;
       const k = ps !== null ? 0.5 + ps : 1;
       nudge(me, { seg: { employes: 0.8 * k, ouvriers: 0.6 * k, precaires: 0.6 * k }, noto: 0.3, symp: ps !== null ? ps * 1.5 - 0.3 : 0 });
@@ -755,13 +770,14 @@ function doAct(s: GameState, pl: Player, act: string, target?: string, extra?: a
       return { ok: true, text: launchProject(s, pl, target ?? '') };
     case 'marche': {
       const sc = typeof extra?.score === 'number' ? clamp(extra.score, 0, 1) : R.next() * 0.6 + me.stats.charisme / 250;
-      nudge(me, { symp: sc * 2.5 - 0.5, noto: 0.6, seg: { retraites: sc, employes: sc * 0.6 } });
+      const wkm = isWeekend(s) ? 1.3 : 1; // le marché est plein le week-end
+      nudge(me, { symp: (sc * 2.5 - 0.5) * (sc > 0.2 ? wkm : 1), noto: 0.6 * wkm, seg: { retraites: sc * wkm, employes: sc * 0.6 * wkm } });
       fatigue(4);
       return { ok: true, text: sc > 0.7 ? 'Un marché parfait : poignées de main, sourires, et la bonne photo.' : sc > 0.4 ? 'Un marché sympathique.' : 'Un râleur t\'a coincé·e devant les caméras.' };
     }
     case 'meeting_multi': {
-      const good = R.chance(0.55 + me.stats.charisme / 250);
-      nudge(me, { noto: 4, symp: good ? 2.5 : 0.5 });
+      const good = R.chance(0.55 + me.stats.charisme / 250 + (isWeekend(s) ? 0.1 : 0));
+      nudge(me, { noto: 4 * (isWeekend(s) ? 1.3 : 1), symp: good ? 2.5 : 0.5 });
       if (cand) { cand.momentum += good ? 0.04 : 0.01; cand.enthusiasm = clamp((cand.enthusiasm ?? 50) + 6, 0, 100); cand.spent = (cand.spent ?? 0) + 0.6; }
       fatigue(14);
       addNews(s, c.id, `Meeting géant de ${me.name}, retransmis dans dix villes`, 'campagne', undefined, good ? 'pos' : 'neu');

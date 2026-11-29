@@ -329,6 +329,7 @@ function Options() {
   const [snd, setSnd] = useState(soundOn());
   const al = ctx.pl.alerts ?? { polls: false, infos: false, unes: false };
   const setAl = (k: 'polls' | 'infos' | 'unes') => dispatch({ t: 'alerts', alerts: { ...al, [k]: !al[k] } });
+  const dailyNow = al.daily ?? ctx.s.players.length === 1;
   return (
     <div style={{ maxWidth: 760 }}>
       <div className="page-title"><h1>Partie</h1></div>
@@ -355,6 +356,9 @@ function Options() {
           <button className={'btn sm ' + (al.polls ? 'primary' : '')} onClick={() => setAl('polls')}>Chaque sondage</button>
           <button className={'btn sm ' + (al.unes ? 'primary' : '')} onClick={() => setAl('unes')}>La revue de presse du matin</button>
           <button className={'btn sm ' + (al.infos ? 'primary' : '')} onClick={() => setAl('infos')}>Tous les messages d'information</button>
+        </div>
+        <div className="row wrap" style={{ marginTop: 6 }}>
+          <button className={'btn sm ' + (dailyNow ? 'primary' : '')} title="Une seule activité par jour (pas tout le lundi), et le temps s'arrête chaque matin pour la choisir" onClick={() => dispatch({ t: 'alerts', alerts: { ...al, daily: !dailyNow } })}>{dailyNow ? '✓ ' : ''}☀️ Chaque matin, une activité à choisir</button>
         </div>
         <div className="sep" />
         <button className={'btn sm ' + (snd ? 'primary' : '')} onClick={() => { setSoundOn(!snd); setSnd(!snd); }}>{snd ? '🔊 Son activé' : '🔇 Son coupé'}</button>

@@ -4,6 +4,7 @@ import type { GameState, Ideo, Politician } from '../engine/types';
 import { dist, mix } from '../engine/ideology';
 import { THEMES, THEME_BY_ID, type Stance } from '../data/themes';
 import { lean } from '../engine/media';
+import { isWeekend } from '../engine/sim';
 import { crowd as crowdSound, tick } from './sound';
 import { Safe } from './components';
 import { type Zone } from './TimingGame';
@@ -60,7 +61,8 @@ export default function MeetingGame({ s, me, city, onDone, onCancel }: { s: Game
     return [out[1] ?? out[0], out[0], ...out.slice(2)];
   }, []);
   const [round, setRound] = useState(0);
-  const [amb, setAmb] = useState(30);
+  const weekend = isWeekend(s);
+  const [amb, setAmb] = useState(weekend ? 38 : 30);
   const [pick, setPick] = useState<Opt | null>(null);
   const [fb, setFb] = useState<string | null>(null);
   const [slogan, setSlogan] = useState<string | null>(null);
@@ -113,7 +115,7 @@ export default function MeetingGame({ s, me, city, onDone, onCancel }: { s: Game
   };
   const last = me.name.split(' ').slice(-1)[0];
   const slogans = [party?.slogan ? `« ${party.slogan} »` : '« On va gagner ! »', `« ${last} président${me.gender === 'F' ? 'e' : ''} ! »`, '« On lâche rien ! »'];
-  const crowdN = Math.round(300 + amb * 120 + (me.notoriete ?? 0) * 40);
+  const crowdN = Math.round((300 + amb * 120 + (me.notoriete ?? 0) * 40) * (weekend ? 1.6 : 1));
   return (
     <div className="overlay meeting-overlay">
       <div className="meeting-stage">
@@ -129,7 +131,7 @@ export default function MeetingGame({ s, me, city, onDone, onCancel }: { s: Game
         )}
         <div className="meeting-hud">
           <div className="tiny gold" style={{ textTransform: 'uppercase', letterSpacing: '.2em' }}>Meeting à {city}</div>
-          <div className="row small" style={{ marginTop: 6 }}><span>Ambiance · environ {crowdN.toLocaleString('fr-FR')} personnes</span><b className="right num">{amb}/100</b></div>
+          <div className="row small" style={{ marginTop: 6 }}><span>Ambiance · environ {crowdN.toLocaleString('fr-FR')} personnes{weekend ? ' · 🎉 week-end, place pleine' : ''}</span><b className="right num">{amb}/100</b></div>
           <div className="bar" style={{ height: 10, marginTop: 4 }}><i style={{ width: amb + '%', background: amb > 60 ? 'var(--green)' : amb > 35 ? 'var(--gold)' : 'var(--red)', transition: 'width .5s' }} /></div>
         </div>
       </div>
