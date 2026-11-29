@@ -85,14 +85,27 @@ function frName(id: string, fallback: string) {
 }
 
 export function randomAvatar(rng: Rng, g: 'H' | 'F'): Avatar {
+  const hairH = ['court', 'court', 'raie', 'raie', 'degrade', 'rase', 'degarni', 'chauve', 'boucles'];
+  const hairF = ['carre', 'mi_long', 'long', 'chignon', 'queue', 'court', 'boucles', 'carre'];
+  const outfitH = ['costume', 'costume', 'costume', 'costume_ouvert', 'costume_ouvert', 'col_roule', 'veste_jean'];
+  const outfitF = ['tailleur', 'tailleur', 'costume_ouvert', 'col_roule', 'veste_jean', 'tailleur'];
+  const outfit = rng.pick(g === 'F' ? outfitF : outfitH);
+  const beard = g === 'H' && rng.chance(0.25) ? rng.pick(['courte', 'courte', 'moustache', 'bouc', 'longue']) : 'aucune';
   return {
     skin: rng.int(0, 5),
     hair: g === 'F' ? rng.int(3, 6) : rng.int(0, 3),
     hairColor: rng.int(0, 5),
     face: rng.int(0, 2),
-    glasses: rng.chance(0.25),
-    beard: g === 'H' && rng.chance(0.25),
+    glasses: false,
+    beard: beard !== 'aucune',
     suit: rng.int(0, 5),
+    hairStyle: rng.pick(g === 'F' ? hairF : hairH),
+    glassesStyle: rng.chance(0.28) ? rng.pick(['fines', 'fines', 'rondes', 'epaisses']) : 'aucune',
+    beardStyle: beard,
+    outfit,
+    tie: outfit === 'costume' ? rng.int(0, 7) : -1,
+    pin: rng.chance(0.15) ? rng.pick(['drapeau', 'europe', 'parti']) : 'aucun',
+    watch: 'classique',
   };
 }
 

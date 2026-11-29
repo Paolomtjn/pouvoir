@@ -1,4 +1,8 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useState } from 'react';
+import { useGame } from '../../store';
+import StyleEditor from '../StyleEditor';
+import { indicators } from '../../engine/v2';
+import { normAvatar } from '../../engine/style';
 import { useMe } from '../../store';
 import { AXES, ideoLabel } from '../../engine/ideology';
 import { BACKGROUNDS, TRAITS } from '../../data/backgrounds';
@@ -25,6 +29,7 @@ export default function Character() {
           <Suspense fallback={<div style={{ height: 320 }} />}>
             <Avatar3D a={pol.avatar} color={party?.color ?? '#d4af37'} height={320} />
           </Suspense>
+          <Wardrobe />
           <div className="card">
             <h3>Traits</h3>
             {pol.traits.length ? pol.traits.map((t) => {
@@ -90,6 +95,35 @@ export default function Character() {
           </div>
         </div>
       </div>
+    </div>
+  );
+}
+
+function Wardrobe() {
+  const ctx = useMe()!;
+  const dispatch = useGame((x) => x.dispatch);
+  const [draft, setDraft] = useState(normAvatar(ctx.pol.avatar, ctx.pol.gender));
+  const [open, setOpen] = useState(false);
+  const words = indicators(ctx.s, ctx.pl).marque;
+  return (
+    <div className="card">
+      <h3>Image de marque</h3>
+      <div className="row wrap" style={{ gap: 6, marginBottom: 10 }}>
+        {words.map((w) => <span key={w} className="chip gold">« {w} »</span>)}
+      </div>
+      <p className="tiny muted" style={{ marginBottom: 10 }}>Les trois mots que les Français associent à toi. Ils viennent de ton style, de tes traits et de ton comportement.</p>
+      {!open ? (
+        <button className="btn sm block" onClick={() => setOpen(true)}>👔 Ouvrir la garde-robe</button>
+      ) : (
+        <>
+          <StyleEditor value={draft} onChange={setDraft} />
+          <div className="row" style={{ marginTop: 10 }}>
+            <button className="btn primary" onClick={async () => { const r = await dispatch({ t: 'style', avatar: draft }); useGame.getState().notify(r.text); setOpen(false); }}>Adopter ce style</button>
+            <button className="btn ghost" onClick={() => setOpen(false)}>Annuler</button>
+          </div>
+          <p className="tiny dim" style={{ marginTop: 6 }}>Changer de look trop souvent (moins de 3 semaines) te fait passer pour une girouette.</p>
+        </>
+      )}
     </div>
   );
 }

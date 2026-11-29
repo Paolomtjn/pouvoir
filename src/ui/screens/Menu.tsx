@@ -1,5 +1,5 @@
 import { useEffect, useState, lazy, Suspense } from 'react';
-import { hasSave, useGame } from '../../store';
+import { hasAnySave, loadAuto, listSlots, loadSlot, importSave, type SlotMeta } from '../../store';
 import { WORLD } from '../../data/world';
 import { localServerAvailable } from '../../net/transport';
 
@@ -18,12 +18,16 @@ function demoColor(id: string) {
 }
 
 export default function Menu({ onSolo, onHost, onJoin, onHotseat }: { onSolo: () => void; onHost: (kind: 'peer' | 'ws') => void; onJoin: () => void; onHotseat: () => void }) {
-  const load = useGame((s) => s.load);
   const [local, setLocal] = useState(false);
   const [showHost, setShowHost] = useState(false);
-  const save = hasSave();
+  const [save, setSave] = useState(false);
+  const [showLoad, setShowLoad] = useState(false);
+  const [slots, setSlots] = useState<(SlotMeta | null)[]>([]);
+  const [err, setErr] = useState('');
   useEffect(() => {
     localServerAvailable().then(setLocal);
+    hasAnySave().then(setSave);
+    listSlots().then(setSlots);
   }, []);
   return (
     <div className="menu">
@@ -36,7 +40,7 @@ export default function Menu({ onSolo, onHost, onJoin, onHotseat }: { onSolo: ()
         <div className="logo">POUVOIR</div>
         <div className="tagline">Prends le pouvoir. Garde-le. Simulation politique, 29 novembre 2026.</div>
         {save && (
-          <button className="btn primary lg block" onClick={() => load()}>
+          <button className="btn primary lg block" onClick={() => loadAuto()}>
             ▶ Continuer la partie
           </button>
         )}
@@ -69,6 +73,22 @@ export default function Menu({ onSolo, onHost, onJoin, onHotseat }: { onSolo: ()
         <button className="btn lg block" onClick={onJoin}>
           Rejoindre une partie
         </button>
+        {!showLoad ? (
+          <button className="btn lg block" onClick={() => setShowLoad(true)}>Charger une partie</button>
+        ) : (
+          <div className="card col fadein">
+            <b>Charger une partie</b>
+            {slots.map((m, i) => m && (
+              <button key={i} className="pick" style={{ minHeight: 0, padding: '8px 12px', flexDirection: 'column', alignItems: 'flex-start' }} onClick={() => loadSlot(i + 1)}>
+                <b className="small">{i + 1}. {m.name}</b>
+                <span className="tiny muted">{m.date} · {m.pseudo}</span>
+              </button>
+            ))}
+            {!slots.some(Boolean) && <p className="tiny muted">Aucun emplacement utilisé. Tu peux sauvegarder dans un emplacement depuis l'onglet « Partie » en jeu.</p>}
+            <label className="btn block">📂 Ouvrir un fichier de sauvegarde<input type="file" accept="application/json,.json" style={{ display: 'none' }} onChange={async (e) => { const f = e.target.files?.[0]; if (!f) return; try { await importSave(f); } catch { setErr('Ce fichier n\'est pas une sauvegarde de Pouvoir.'); } }} /></label>
+            {err && <p className="tiny bad">{err}</p>}
+          </div>
+        )}
         <p className="tiny dim" style={{ marginTop: 20 }}>
           Les personnalités sont réelles, mais tout ce qui leur arrive dans le jeu est fictif et généré au hasard.
         </p>

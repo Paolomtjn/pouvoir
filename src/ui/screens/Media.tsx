@@ -177,12 +177,14 @@ function Social() {
   const [stance, setStance] = useState(THEMES[0].stances[0].id);
   const [tone, setTone] = useState('punchline');
   const [out, setOut] = useState<string | null>(null);
+  const [stats, setStats] = useState<any>(null);
   const th = THEMES.find((t) => t.id === theme)!;
   const week = Math.floor(s.day / 7);
   const used = pl.flags['posts' + week] ?? 0;
   const publish = async () => {
     const r = await dispatch({ t: 'social', platform, theme, stance, tone });
     setOut(r.text);
+    setStats(r.data ?? null);
     if (!r.ok) useGame.getState().notify(r.text);
   };
   const feed = useMemo(() => s.feed.slice(0, 60), [s.feed.length, s.feed[0]?.id]);
@@ -220,6 +222,15 @@ function Social() {
         <p className="tiny muted">{TONES.find((t) => t.id === tone)?.desc} Viralité ×{TONES.find((t) => t.id === tone)?.viral} · risque de bad buzz {Math.round((TONES.find((t) => t.id === tone)?.risk ?? 0) * 100)} %</p>
         <button className="btn primary lg" onClick={publish}>Publier</button>
         {out && <div className="outcome fadein">{out}</div>}
+        {stats && (
+          <div className="grid g3 fadein" style={{ gap: 8 }}>
+            {[['Vues', stats.views.toLocaleString('fr-FR')], ['Partages', stats.shares.toLocaleString('fr-FR')], ['Commentaires', stats.comments.toLocaleString('fr-FR')], ['Réactions positives', stats.positive + ' %'], ['Nouveaux abonnés', '+' + stats.followersGained.toLocaleString('fr-FR')]].map(([l, v]) => (
+              <div key={l} style={{ background: 'var(--bg2)', borderRadius: 8, padding: '6px 10px' }}><div className="tiny muted">{l}</div><b>{v}</b></div>
+            ))}
+            <div style={{ background: 'var(--bg2)', borderRadius: 8, padding: '6px 10px' }}><div className="tiny muted">Catégories touchées</div>{stats.touched.map((x: any) => <div key={x.seg} className={'tiny ' + (x.v >= 0 ? 'good' : 'bad')}>{x.seg.split(',')[0]} {x.v >= 0 ? '+' : ''}{x.v}</div>)}</div>
+          </div>
+        )}
+        <div className="row wrap tiny muted" style={{ gap: 10 }}>{Object.entries(pl.followers ?? {}).map(([k, v]) => <span key={k}>{PLAT_ICON[k]} {(v as number) >= 1e6 ? ((v as number) / 1e6).toFixed(1) + ' M' : Math.round((v as number) / 1000) + ' k'} abonnés</span>)}</div>
       </div>
       <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
         <div style={{ padding: '12px 14px', borderBottom: '1px solid var(--line)' }}><h3 style={{ margin: 0 }}>Fil d'actualité</h3></div>

@@ -1,6 +1,7 @@
 import { useGame, useMe } from '../../store';
 import { candidacyOf, fmtDay, pollOf } from '../../engine/core';
-import { expectedParrainages } from '../../engine/politics';
+import { expectedParrainages, deptsOf } from '../../engine/politics';
+import { BALANCE } from '../../data/balance';
 import { PolPortrait, Bar } from '../components';
 import { ideoLabel } from '../../engine/ideology';
 
@@ -61,6 +62,26 @@ export default function Campaign() {
           ))}
         </div>
       )}
+      {me && (
+        <div className="grid g3" style={{ marginBottom: 14 }}>
+          <div className="card">
+            <h3>Départements couverts</h3>
+            <b style={{ fontSize: 26 }} className={deptsOf(s, me) >= BALANCE.parrainagesDeptsMin ? 'good' : 'bad'}>{deptsOf(s, me)} / 101</b>
+            <p className="tiny muted">Il faut des signatures d'au moins 30 départements (50 maximum par département). Les tournées des maires élargissent ton maillage.</p>
+          </div>
+          <div className="card">
+            <h3>Compte de campagne</h3>
+            <b style={{ fontSize: 26 }} className={(me.spent ?? 0) - (me.hidden ?? 0) > BALANCE.plafond1 ? 'bad' : ''}>{((me.spent ?? 0) - (me.hidden ?? 0)).toFixed(2)} M€</b>
+            <span className="muted small"> / plafond {BALANCE.plafond1} M€</span>
+            <p className="tiny muted">Au-dessus du plafond : compte rejeté, pas de remboursement, voire inéligibilité. Au-dessus de 5 % des voix, l'État rembourse jusqu'à 47,5 %.</p>
+          </div>
+          <div className="card">
+            <h3>Temps de parole (Arcom)</h3>
+            <b style={{ fontSize: 26 }}>{Math.round(me.arcom ?? 0)} min</b>
+            <p className="tiny muted">Compté pendant la campagne officielle (après la liste officielle). Si tu dépasses trop les autres, les chaînes ne peuvent plus t'inviter.</p>
+          </div>
+        </div>
+      )}
       <div className="card">
         <h3>Candidat·es {showCounts ? '— parrainages validés' : '— promesses de parrainages (estimation)'}</h3>
         {cands.map((c) => {
@@ -77,7 +98,7 @@ export default function Campaign() {
               </div>
               <div style={{ flex: 1 }}>
                 <Bar v={Math.min(n, 1000)} max={1000} color={n >= 500 ? 'var(--green)' : 'var(--orange)'} />
-                <div className="tiny muted" style={{ marginTop: 3 }}>{n} {showCounts ? 'parrainages' : 'estimés'} {c.validated && '✅'}</div>
+                <div className="tiny muted" style={{ marginTop: 3 }}>{n} {showCounts ? 'parrainages' : 'estimés'} · {deptsOf(s, c)} départements {c.validated && '✅'}</div>
               </div>
               <b className="gold num" style={{ width: 60, textAlign: 'right' }}>{P.r1?.[c.polId] !== undefined ? P.r1[c.polId].toFixed(1) : pollOf(s, c.polId)} %</b>
             </div>

@@ -6,7 +6,11 @@ import {
   R, addNews, candidacyOf, dayOf, isHeadOfState, logPl, nudge, playerById, pollOf, presShares, saveRng, sendMsg, useRng, weekday, fmtDay, computeShares,
 } from './core';
 import { dailyEvents, resolveChoice, ctxOf, losePower } from './events';
-import { frenchDaily, monthlyWorld, proposeLaw, legislativeElection, withdraw, expectedParrainages, majorityParties } from './politics';
+import { frenchDaily, monthlyWorld, proposeLaw, legislativeElection, withdraw, expectedParrainages, majorityParties, can493 } from './politics';
+import { dailyV2, migrate } from './v2';
+import { BALANCE } from '../data/balance';
+import { normAvatar } from './style';
+import { OUTFIT_BY_ID } from '../data/style';
 import { resolveInterview, resolveSocial, resolveDebate } from './media';
 import { THEME_BY_ID } from '../data/themes';
 import { LAW_BY_ID } from '../data/laws';
@@ -21,12 +25,27 @@ export interface ActResult {
 
 /** Messages qui empêchent d'avancer tant que le joueur n'a pas répondu. */
 export function blockers(s: GameState, pl: Player) {
-  return pl.inbox.filter((m) => !m.resolved && ((m.choices && m.urgent) || (m.kind === 'debate' && !m.read) || (m.kind === 'election' && !m.read)));
+  const al = pl.alerts;
+  return pl.inbox.filter(
+    (m) =>
+      !m.resolved &&
+      ((m.choices && m.urgent) ||
+        (m.kind === 'debate' && !m.read) ||
+        (m.kind === 'election' && !m.read) ||
+        (!m.read && m.day === s.day && al?.polls && m.kind === 'poll') ||
+        (!m.read && m.day === s.day && al?.unes && m.from === 'Revue de presse') ||
+        (!m.read && m.day === s.day && al?.infos && (m.kind === 'info' || m.kind === 'report') && m.from !== 'Revue de presse')),
+  );
 }
 
 export function advanceDay(s: GameState) {
   useRng(s);
   s.day++;
+  try {
+    dailyV2(s);
+  } catch (e) {
+    console.error(e);
+  }
   try {
     frenchDaily(s);
   } catch (e) {
@@ -51,7 +70,7 @@ function weekly(s: GameState) {
   for (const pl of s.players) {
     const me = s.pols[pl.polId];
     const penalty = me.fatigue > 85 ? 2 : me.fatigue > 70 ? 1 : 0;
-    pl.creneaux = pl.creneauxMax - penalty;
+    pl.creneaux = pl.creneauxMax - penalty + ((pl.flags.extraSlotsUntil ?? 0) > s.day ? 1 : 0);
     const party = pl.partyId ? s.parties[pl.partyId] : null;
     if (party) {
       const c = s.countries[party.countryId];
@@ -188,6 +207,7 @@ export const ACTS: ActDef[] = [
   { id: 'fonds', label: 'Lever des fonds', cost: 1, who: 'candidat', desc: 'Dîners de donateurs et appels aux dons.' },
   { id: 'sondage', label: 'Sondage interne', cost: 0, money: 0.04, who: 'candidat', desc: 'Commander un sondage détaillé par catégorie d\'électeurs.' },
   { id: 'repos', label: 'Se reposer', cost: 1, who: 'any', desc: 'Récupérer. La fatigue te rend moins bon en interview et en débat.' },
+  { id: 'prep_debat', label: 'Préparer un débat', cost: 1, who: 'candidat', desc: 'Séance avec des sparring-partners. Bonus au prochain débat (jusqu\'à 3 séances).' },
   { id: 'declarer', label: 'Déclarer sa candidature', cost: 0, who: 'candidat', desc: 'Entrer officiellement dans la course à la présidentielle.' },
   { id: 'retirer', label: 'Retirer sa candidature', cost: 0, who: 'candidat', target: 'pol', desc: 'Abandonner la course et soutenir quelqu\'un.' },
   { id: 'allocution', label: 'Allocution télévisée', cost: 1, who: 'chef', target: 'stance', desc: 'S\'adresser à la nation sur un sujet.' },
@@ -239,6 +259,15 @@ function doAction(s: GameState, pl: Player, a: Action): ActResult {
     }
     case 'interview': {
       const long = !!pl.flags['inv:' + a.mediaId];
+      const candI = candidacyOf(s, me.id);
+      const P0 = s.fr.pres;
+      const officialPeriod = c.id === '250' && candI && s.day >= P0.listDay && s.day < P0.round1;
+      if (officialPeriod) {
+        const others = P0.candidates.filter((k) => k.status !== 'retire' && k.polId !== me.id);
+        const avg = others.reduce((x, k) => x + (k.arcom ?? 0), 0) / Math.max(1, others.length);
+        if ((candI!.arcom ?? 0) > avg * BALANCE.arcomTolerance + 30) return { ok: false, text: `L'Arcom veille : tu as déjà parlé ${Math.round(candI!.arcom ?? 0)} minutes, contre ${Math.round(avg)} en moyenne pour les autres candidats. Les chaînes ne peuvent plus t'inviter pour l'instant.` };
+        candI!.arcom = (candI!.arcom ?? 0) + (long ? BALANCE.arcomLong : BALANCE.arcomInterview);
+      }
       const cost = long ? 1 : 1;
       if (!spend(pl, cost)) return { ok: false, text: 'Plus de créneaux cette semaine.' };
       if (long) delete pl.flags['inv:' + a.mediaId];
@@ -250,8 +279,8 @@ function doAction(s: GameState, pl: Player, a: Action): ActResult {
       const used = (pl.flags['posts' + Math.floor(s.day / 7)] ?? 0) + 1;
       if (used > 3 && !spend(pl, 1)) return { ok: false, text: 'Tu as déjà posté 3 fois cette semaine et tu n\'as plus de créneaux.' };
       pl.flags['posts' + Math.floor(s.day / 7)] = used;
-      const text = resolveSocial(s, pl, a.platform, a.theme, a.stance, a.tone);
-      return { ok: true, text };
+      const r = resolveSocial(s, pl, a.platform, a.theme, a.stance, a.tone);
+      return { ok: true, text: r.text, data: r.stats };
     }
     case 'debate': {
       const m = pl.inbox.find((x) => x.kind === 'debate' && !x.resolved);
@@ -272,6 +301,25 @@ function doAction(s: GameState, pl: Player, a: Action): ActResult {
     case 'ready': {
       pl.ready = a.ready;
       return { ok: true, text: '' };
+    }
+    case 'style': {
+      const before = normAvatar(me.avatar, me.gender);
+      const next = { ...normAvatar(a.avatar, me.gender), skin: before.skin, face: before.face };
+      let text = 'Ton style est mis à jour.';
+      if (next.outfit !== before.outfit) {
+        if (before.outfitSince !== undefined && s.day - before.outfitSince < 21) {
+          nudge(me, { cred: -1.5 });
+          text = 'Encore un changement de look en moins de trois semaines : on te trouve un peu girouette (crédibilité −1,5).';
+        } else text = `Nouveau look : ${OUTFIT_BY_ID[next.outfit!]?.name.toLowerCase()}.`;
+        next.outfitSince = s.day;
+        if (me.notoriete > 40) addNews(s, c.id, `${me.name} change de style : ${OUTFIT_BY_ID[next.outfit!]?.name.toLowerCase()}`, 'media');
+      }
+      me.avatar = next;
+      return { ok: true, text };
+    }
+    case 'alerts': {
+      pl.alerts = { ...a.alerts };
+      return { ok: true, text: 'Alertes mises à jour.' };
     }
     case 'program': {
       if (!party) return { ok: false, text: 'Pas de parti.' };
@@ -314,7 +362,8 @@ function doAction(s: GameState, pl: Player, a: Action): ActResult {
     case 'law': {
       const g = s.govs[c.id];
       if (!g || !isHeadOfState(s, pl)) return { ok: false, text: 'Tu ne diriges pas le pays.' };
-      if (g.laws.some((l) => l.id === a.lawId && l.status === 'adoptee')) return { ok: false, text: 'Cette loi est déjà adoptée.' };
+      if (g.laws.some((l) => l.id === a.lawId && l.status === 'adoptee') && a.lawId !== 'loi_finances') return { ok: false, text: 'Cette loi est déjà adoptée.' };
+      if (a.use493 && c.id === '250' && !can493(s, g, a.lawId)) return { ok: false, text: 'Le 49.3 a déjà servi sur un autre texte pendant cette session parlementaire (octobre à juin). Il reste utilisable pour le budget.' };
       if (!spend(pl, 1)) return { ok: false, text: 'Plus de créneaux cette semaine.' };
       const r = proposeLaw(s, pl, a.lawId, a.use493);
       if (r.ok && a.lawId === 'mandat_illimite' && c.id === '250') {
@@ -351,14 +400,21 @@ function doAct(s: GameState, pl: Player, act: string, target?: string, extra?: a
       nudge(me, { noto: 1.5, symp: good ? 1.5 : 0, seg: { ouvriers: good ? 1 : 0, employes: good ? 1 : 0, retraites: 0.5 } });
       if (cand) cand.momentum += good ? 0.02 : 0.004;
       if (party) party.members += Math.round(crowd * 0.04);
+      if (cand) {
+        cand.spent = (cand.spent ?? 0) + BALANCE.coutMeeting;
+        cand.enthusiasm = clamp((cand.enthusiasm ?? 50) + (good ? 4 : 1.5), 0, 100);
+      }
       fatigue(10);
       addNews(s, c.id, `Meeting de ${me.name} à ${city} : ${crowd.toLocaleString('fr-FR')} personnes`, 'campagne', undefined, good ? 'pos' : 'neu');
       return { ok: true, text: `${crowd.toLocaleString('fr-FR')} personnes à ${city}. ${good ? 'Discours électrique, la salle est debout.' : 'Meeting correct, sans plus.'}` };
     }
     case 'maires': {
       const gain = Math.round((8 + me.stats.charisme * 0.25 + me.stats.reseau * 0.2 + (cand ? pollOf(s, me.id) * 1.2 : 0)) * R.range(0.7, 1.3));
-      if (cand) cand.promesses += gain;
-      else pl.flags.promesses = (pl.flags.promesses ?? 0) + gain;
+      if (cand) {
+        cand.promesses += gain;
+        cand.spent = (cand.spent ?? 0) + BALANCE.coutTournee;
+      } else pl.flags.promesses = (pl.flags.promesses ?? 0) + gain;
+      pl.flags.depts = (pl.flags.depts ?? 0) + R.int(2, 4);
       nudge(me, { seg: { agriculteurs: 1.5, retraites: 1 } });
       fatigue(8);
       const exp = cand ? Math.round(expectedParrainages(s, cand)) : 0;
@@ -484,12 +540,22 @@ function doAct(s: GameState, pl: Player, act: string, target?: string, extra?: a
       sendMsg(s, pl, { kind: 'poll', from: pl.staff.conseiller, role: 'Institut (sondage interne)', subject: 'Ton sondage interne par catégorie', body: `Intentions de vote pour toi, par catégorie :\n${lines.join('\n')}\n\nPerçu·e comme : ${['eco', 'auth', 'souv', 'soc', 'env'].map((k) => `${k} ${Math.round((me.ideo as any)[k])}`).join(' · ')}`, read: false });
       return { ok: true, text: 'Les résultats détaillés sont dans ta boîte de réception.' };
     }
+    case 'prep_debat': {
+      pl.flags.debatePrep = Math.min(3, (pl.flags.debatePrep ?? 0) + 1);
+      if (cand) cand.spent = (cand.spent ?? 0) + 0.03;
+      me.stats.eloquence = clamp(me.stats.eloquence + 0.5, 0, 99);
+      return { ok: true, text: `Séance de préparation n°${pl.flags.debatePrep} : tes réponses sont rodées. Bonus au prochain débat.` };
+    }
     case 'repos': {
       fatigue(-35);
       return { ok: true, text: 'Tu coupes ton téléphone. Fatigue -35.' };
     }
     case 'declarer': {
       if (c.id !== '250') return { ok: false, text: 'Pas d\'élection présidentielle prévue pour l\'instant dans ton pays.' };
+      if ((pl.flags.ineligibleUntil ?? 0) > s.day) {
+        pl.creneaux += def.cost;
+        return { ok: false, text: `Tu es inéligible jusqu'au ${fmtDay(s, pl.flags.ineligibleUntil!)}.` };
+      }
       if (s.day >= P.parrClose) return { ok: false, text: 'Trop tard : la date limite des parrainages est passée.' };
       let k = s.fr.pres.candidates.find((x) => x.polId === me.id);
       if (!k) {

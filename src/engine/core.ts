@@ -3,6 +3,18 @@ import type { Candidacy, Country, GameState, Ideo, Message, Party, Player, Polit
 import { Rng, clamp } from './rng';
 import { AXES, dist } from './ideology';
 import { SEGMENTS } from '../data/france';
+import { styleFx, type StyleFx } from './style';
+import { BALANCE } from '../data/balance';
+
+const styleCache = new WeakMap<object, StyleFx>();
+export function styleOf(p: Politician): StyleFx {
+  let v = styleCache.get(p.avatar);
+  if (!v) {
+    v = styleFx(p.avatar);
+    styleCache.set(p.avatar, v);
+  }
+  return v;
+}
 
 // ---------- Hasard ----------
 export let R = new Rng(1);
@@ -118,7 +130,8 @@ export function optionUtility(s: GameState, seg: (typeof SEGMENTS)[number], o: O
   let u = -4.6 * dist(seg.ideo, o.ideo, salienceW(s)) + o.bias;
   const p = o.pol;
   if (p) {
-    u += 0.022 * p.sympathie + 0.03 * (p.credibilite - 50) + 0.045 * (p.segImage[seg.id] ?? 0) + Math.log(p.notoriete / 100 + 0.04);
+    const sf = styleOf(p);
+    u += 0.022 * p.sympathie + 0.03 * (p.credibilite + sf.cred - 50) + 0.045 * ((p.segImage[seg.id] ?? 0) + (sf.seg[seg.id] ?? 0) * 0.8) + Math.log(p.notoriete / 100 + 0.04);
     if (p.fatigue > 70) u -= (p.fatigue - 70) * 0.01;
   }
   return u;
@@ -151,9 +164,48 @@ export function computeShares(s: GameState, opts: Option[], noise = 0): { shares
 }
 
 export function presOptions(s: GameState): Option[] {
-  return s.fr.pres.candidates
+  const P = s.fr.pres;
+  const left = P.round1 - s.day;
+  const vu = left >= 0 && left < BALANCE.voteUtileDays ? BALANCE.voteUtile * (1 - left / BALANCE.voteUtileDays) : 0;
+  return P.candidates
     .filter((c) => c.status !== 'retire')
-    .map((c) => ({ id: c.polId, ideo: s.pols[c.polId].ideo, bias: c.bias + c.momentum, pol: s.pols[c.polId] }));
+    .map((c) => ({
+      id: c.polId,
+      ideo: s.pols[c.polId].ideo,
+      bias: c.bias + c.momentum + (((c.enthusiasm ?? 50) - 50) / 100) * BALANCE.enthusiasmWeight + (vu ? vu * Math.min(0, Math.log((pollOf(s, c.polId) + 1) / 13)) : 0),
+      pol: s.pols[c.polId],
+    }));
+}
+
+let MEDIAN: Ideo | null = null;
+export function medianIdeo(): Ideo {
+  if (MEDIAN) return MEDIAN;
+  const tot = SEGMENTS.reduce((a, x) => a + x.share * x.turnout, 0);
+  const m: any = { eco: 0, auth: 0, souv: 0, soc: 0, env: 0 };
+  for (const sg of SEGMENTS) for (const k in m) m[k] += ((sg.ideo as any)[k] * sg.share * sg.turnout) / tot;
+  MEDIAN = m;
+  return m;
+}
+
+/** Stature présidentielle (A-01) : est-ce qu'on t'imagine à la tête de l'État. */
+export function statureOf(s: GameState, p: Politician): number {
+  const head = s.countries[p.countryId]?.leaderId === p.id;
+  const v = p.credibilite * 0.55 + p.notoriete * 0.2 + styleOf(p).stature * 2 + (head ? 12 : 0) + (p.mandates.includes('pm') || p.mandates.includes('president') ? 8 : 0) + (p.traits.includes('calme') ? 4 : 0) - p.fatigue * 0.05;
+  return Math.round(clamp(v, 0, 100));
+}
+
+/** Taux de rejet (A-16) : part des électeurs qui ne voteront jamais pour toi. */
+export function rejetOf(s: GameState, p: Politician): number {
+  let tot = 0;
+  let w = 0;
+  const exposed = p.skeletons.filter((k) => k.exposed).reduce((a, k) => a + k.severity, 0);
+  for (const sg of SEGMENTS) {
+    const d = dist(sg.ideo, p.ideo, s.fr.salience);
+    const z = d * 5.2 - 1.75 - p.sympathie * 0.022 - (p.credibilite - 50) * 0.012 + exposed * 0.08 - (p.segImage[sg.id] ?? 0) * 0.02;
+    tot += sg.share * (1 / (1 + Math.exp(-z * 2.2)));
+    w += sg.share;
+  }
+  return Math.round(clamp((tot / w) * 100, 3, 95));
 }
 
 /** Ajuste les biais pour reproduire des sondages réels au départ. */
@@ -178,16 +230,26 @@ export function secondRound(s: GameState, a: string, b: string, noise = 0): { a:
   const ca = s.fr.pres.candidates.find((c) => c.polId === a)!;
   const cb = s.fr.pres.candidates.find((c) => c.polId === b)!;
   const opts: Option[] = [
-    { id: a, ideo: s.pols[a].ideo, bias: ca.bias * 0.35 + ca.momentum, pol: s.pols[a] },
-    { id: b, ideo: s.pols[b].ideo, bias: cb.bias * 0.35 + cb.momentum, pol: s.pols[b] },
+    { id: a, ideo: s.pols[a].ideo, bias: ca.bias * 0.6 + ca.momentum, pol: s.pols[a] },
+    { id: b, ideo: s.pols[b].ideo, bias: cb.bias * 0.6 + cb.momentum, pol: s.pols[b] },
   ];
   let va = 0;
   let vb = 0;
   let tw = 0;
   let tp = 0;
+  const front = s.front ?? BALANCE.front;
+  const med = medianIdeo();
+  const extra = (id: string) => {
+    const p = s.pols[id];
+    // le front républicain vise l'extrême droite (autorité + souverainisme très élevés)
+    const farRight = Math.max(0, (p.ideo.souv + p.ideo.auth) / 2 - 45) / 100;
+    return (statureOf(s, p) - 50) * BALANCE.statureWeight2 - front * farRight * 1.2 - Math.max(0, dist(med, p.ideo) - 0.3) * 0.8;
+  };
+  const extraA = extra(a);
+  const extraB = extra(b);
   for (const seg of SEGMENTS) {
-    const ua = optionUtility(s, seg, opts[0]) + (noise ? R.normal(0, noise) : 0);
-    const ub = optionUtility(s, seg, opts[1]) + (noise ? R.normal(0, noise) : 0);
+    const ua = optionUtility(s, seg, opts[0]) + (noise ? R.normal(0, noise) : 0) + extraA;
+    const ub = optionUtility(s, seg, opts[1]) + (noise ? R.normal(0, noise) : 0) + extraB;
     const abst = Math.max(ua, ub) - 0.2 - Math.abs(ua - ub) * 0.15 - 1.3;
     const m = Math.max(ua, ub, abst);
     const ea = Math.exp(ua - m);

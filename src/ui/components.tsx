@@ -1,46 +1,100 @@
 import React from 'react';
 import type { Avatar, GameState, Politician } from '../engine/types';
 
-export const SKINS = ['#f6d7c3', '#eec1a0', '#d9a27c', '#b97c56', '#8d5a3b', '#5e3b26'];
-export const HAIRS = ['#1b1b1b', '#4a3222', '#8a5a2b', '#c99a58', '#d8d2c8', '#8c8c8c'];
+import { normAvatar } from '../engine/style';
+import { SKIN_TONES, HAIR_COLORS, OUTFIT_BY_ID, TIE_COLORS } from '../data/style';
+export const SKINS = SKIN_TONES;
+export const HAIRS = HAIR_COLORS;
 export const SUITS = ['#1e2a44', '#2b2f36', '#3a2a4a', '#5a1f24', '#244a3a', '#3a3a28'];
 
 /** Portrait vectoriel généré à partir de l'avatar (même style pour tous les persos). */
-export function Portrait({ a, size = 48, bg = '#1c2a48', name }: { a: Avatar; size?: number; bg?: string; name?: string }) {
-  const skin = SKINS[a.skin % SKINS.length];
-  const hair = HAIRS[a.hairColor % HAIRS.length];
-  const suit = SUITS[a.suit % SUITS.length];
-  const fw = a.face === 1 ? 30 : a.face === 2 ? 26 : 28;
+export function Portrait({ a: a0, size = 48, bg = '#1c2a48', name }: { a: Avatar; size?: number; bg?: string; name?: string }) {
+  const a = normAvatar(a0);
+  const skin = SKIN_TONES[a.skin % SKIN_TONES.length];
+  const hair = HAIR_COLORS[a.hairColor % HAIR_COLORS.length];
+  const o = OUTFIT_BY_ID[a.outfit!] ?? OUTFIT_BY_ID.costume;
+  const cloth = o.colors[a.suit % o.colors.length];
+  const dark = (c: string, k = 0.78) => {
+    const n = parseInt(c.replace('#', ''), 16);
+    const f = (v: number) => Math.round(v * k).toString(16).padStart(2, '0');
+    return '#' + f((n >> 16) & 255) + f((n >> 8) & 255) + f(n & 255);
+  };
+  const shirt = o.id === 'doudoune' ? '#a9c4e0' : '#eef1f5';
+  const tie = (a.tie ?? -1) >= 0 ? TIE_COLORS[(a.tie ?? 0) % TIE_COLORS.length] : null;
+  const fw = a.face === 1 ? 31 : a.face === 2 ? 26 : 28.5;
+  const gid = `pg${a.skin}${a.suit}${o.id}`;
+  const hs = a.hairStyle;
+  const gl = a.glassesStyle;
+  const bd = a.beardStyle;
   return (
     <svg className="portrait" width={size} height={size} viewBox="0 0 100 100" aria-label={name}>
       <defs>
-        <linearGradient id={`g${a.skin}${a.suit}`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor={bg} stopOpacity="0.9" />
+        <linearGradient id={gid} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor={bg} stopOpacity="0.95" />
           <stop offset="1" stopColor="#070b14" />
         </linearGradient>
       </defs>
-      <rect width="100" height="100" fill={`url(#g${a.skin}${a.suit})`} />
-      <path d="M14 100 C16 76 30 70 50 70 C70 70 84 76 86 100 Z" fill={suit} />
-      <path d="M43 70 L50 84 L57 70 Z" fill="#e8ecf2" />
-      <path d="M48 74 L50 92 L52 74 Z" fill={bg} />
-      <rect x="44" y="58" width="12" height="14" fill={skin} />
-      <ellipse cx="50" cy="44" rx={fw / 2 + 4} ry="19" fill={skin} />
-      {a.hair === 0 && <path d="M32 40 C32 22 68 22 68 40 C66 32 60 29 50 29 C40 29 34 32 32 40 Z" fill={hair} />}
-      {a.hair === 1 && <path d="M31 44 C28 20 72 18 69 44 C67 34 62 30 50 31 C38 30 33 34 31 44 Z" fill={hair} />}
-      {a.hair === 2 && <path d="M33 38 C36 26 64 26 67 38 C60 33 40 33 33 38 Z" fill={hair} opacity=".85" />}
-      {a.hair === 3 && <path d="M30 46 C26 16 74 16 70 46 L68 36 C60 30 40 30 32 36 Z" fill={hair} />}
-      {a.hair === 4 && <path d="M29 62 C22 24 78 24 71 62 L66 44 C64 34 36 34 34 44 Z" fill={hair} />}
-      {a.hair === 5 && <path d="M30 50 C26 18 74 18 70 50 C69 36 62 31 50 31 C38 31 31 36 30 50 Z M66 30 C78 34 76 52 72 58 Z" fill={hair} />}
-      {a.hair >= 6 && <path d="M28 72 C20 20 80 20 72 72 L68 46 C65 33 35 33 32 46 Z" fill={hair} />}
-      {a.beard && <path d="M36 50 C38 66 62 66 64 50 C60 60 40 60 36 50 Z" fill={hair} opacity=".9" />}
-      <ellipse cx="43" cy="45" rx="2.2" ry="2.6" fill="#1a1a1a" />
-      <ellipse cx="57" cy="45" rx="2.2" ry="2.6" fill="#1a1a1a" />
-      <path d="M44 55 Q50 58 56 55" stroke="#7a3b2e" strokeWidth="1.8" fill="none" strokeLinecap="round" />
-      {a.glasses && (
-        <g stroke="#111" strokeWidth="1.6" fill="rgba(200,220,255,.15)">
-          <rect x="36.5" y="40.5" width="12" height="9" rx="3" />
-          <rect x="51.5" y="40.5" width="12" height="9" rx="3" />
-          <path d="M48.5 44 L51.5 44" />
+      <rect width="100" height="100" fill={`url(#${gid})`} />
+      {/* cheveux arrière (longs) */}
+      {hs === 'long' && <path d="M27 46 C24 84 30 96 36 98 L64 98 C70 96 76 84 73 46 Z" fill={hair} />}
+      {hs === 'mi_long' && <path d="M28 46 C26 70 30 78 36 80 L64 80 C70 78 74 70 72 46 Z" fill={hair} />}
+      {hs === 'carre' && <path d="M27 44 C25 62 29 70 34 71 L66 71 C71 70 75 62 73 44 Z" fill={hair} />}
+      {hs === 'queue' && <path d="M60 30 C82 34 80 62 72 74 C74 58 70 44 60 38 Z" fill={hair} />}
+      {hs === 'afro' && <ellipse cx="50" cy="36" rx="30" ry="26" fill={hair} />}
+      {/* buste */}
+      <path d="M12 100 C14 77 29 70 50 70 C71 70 86 77 88 100 Z" fill={cloth} />
+      {o.id === 'col_roule' && <rect x="40" y="62" width="20" height="13" rx="5" fill={dark(cloth, 0.9)} />}
+      {o.id === 'streetwear' && <path d="M30 74 C36 64 64 64 70 74 C62 70 38 70 30 74 Z" fill={dark(cloth, 0.85)} />}
+      {o.id === 'doudoune' && [78, 85, 92].map((y) => <path key={y} d={`M16 ${y} Q50 ${y - 4} 84 ${y}`} stroke={dark(cloth, 0.7)} strokeWidth="1.2" fill="none" />)}
+      {['costume', 'costume_ouvert', 'tailleur', 'veste_jean', 'doudoune'].includes(o.id) && <path d="M42 70 L50 88 L58 70 Z" fill={shirt} />}
+      {['costume', 'costume_ouvert', 'tailleur', 'veste_jean'].includes(o.id) && (
+        <g fill={dark(cloth)}>
+          <path d="M42 70 L50 90 L40 100 L33 74 Z" />
+          <path d="M58 70 L50 90 L60 100 L67 74 Z" />
+        </g>
+      )}
+      {o.id === 'costume' && tie && <path d="M48 73 L52 73 L53.5 76 L52 92 L50 95 L48 92 L46.5 76 Z" fill={tie} />}
+      {['terrain', 'bleu_travail', 'martial'].includes(o.id) && (
+        <g>
+          <path d="M40 70 L50 78 L60 70 L60 74 L50 82 L40 74 Z" fill={dark(cloth, 0.85)} />
+          <line x1="50" y1="80" x2="50" y2="100" stroke="#c8c8c8" strokeWidth="1" />
+          <rect x="31" y="84" width="11" height="8" rx="1" fill={dark(cloth, 0.8)} />
+          <rect x="58" y="84" width="11" height="8" rx="1" fill={dark(cloth, 0.8)} />
+          {o.id === 'martial' && <g fill="#c9a227"><rect x="18" y="76" width="14" height="3" rx="1" /><rect x="68" y="76" width="14" height="3" rx="1" /></g>}
+        </g>
+      )}
+      {a.pin && a.pin !== 'aucun' && (a.pin === 'europe' ? <circle cx="64" cy="80" r="2.6" fill="#1f3a9f" stroke="#e8c547" strokeWidth=".8" /> : a.pin === 'parti' ? <circle cx="64" cy="80" r="2.6" fill={bg} stroke="#fff" strokeWidth=".6" /> : <g><rect x="61.5" y="78" width="1.8" height="4" fill="#1f3a9f" /><rect x="63.3" y="78" width="1.8" height="4" fill="#fff" /><rect x="65.1" y="78" width="1.8" height="4" fill="#d23b3b" /></g>)}
+      {/* cou et tête */}
+      <rect x="44" y="57" width="12" height="15" rx="3" fill={skin} />
+      <ellipse cx="50" cy="43" rx={fw / 2 + 4} ry="19.5" fill={skin} />
+      <ellipse cx={50 - fw / 2 - 4} cy="45" rx="2.4" ry="4" fill={skin} />
+      <ellipse cx={50 + fw / 2 + 4} cy="45" rx="2.4" ry="4" fill={skin} />
+      {/* barbe */}
+      {(bd === 'courte' || bd === 'longue') && <path d={bd === 'longue' ? 'M33 46 C33 74 44 80 50 80 C56 80 67 74 67 46 C64 58 58 61 50 61 C42 61 36 58 33 46 Z' : 'M33 46 C34 64 44 67 50 67 C56 67 66 64 67 46 C64 57 58 60 50 60 C42 60 36 57 33 46 Z'} fill={hair} opacity=".95" />}
+      {bd === 'bouc' && <path d="M45 58 C46 66 54 66 55 58 C53 61 47 61 45 58 Z" fill={hair} />}
+      {(bd === 'moustache' || bd === 'bouc' || bd === 'courte' || bd === 'longue') && <path d="M42.5 52.5 C46 50 54 50 57.5 52.5 C54 53.6 46 53.6 42.5 52.5 Z" fill={hair} />}
+      {/* sourcils, yeux, nez, bouche */}
+      <g fill={hair}><rect x="38" y="38.6" width="9" height="1.8" rx=".9" /><rect x="53" y="38.6" width="9" height="1.8" rx=".9" /></g>
+      <ellipse cx="42.5" cy="44" rx="2.2" ry="2.5" fill="#1a1a1a" />
+      <ellipse cx="57.5" cy="44" rx="2.2" ry="2.5" fill="#1a1a1a" />
+      <path d="M50 45 L48 51 L51 51" stroke={dark(skin, 0.75)} strokeWidth="1.2" fill="none" strokeLinecap="round" />
+      <path d="M45 55.5 Q50 58.5 55 55.5" stroke="#7a3b2e" strokeWidth="1.7" fill="none" strokeLinecap="round" />
+      {/* cheveux avant */}
+      {hs === 'court' && <path d="M31 41 C30 21 70 21 69 41 C66 31 60 28 50 28 C40 28 34 31 31 41 Z" fill={hair} />}
+      {hs === 'raie' && <path d="M31 42 C29 20 71 19 69 42 C67 31 62 28 56 28 C50 29 44 33 38 31 C34 33 32 37 31 42 Z" fill={hair} />}
+      {hs === 'degrade' && <path d="M33 37 C35 22 65 22 67 37 C60 31 40 31 33 37 Z" fill={hair} />}
+      {hs === 'rase' && <path d="M31 40 C31 23 69 23 69 40 C63 33 37 33 31 40 Z" fill={hair} opacity=".45" />}
+      {hs === 'degarni' && <g fill={hair} opacity=".9"><path d="M30 46 C29 36 33 32 36 31 C34 36 33 41 33 47 Z" /><path d="M70 46 C71 36 67 32 64 31 C66 36 67 41 67 47 Z" /></g>}
+      {hs === 'boucles' && <g fill={hair}>{[32, 39, 46, 54, 61, 68].map((x, i) => <circle key={i} cx={x} cy={30 + (i % 2) * 3 - (i > 1 && i < 4 ? 3 : 0)} r="6" />)}</g>}
+      {hs === 'afro' && <path d="M31 38 C33 28 67 28 69 38 C62 33 38 33 31 38 Z" fill={hair} />}
+      {(hs === 'long' || hs === 'mi_long' || hs === 'carre') && <path d="M29 50 C25 18 75 18 71 50 L68 38 C64 31 52 29 44 32 C38 33 33 36 32 40 Z" fill={hair} />}
+      {(hs === 'chignon' || hs === 'queue') && <path d="M31 42 C29 20 71 20 69 42 C66 32 60 29 50 29 C40 29 34 32 31 42 Z" fill={hair} />}
+      {hs === 'chignon' && <circle cx="50" cy="21" r="7.5" fill={hair} />}
+      {/* lunettes */}
+      {gl && gl !== 'aucune' && (
+        <g stroke={gl === 'fines' || gl === 'rondes' ? '#b8bcc6' : '#111'} strokeWidth={gl === 'epaisses' || gl === 'solaires' ? 2.4 : 1.2} fill={gl === 'solaires' ? 'rgba(10,14,20,.88)' : 'rgba(200,220,255,.12)'}>
+          {gl === 'rondes' ? <><circle cx="42.5" cy="44.5" r="6" /><circle cx="57.5" cy="44.5" r="6" /></> : <><rect x="35.5" y="40" width="13" height="9" rx={gl === 'fines' ? 3.5 : 2} /><rect x="51.5" y="40" width="13" height="9" rx={gl === 'fines' ? 3.5 : 2} /></>}
+          <path d="M48.5 44 L51.5 44" fill="none" />
         </g>
       )}
     </svg>

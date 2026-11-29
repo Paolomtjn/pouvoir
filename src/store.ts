@@ -3,6 +3,9 @@ import { create } from 'zustand';
 import type { Action, GameState } from './engine/types';
 import { createGame, addPlayer, type PlayerSetup } from './engine/world';
 import { advanceDay, applyAction, blockers, type ActResult } from './engine/sim';
+import { migrate } from './engine/v2';
+import { fmtDay } from './engine/core';
+import { idbGet, idbSet, idbDel, persistStorage } from './idb';
 import { makeCode, peerHost, peerJoin, wsConnect, type Transport } from './net/transport';
 
 export type Screen = 'menu' | 'setup' | 'lobby' | 'join' | 'game';
@@ -78,6 +81,18 @@ export const useGame = create<Store>((set, get) => {
     return true;
   };
 
+  /** Soirée électorale partagée (S-21) : elle s'ouvre toute seule chez chaque joueur. */
+  const autoElection = () => {
+    const { s, me, overlay } = get();
+    if (!s || overlay) return;
+    const pl = s.players.find((p) => p.id === me);
+    const m = pl?.inbox.find((x) => x.kind === 'election' && !x.read && x.day >= s.day - 1 && x.ref?.tpl === '_election');
+    if (m && (get() as any).lastAuto !== m.id) {
+      set({ overlay: { kind: 'election', idx: m.ref!.p.idx } } as any);
+      (get() as any).lastAuto = m.id;
+    }
+  };
+
   const step = () => {
     const st = get();
     const s = st.s;
@@ -96,6 +111,7 @@ export const useGame = create<Store>((set, get) => {
       return;
     }
     advanceDay(s);
+    autoElection();
     bump();
     broadcast();
     if (s.day % 7 === 0) get().save();
@@ -132,6 +148,7 @@ export const useGame = create<Store>((set, get) => {
   const handleClientMessage = (msg: any) => {
     if (msg.type === 'state') {
       set({ s: msg.s, screen: 'game' });
+      autoElection();
       bump();
     } else if (msg.type === 'welcome') {
       set({ me: msg.pid });
@@ -164,12 +181,12 @@ export const useGame = create<Store>((set, get) => {
     setScreen: (screen) => set({ screen }),
     setTab: (tab) => set({ tab }),
     startSolo: (setup) => {
-      const s = createGame((Math.random() * 2 ** 31) | 0, [setup]);
+      const s = migrate(createGame((Math.random() * 2 ** 31) | 0, [setup]));
       set({ s, role: 'solo', me: 'p1', screen: 'game', tab: 'accueil' });
       get().save();
     },
     startHotseat: (setups) => {
-      const s = createGame((Math.random() * 2 ** 31) | 0, setups.slice(0, 2));
+      const s = migrate(createGame((Math.random() * 2 ** 31) | 0, setups.slice(0, 2)));
       set({ s, role: 'hotseat', me: 'p1', screen: 'game', tab: 'accueil', handoff: null });
       get().save();
     },
@@ -179,7 +196,7 @@ export const useGame = create<Store>((set, get) => {
     },
     hostGame: (setup, kind) => {
       const code = makeCode();
-      const s = createGame((Math.random() * 2 ** 31) | 0, [setup]);
+      const s = migrate(createGame((Math.random() * 2 ** 31) | 0, [setup]));
       const t = kind === 'ws' ? wsConnect(code, 'host') : peerHost(code);
       t.onMessage(handleHostMessage);
       t.onStatus((status, info) => {
@@ -261,7 +278,7 @@ export const useGame = create<Store>((set, get) => {
       try {
         const raw = localStorage.getItem(SAVE_KEY);
         if (!raw) return false;
-        const s = JSON.parse(raw) as GameState;
+        const s = migrate(JSON.parse(raw) as GameState);
         const hot = localStorage.getItem(SAVE_KEY + '_mode') === 'hotseat' && s.players.length > 1;
         if (!hot) s.players = s.players.slice(0, 1);
         for (const p of s.players) p.ready = false;
@@ -274,12 +291,17 @@ export const useGame = create<Store>((set, get) => {
     save: () => {
       const { s, role } = get();
       if (!s || role === 'client') return;
+      const json = JSON.stringify(s);
+      const mode = role === 'hotseat' ? 'hotseat' : 'solo';
       try {
-        localStorage.setItem(SAVE_KEY, JSON.stringify(s));
-        localStorage.setItem(SAVE_KEY + '_mode', role === 'hotseat' ? 'hotseat' : 'solo');
+        localStorage.setItem(SAVE_KEY, json);
+        localStorage.setItem(SAVE_KEY + '_mode', mode);
       } catch {
-        /* stockage plein */
+        /* stockage plein : la copie IndexedDB prend le relais */
       }
+      idbSet('autosave', json).catch(() => {});
+      idbSet('autosave_mode', mode).catch(() => {});
+      persistStorage();
     },
     quit: () => {
       stopLoop();
@@ -297,6 +319,115 @@ export const useGame = create<Store>((set, get) => {
     closeOverlay: () => set({ overlay: null }),
   };
 });
+
+// ---------- Emplacements de sauvegarde (T-03), export et partage (X-07) ----------
+export interface SlotMeta {
+  slot: number;
+  name: string;
+  date: string;
+  savedAt: number;
+  pseudo: string;
+  mode: 'solo' | 'hotseat';
+}
+export async function listSlots(): Promise<(SlotMeta | null)[]> {
+  const out: (SlotMeta | null)[] = [];
+  for (let i = 1; i <= 5; i++) {
+    try {
+      out.push((await idbGet<SlotMeta>(`slot_${i}_meta`)) ?? null);
+    } catch {
+      out.push(null);
+    }
+  }
+  return out;
+}
+export async function saveToSlot(n: number, name?: string) {
+  const { s, role } = useGame.getState();
+  if (!s || role === 'client') return false;
+  const pl = s.players[0];
+  const meta: SlotMeta = { slot: n, name: name || `${s.pols[pl.polId].name} — ${s.countries[pl.countryId].name}`, date: fmtDay(s, s.day), savedAt: Date.now(), pseudo: s.players.map((p) => p.pseudo).join(' & '), mode: role === 'hotseat' ? 'hotseat' : 'solo' };
+  await idbSet(`slot_${n}`, JSON.stringify(s));
+  await idbSet(`slot_${n}_meta`, meta);
+  return true;
+}
+export function loadState(s0: GameState, hotseat: boolean) {
+  const s = migrate(s0);
+  const hot = hotseat && s.players.length > 1;
+  if (!hot) s.players = s.players.slice(0, 1);
+  for (const p of s.players) p.ready = false;
+  useGame.setState({ s, role: hot ? 'hotseat' : 'solo', me: 'p1', screen: 'game', tab: 'accueil', handoff: null, overlay: null });
+  useGame.getState().save();
+}
+export async function loadSlot(n: number) {
+  const raw = await idbGet<string>(`slot_${n}`);
+  const meta = await idbGet<SlotMeta>(`slot_${n}_meta`);
+  if (!raw) return false;
+  loadState(JSON.parse(raw), meta?.mode === 'hotseat');
+  return true;
+}
+export async function deleteSlot(n: number) {
+  await idbDel(`slot_${n}`);
+  await idbDel(`slot_${n}_meta`);
+}
+function saveBlob() {
+  const { s, role } = useGame.getState();
+  if (!s) return null;
+  const name = `pouvoir-${fmtDay(s, s.day).replace(/[ .]/g, '-')}.json`;
+  const blob = new Blob([JSON.stringify({ pouvoir: 2, mode: role === 'hotseat' ? 'hotseat' : 'solo', s })], { type: 'application/json' });
+  return { name, blob };
+}
+export function exportSave() {
+  const b = saveBlob();
+  if (!b) return;
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(b.blob);
+  a.download = b.name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+}
+/** Partage système (iPad / Mac) : AirDrop, iCloud Drive, Messages… */
+export async function shareSave(): Promise<boolean> {
+  const b = saveBlob();
+  if (!b) return false;
+  const file = new File([b.blob], b.name, { type: 'application/json' });
+  const nav = navigator as any;
+  if (nav.canShare && nav.canShare({ files: [file] })) {
+    try {
+      await nav.share({ files: [file], title: 'Sauvegarde Pouvoir' });
+      return true;
+    } catch {
+      return false;
+    }
+  }
+  exportSave();
+  return true;
+}
+export async function importSave(file: File) {
+  const data = JSON.parse(await file.text());
+  const s = (data.s ?? data) as GameState;
+  if (!s.players || !s.countries) throw new Error('Fichier invalide');
+  loadState(s, data.mode === 'hotseat');
+}
+
+/** Reprend la dernière partie (sauvegarde automatique), même après un redémarrage. */
+export async function loadAuto(): Promise<boolean> {
+  if (useGame.getState().load()) return true;
+  try {
+    const raw = await idbGet<string>('autosave');
+    if (!raw) return false;
+    loadState(JSON.parse(raw), (await idbGet<string>('autosave_mode')) === 'hotseat');
+    return true;
+  } catch {
+    return false;
+  }
+}
+export async function hasAnySave(): Promise<boolean> {
+  if (hasSave()) return true;
+  try {
+    return !!(await idbGet('autosave'));
+  } catch {
+    return false;
+  }
+}
 
 export function hasSave() {
   try {

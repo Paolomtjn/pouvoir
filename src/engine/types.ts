@@ -47,6 +47,15 @@ export interface Avatar {
   glasses: boolean;
   beard: boolean;
   suit: number;
+  // V2 : apparence détaillée et style vestimentaire
+  hairStyle?: string;
+  glassesStyle?: string;
+  beardStyle?: string;
+  outfit?: string;
+  tie?: number; // -1 = pas de cravate
+  pin?: string;
+  watch?: string;
+  outfitSince?: number; // jour du dernier changement de tenue
 }
 
 export interface Politician {
@@ -224,6 +233,11 @@ export interface Candidacy {
   promesses: number;
   validated: boolean;
   ideoShift?: Ideo;
+  depts?: number; // départements couverts par les parrainages (règle des 30)
+  spent?: number; // dépenses de campagne déclarées (M€)
+  hidden?: number; // dépenses cachées (factures arrangées)
+  arcom?: number; // minutes de temps de parole depuis la liste officielle
+  enthusiasm?: number; // 0..100 enthousiasme de la base
 }
 
 export interface PollEntry {
@@ -282,6 +296,8 @@ export interface Government {
   history: { day: number; approval: number; democracy: number }[];
   mods?: { growth: number; unemployment: number; deficit: number; tension: number };
   lastDissolution?: number;
+  graceUntil?: number; // état de grâce
+  used493Session?: number; // session parlementaire où le 49.3 hors budget a servi
 }
 
 export interface Objective {
@@ -309,6 +325,36 @@ export interface Player {
   staff: { dircom: string; secretaire: string; tresorier: string; conseiller: string };
   log: { day: number; text: string }[];
   score: number;
+  secrets?: Secret[];
+  followers?: Record<string, number>;
+  partyConfidence?: number;
+  alerts?: { polls: boolean; infos: boolean; unes: boolean };
+  hackUntil?: number;
+}
+
+export interface Accomplice {
+  name: string;
+  role: string;
+  loyalty: number;
+}
+
+export interface Secret {
+  id: string;
+  kind: string;
+  label: string;
+  level: number; // 1 polémique … 5 prison
+  day: number;
+  accomplices: Accomplice[];
+  stage: 'cache' | 'article' | 'enquete' | 'proces' | 'clos';
+  next?: number; // jour de la prochaine étape judiciaire
+  denied?: boolean;
+  outcome?: string;
+}
+
+export interface Une {
+  media: string;
+  title: string;
+  about?: string; // politicien concerné
 }
 
 export interface ChatMsg {
@@ -330,6 +376,10 @@ export interface Presidentielle {
   winner?: string;
   r1?: Record<string, number>;
   r2?: Record<string, number>;
+  year?: number;
+  debates?: number[];
+  debatT2?: number;
+  passation?: number;
 }
 
 export interface FranceState {
@@ -361,6 +411,8 @@ export interface GameState {
   world: { oil: number; growth: number; tension: number; hormuz: number };
   chat: ChatMsg[];
   rel: Record<string, number>; // relations entre pays 'a|b' -> -100..100
+  unes?: { day: number; items: Une[] }[];
+  front?: number; // force du front républicain (s'use avec le temps)
   idc: number;
   running: boolean;
 }
@@ -377,4 +429,6 @@ export type Action =
   | { t: 'debate'; rivalId: string; picks: { stance: string; tactic: string }[]; themes: string[] }
   | { t: 'ready'; ready: boolean }
   | { t: 'chat'; text: string }
-  | { t: 'program'; measure: string; add: boolean };
+  | { t: 'program'; measure: string; add: boolean }
+  | { t: 'style'; avatar: Avatar }
+  | { t: 'alerts'; alerts: { polls: boolean; infos: boolean; unes: boolean } };

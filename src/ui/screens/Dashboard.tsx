@@ -5,6 +5,7 @@ import { ideoLabel } from '../../engine/ideology';
 import { PolPortrait, Signed, Stat, LineChart, democracyLabel, money, shortName, visible } from '../components';
 import { useUI } from '../uiState';
 import { expectedParrainages } from '../../engine/politics';
+import { indicators } from '../../engine/v2';
 
 export default function Dashboard() {
   const ctx = useMe()!;
@@ -111,6 +112,7 @@ export default function Dashboard() {
         </div>
       </div>
 
+      <IndicatorsCard />
       <div className="grid g2" style={{ marginTop: 14 }}>
         {fr && series.length > 0 && (
           <div className="card" style={{ gridColumn: chef ? undefined : '1 / -1' }}>
@@ -136,6 +138,46 @@ export default function Dashboard() {
             </div>
           ))}
         </div>
+      </div>
+    </div>
+  );
+}
+
+function Gauge({ label, v, suffix = '', good = 'high', hint }: { label: string; v: number; suffix?: string; good?: 'high' | 'low' | 'mid'; hint?: string }) {
+  const color = good === 'mid' ? 'var(--gold2)' : (good === 'high' ? v >= 55 : v <= 40) ? 'var(--green)' : (good === 'high' ? v < 35 : v > 60) ? 'var(--red)' : 'var(--gold2)';
+  return (
+    <div title={hint} style={{ padding: '8px 10px', background: 'var(--bg2)', borderRadius: 8, border: '1px solid var(--line)' }}>
+      <div className="tiny muted" style={{ textTransform: 'uppercase', letterSpacing: '.05em' }}>{label}</div>
+      <b className="num" style={{ fontSize: 20, color }}>{v}{suffix}</b>
+    </div>
+  );
+}
+
+function IndicatorsCard() {
+  const ctx = useMe()!;
+  const { s, pl, country } = ctx;
+  const ind = indicators(s, pl);
+  const chef = isHeadOfState(s, pl);
+  return (
+    <div className="card" style={{ marginTop: 14 }}>
+      <div className="row" style={{ marginBottom: 10 }}>
+        <h3 style={{ margin: 0 }}>Tes indicateurs</h3>
+        <div className="row wrap right" style={{ gap: 6 }}>{ind.marque.map((w) => <span key={w} className="chip gold">« {w} »</span>)}</div>
+      </div>
+      <div className="grid g4" style={{ gap: 8 }}>
+        <Gauge label="Stature présidentielle" v={ind.stature} hint="Est-ce qu'on t'imagine à la tête de l'État. Compte au 2nd tour et en débat." />
+        <Gauge label="Taux de rejet" v={ind.rejet} suffix=" %" good="low" hint="« Je ne voterai jamais pour lui/elle ». Bloque les reports au 2nd tour." />
+        <Gauge label="Dynamique" v={ind.dynamique} good="mid" hint="L'élan du moment, de −50 à +50." />
+        <Gauge label="Enthousiasme de ta base" v={ind.enthousiasme} hint="Tes électeurs ont-ils envie d'aller voter pour toi ?" />
+        <Gauge label="Certitude du vote" v={ind.certitude} suffix=" %" hint="Part de tes électeurs sûrs de leur choix." />
+        <Gauge label="Abstention prévue" v={ind.abstention} suffix=" %" good="low" />
+        <Gauge label="Militants actifs" v={ind.militants} good="mid" hint="Les adhérents qui se bougent vraiment." />
+        <Gauge label="Confiance du parti" v={ind.confiance} hint="Sous 25 : fronde ou motion de défiance." />
+        {(chef || country.id === '250') && <Gauge label="Prix de l'essence" v={ind.essence} suffix=" €/L" good="mid" />}
+        {(chef || country.id === '250') && <Gauge label="Pouvoir d'achat ressenti" v={ind.pouvoirAchat} good="mid" hint="Ce que les gens ressentent, de −100 à +100." />}
+        {chef && <Gauge label="État de grâce" v={ind.grace} suffix=" j" good="mid" hint="Les lois passent plus facilement au début du mandat." />}
+        {chef && <Gauge label="Solidité de la majorité" v={ind.solidite} />}
+        {chef && ind.promesses.total > 0 && <Gauge label="Promesses tenues" v={Math.round((ind.promesses.done / ind.promesses.total) * 100)} suffix=" %" />}
       </div>
     </div>
   );

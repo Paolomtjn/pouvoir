@@ -11,6 +11,8 @@ import { THEMES } from '../data/themes';
 import { LAW_BY_ID, type LawDef } from '../data/laws';
 import { genName } from './names';
 import { genericGov } from './world';
+import { BALANCE } from '../data/balance';
+import { dateOf } from './core';
 
 export function mods(g: Government) {
   if (!g.mods) g.mods = { growth: 0, unemployment: 0, deficit: 0, tension: 30 };
@@ -114,11 +116,11 @@ export function frenchDaily(s: GameState) {
     const list = P.candidates.filter((c) => c.status !== 'retire');
     addNews(s, '250', `Le Conseil constitutionnel publie la liste officielle : ${list.length} candidats`, 'campagne', 'Le Monde');
   }
-  for (const d of FR_DATES.debats) if (s.day === dayOf(s, d)) multiDebate(s);
+  for (const d of P.debates ?? FR_DATES.debats.map((x) => dayOf(s, x))) if (s.day === d) multiDebate(s);
   if (s.day === P.round1) round1(s);
-  if (P.phase === 'entre2' && s.day === dayOf(s, FR_DATES.debatT2)) finalDebate(s);
+  if (P.phase === 'entre2' && s.day === (P.debatT2 ?? dayOf(s, FR_DATES.debatT2))) finalDebate(s);
   if (s.day === P.round2 && P.finalists) round2(s);
-  if (s.day === dayOf(s, FR_DATES.passation) && P.winner) passation(s);
+  if (s.day === (P.passation ?? dayOf(s, FR_DATES.passation)) && P.winner) passation(s);
 
   // Législatives après dissolution
   const fr = s.countries['250'];
@@ -211,6 +213,7 @@ function parrainagesTick(s: GameState) {
     const gain = Math.max(0, ((target - c.parrainages) / remaining) * R.range(0.6, 1.4));
     c.parrainages = Math.round(c.parrainages + gain);
     const pl = playerOfPol(s, c.polId);
+    c.depts = deptsOf(s, c);
     if (pl && weekday(s) === 3) {
       sendMsg(s, pl, { from: pl.staff.secretaire, role: 'Secrétariat', kind: 'info', subject: `Parrainages : ${c.parrainages} / 500`, body: `Le Conseil constitutionnel a validé ${c.parrainages} signatures pour toi.${c.parrainages < 500 ? `\n\nAu rythme actuel, on peut espérer environ ${Math.round(exp)} à la date limite. ${exp < 520 ? 'C\'est trop juste : il faut faire des tournées des maires, vite.' : 'Ça devrait passer.'}` : '\n\nC\'est bon, le seuil est franchi !'}` });
     }
@@ -220,18 +223,26 @@ function parrainagesTick(s: GameState) {
     if (short.length) addNews(s, '250', `Parrainages : ${short.map((c) => s.pols[c.polId].name).join(', ')} encore loin du compte`, 'campagne', 'Le Parisien');
   }
 }
+export function deptsOf(s: GameState, c: Candidacy): number {
+  const party = s.parties[c.partyId];
+  const pl = playerOfPol(s, c.polId);
+  return Math.round(clamp(8 + (party?.elus ?? 10) / 45 + c.parrainages / 14 + (pl?.flags.depts ?? 0), 0, 101));
+}
+
 function closeParrainages(s: GameState) {
   const P = s.fr.pres;
   for (const c of P.candidates) {
     if (c.status === 'retire') continue;
-    c.validated = c.parrainages >= 500;
+    c.depts = deptsOf(s, c);
+    c.validated = c.parrainages >= 500 && c.depts >= BALANCE.parrainagesDeptsMin;
+    if (c.parrainages >= 500 && !c.validated) addNews(s, '250', `${s.pols[c.polId].name} a 500 parrainages mais venant de seulement ${c.depts} départements : candidature invalidée`, 'campagne', 'Le Monde', 'neg');
     const p = s.pols[c.polId];
     const pl = playerOfPol(s, c.polId);
     if (!c.validated) {
       c.status = 'retire';
       addNews(s, '250', `${p.name} n'a pas obtenu ses 500 parrainages et ne sera pas candidat·e`, 'campagne', 'Le Monde', 'neg');
       if (pl) {
-        sendMsg(s, pl, { kind: 'event', urgent: true, from: pl.staff.conseiller, role: 'Conseiller·e', subject: 'Échec : pas de parrainages', body: `Avec ${c.parrainages} signatures, tu n'es pas candidat·e à la présidentielle.\n\nCe n'est pas fini : il te reste les législatives, les municipales, les européennes… et 2032. Tu peux aussi soutenir un·e candidat·e.`, choices: endorseChoices(s, c.polId), ref: { tpl: '_endorse', p: {} } });
+        sendMsg(s, pl, { kind: 'event', urgent: true, from: pl.staff.conseiller, role: 'Conseiller·e', subject: 'Échec : pas de parrainages', body: `Avec ${c.parrainages} signatures venant de ${c.depts} départements (il en faut 500, venant d'au moins 30 départements), tu n'es pas candidat·e à la présidentielle.\n\nCe n'est pas fini : il te reste les législatives, les municipales, les européennes… et 2032. Tu peux aussi soutenir un·e candidat·e.`, choices: endorseChoices(s, c.polId), ref: { tpl: '_endorse', p: {} } });
         logPl(s, pl, 'Pas de 500 parrainages : pas candidat·e.');
       }
     } else if (pl) {
@@ -319,6 +330,7 @@ function round1(s: GameState) {
     }
     c.status = 'retire';
   }
+  for (const pl of s.players) campaignAccounts(s, pl);
   for (const pl of s.players) {
     if (pl.countryId !== '250') continue;
     const mine = P.r1[pl.polId];
@@ -339,6 +351,41 @@ function round1(s: GameState) {
   }
 }
 
+/** Comptes de campagne (A-17, K-03) : plafond, remboursement, contrôle. */
+function campaignAccounts(s: GameState, pl: Player) {
+  const P = s.fr.pres;
+  const c = P.candidates.find((k) => k.polId === pl.polId);
+  if (!c || P.r1?.[pl.polId] === undefined) return;
+  const party = pl.partyId ? s.parties[pl.partyId] : null;
+  const spent = c.spent ?? 0;
+  const declared = Math.max(0, spent - (c.hidden ?? 0));
+  const score = P.r1[pl.polId];
+  const plafond = P.finalists?.includes(pl.polId) ? BALANCE.plafond2 : BALANCE.plafond1;
+  let body: string;
+  if (declared > plafond) {
+    body = `Tes dépenses déclarées (${declared.toFixed(2)} M€) dépassent le plafond légal (${plafond} M€). La Commission des comptes de campagne rejette ton compte : aucun remboursement.`;
+    if (R.chance(0.5)) {
+      pl.flags.ineligibleUntil = s.day + 365;
+      body += ' Le Conseil constitutionnel te déclare inéligible pour un an.';
+    }
+    addNews(s, '250', `Comptes de campagne de ${s.pols[pl.polId].name} rejetés : dépassement du plafond`, 'justice', 'Le Monde', 'neg');
+  } else {
+    const rate = score >= BALANCE.rembourseSeuil ? BALANCE.rembourseHaut : BALANCE.rembourseBas;
+    const refund = Math.round(Math.min(declared, plafond * rate) * 100) / 100;
+    if (party) party.treasury = Math.round((party.treasury + refund) * 100) / 100;
+    body = `Dépenses déclarées : ${declared.toFixed(2)} M€ (plafond ${plafond} M€). Avec ${score.toFixed(1)} %, l'État te rembourse ${refund.toFixed(2)} M€${score < BALANCE.rembourseSeuil ? ' (sous les 5 %, presque rien : attention à la dette du parti)' : ''}.`;
+    if ((c.hidden ?? 0) > 0 && R.chance(0.3)) {
+      const sec = pl.secrets?.find((k) => k.kind === 'y_factures' && k.stage === 'cache');
+      if (sec) {
+        sec.stage = 'article';
+        s.scheduled.push({ day: s.day + 3, tpl: 'secret_article', p: { sec: sec.id }, playerId: pl.id });
+        body += '\n\n⚠️ Les rapporteurs de la Commission posent des questions sur certaines factures de ton agence…';
+      }
+    }
+  }
+  sendMsg(s, pl, { kind: 'report', from: pl.staff.tresorier, role: 'Trésorier·e', subject: 'Tes comptes de campagne', body });
+}
+
 function round2(s: GameState) {
   const P = s.fr.pres;
   const [a, b] = P.finalists!;
@@ -354,7 +401,7 @@ function round2(s: GameState) {
   for (const pl of s.players) {
     if (pl.countryId !== '250') continue;
     const won = pl.polId === winner;
-    sendMsg(s, pl, { kind: 'election', urgent: true, from: 'Soirée électorale', role: '20h00', subject: won ? 'TU ES ÉLU·E PRÉSIDENT·E DE LA RÉPUBLIQUE' : `${s.pols[winner].name} est élu·e`, body: won ? `${P.r2[winner].toFixed(2)} % des voix. La passation de pouvoir aura lieu le 14 mai à l'Élysée. Il va falloir nommer un Premier ministre… et peut-être dissoudre.` : 'Le pays a choisi.', ref: { tpl: '_election', p: { idx } } });
+    sendMsg(s, pl, { kind: 'election', urgent: true, from: 'Soirée électorale', role: '20h00', subject: won ? 'TU ES ÉLU·E PRÉSIDENT·E DE LA RÉPUBLIQUE' : `${s.pols[winner].name} est élu·e`, body: won ? `${(P.r2[winner] ?? 0).toFixed(2)} % des voix. La passation de pouvoir aura lieu le 14 mai à l'Élysée. Il va falloir nommer un Premier ministre… et peut-être dissoudre.` : 'Le pays a choisi.', ref: { tpl: '_election', p: { idx } } });
     if (won) {
       const o = pl.objectives.find((x) => x.id === 'gagner');
       if (o) o.done = true;
@@ -373,11 +420,12 @@ function passation(s: GameState) {
   fr.leader = s.pols[winner].name;
   s.pols[winner].role = 'Président·e de la République';
   s.pols[winner].mandates.push('president');
-  fr.approval = clamp(50 + s.fr.pres.r2![winner] - 50 + 5, 40, 70);
+  fr.approval = clamp((s.fr.pres.r2?.[winner] ?? s.fr.pres.r1?.[winner] ?? 52) + 5, 40, 70);
   const gov = s.govs['250'];
   gov.headId = winner;
   gov.since = s.day;
   gov.termEnd = s.day + 365 * 5;
+  gov.graceUntil = s.day + BALANCE.graceDays;
   gov.laws = [];
   formGovernment(s, fr, gov, winner);
   addNews(s, '250', `Passation de pouvoir à l'Élysée : ${s.pols[winner].name} succède à ${s.pols[old].name}`, 'institutions', 'TF1');
@@ -399,6 +447,44 @@ function passation(s: GameState) {
   } else if (campSeats(s, fr, gov) < 220 && R.chance(0.75)) {
     dissolve(s, fr);
   }
+  startPresidential(s, (s.fr.pres.year ?? 2027) + 5);
+}
+
+/** Cycle infini (K-22) : prépare la présidentielle suivante, cinq ans plus tard. */
+export function startPresidential(s: GameState, year: number) {
+  let r1 = dayOf(s, `${year}-04-10`);
+  while (dateOf(s, r1).getUTCDay() !== 0) r1++;
+  const fr = s.countries['250'];
+  const ch = fr.chambers[0];
+  const candidates: Candidacy[] = [];
+  const president = fr.leaderId ? s.pols[fr.leaderId] : undefined;
+  const termOk = (p: Politician) => p.mandates.filter((m) => m === 'president').length < 2;
+  for (const pid of fr.parties) {
+    const party = s.parties[pid];
+    if (!party || party.members < 6000) continue;
+    const members = Object.values(s.pols).filter((p) => p.partyId === pid && p.alive && p.countryId === '250');
+    let cand: Politician | undefined;
+    if (president && president.partyId === pid && termOk(president)) cand = president;
+    else {
+      const leader = party.leaderId ? s.pols[party.leaderId] : undefined;
+      const pool = [leader, ...members.sort((a, b) => b.notoriete + b.credibilite - (a.notoriete + a.credibilite))].filter((p): p is Politician => !!p && p.alive && !(president?.id === p.id && !termOk(p)));
+      cand = pool[0];
+    }
+    if (!cand) continue;
+    const seats = ch?.groups.filter((g) => g.partyIds.includes(pid)).reduce((a, g) => a + g.seats, 0) ?? 0;
+    const bias = Math.log((seats + 5) / 577) * 0.9 + Math.log(party.elus / 2000 + 0.3) * 0.25 + (president?.id === cand.id ? 0.3 : 0);
+    const isPlayer = !!playerOfPol(s, cand.id);
+    candidates.push({ polId: cand.id, partyId: pid, status: isPlayer ? 'retire' : 'declare', bias, momentum: 0, parrainages: 0, promesses: Math.round(party.elus * 0.12), validated: false, enthusiasm: 50 });
+  }
+  for (const pl of s.players) {
+    if (pl.countryId === '250' && !candidates.find((c) => c.polId === pl.polId)) candidates.push({ polId: pl.polId, partyId: pl.partyId ?? '', status: 'retire', bias: -1.6, momentum: 0, parrainages: 0, promesses: 0, validated: false, enthusiasm: 50 });
+  }
+  s.fr.pres = {
+    year, round1: r1, round2: r1 + 14, parrOpen: r1 - 72, parrClose: r1 - 37, listDay: r1 - 33, candidates, phase: 'precampagne',
+    debates: [r1 - 87, r1 - 24], debatT2: r1 + 10, passation: r1 + 26,
+  };
+  fr.nextElection = dateOf(s, r1).toISOString().slice(0, 10);
+  addNews(s, '250', `Présidentielle ${year} : la course est lancée, ${candidates.filter((c) => c.status !== 'retire').length} prétendants déjà sur les rangs`, 'campagne', 'Le Monde');
 }
 
 export function campSeats(s: GameState, c: Country, gov: Government) {
@@ -527,6 +613,7 @@ export function voteChamber(s: GameState, c: Country, ch: Chamber, law: LawDef, 
   const minister = gov.ministers.find((m) => m.portfolio === law.portfolio);
   const mComp = minister ? (s.pols[minister.polId].stats.competence - 50) / 250 : 0;
   const nego = head.traits.includes('negociateur') ? 0.12 : 0;
+  const grace = gov.graceUntil && gov.graceUntil > s.day ? BALANCE.graceVoteBonus * ((gov.graceUntil - s.day) / BALANCE.graceDays) : 0;
   const byGroup: VoteResult['byGroup'] = {};
   const seats: VoteResult['seats'] = [];
   let pour = 0;
@@ -538,7 +625,8 @@ export function voteChamber(s: GameState, c: Country, ch: Chamber, law: LawDef, 
       continue;
     }
     const inMaj = g.partyIds.some((p) => maj.has(p));
-    let score = 0.85 - 3.0 * dist(g.ideo, law.ideo) + (inMaj ? 0.45 : -0.12) + demoDocile * (inMaj ? 0.6 : 0.35) + mComp + nego + bonus + R.normal(0, 0.12);
+    const lawIdeo = law.id === 'loi_finances' ? head.ideo : law.ideo;
+    let score = (law.id === 'loi_finances' && !inMaj ? -0.45 : 0) + 0.85 - 3.0 * dist(g.ideo, lawIdeo) + (inMaj ? 0.45 + grace : -0.12 + grace * 0.4) + demoDocile * (inMaj ? 0.6 : 0.35) + mComp + nego + bonus + R.normal(0, 0.12);
     if (law.authoritarian) score -= (inMaj ? 1.0 : 1.3) * (c.democracy / 100);
     const v: 'pour' | 'contre' | 'abst' = score > 0.18 ? 'pour' : score < -0.12 ? 'contre' : 'abst';
     byGroup[g.id] = v;
@@ -578,6 +666,7 @@ export function proposeLaw(s: GameState, pl: Player, lawId: string, use493 = fal
   let senat: VoteResult | undefined;
   let cc = false;
   const ls: LawState = { id: lawId, uid: uid(s, 'l'), status: 'projet', day: s.day, votes: { pour: an.pour, contre: an.contre, abst: an.abst, byGroup: an.byGroup } };
+  if (use493 && isFr && lawId !== 'loi_finances') gov.used493Session = sessionOf(s, s.day);
   if (gov.usedArt16) {
     ls.via493 = true;
     c.democracy = clamp(c.democracy - 2, 0, 100);
@@ -639,6 +728,15 @@ export function proposeLaw(s: GameState, pl: Player, lawId: string, use493 = fal
   return { ok, text, an, senat, censure, cc };
 }
 
+/** Session parlementaire (d'octobre à juin) : sert à la limite du 49.3 (L-06). */
+export function sessionOf(s: GameState, day: number) {
+  const d = dateOf(s, day);
+  return d.getUTCMonth() >= 9 ? d.getUTCFullYear() : d.getUTCFullYear() - 1;
+}
+export function can493(s: GameState, gov: Government, lawId: string) {
+  return lawId === 'loi_finances' || gov.used493Session !== sessionOf(s, s.day);
+}
+
 export function applyLaw(s: GameState, c: Country, gov: Government, law: LawDef) {
   const m = mods(gov);
   const fx = law.fx;
@@ -692,7 +790,8 @@ export function monthlyWorld(s: GameState) {
     if (playerLed && gov) {
       const head = s.pols[gov.headId];
       const comp = gov.ministers.reduce((a, mm) => a + (s.pols[mm.polId]?.stats.competence ?? 50), 0) / Math.max(1, gov.ministers.length);
-      const delta = (c.growth - 1) * 0.5 - (c.inflation - 2.5) * 0.25 + (comp - 55) * 0.03 - 0.5 + (42 - c.approval) * 0.045 + budgetFx.approval + (m ? (40 - m.tension) * 0.015 : 0) + R.normal(0, 0.8);
+      const inGrace = !!gov.graceUntil && gov.graceUntil > s.day;
+      const delta = (c.growth - 1) * 0.5 - (c.inflation - 2.5) * 0.25 + (comp - 55) * 0.03 + (inGrace ? 0.3 : -0.5) + (42 - c.approval) * 0.045 + budgetFx.approval + (m ? (40 - m.tension) * 0.015 : 0) + R.normal(0, 0.8);
       c.approval = clamp(c.approval + delta, 2, 95);
       head.sympathie = clamp((c.approval - 50) * 1.6, -100, 100);
       if (m) m.tension = clamp(m.tension + R.normal(0.5, 2) + (c.inflation - 3) * 0.3, 0, 100);

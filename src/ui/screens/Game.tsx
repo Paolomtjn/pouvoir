@@ -14,6 +14,11 @@ import Party from './Party';
 import Character from './Character';
 import News, { Chat } from './News';
 import ElectionNight from './ElectionNight';
+import Presse from './Presse';
+import Secrets from './Secrets';
+import { listSlots, saveToSlot, loadSlot, deleteSlot, exportSave, importSave, shareSave, type SlotMeta } from '../../store';
+import { soundOn, setSoundOn } from '../sound';
+import { useEffect, useState } from 'react';
 
 const Government = lazy(() => import('./Government'));
 const Parliament = lazy(() => import('./Parliament'));
@@ -68,6 +73,8 @@ export default function Game() {
     { id: 'monde', ico: '🌍', label: 'Monde' },
     { id: 'perso', ico: '👤', label: 'Personnage' },
     { id: 'actu', ico: '📰', label: 'Actualités' },
+    { id: 'presse', ico: '🗞️', label: 'Revue de presse' },
+    { id: 'secrets', ico: '🤫', label: 'Mes secrets', badge: (pl.secrets ?? []).filter((k) => k.stage === 'article' || k.stage === 'enquete').length },
     { id: 'chat', ico: '☎️', label: 'Téléphone rouge', show: multi && !hotseat },
     { id: 'options', ico: '⚙️', label: 'Partie' },
   ];
@@ -148,6 +155,8 @@ export default function Game() {
           {tab === 'perso' && <Character />}
           {tab === 'actu' && <News />}
           {tab === 'chat' && <Chat />}
+          {tab === 'presse' && <Presse />}
+          {tab === 'secrets' && <Secrets />}
           {tab === 'options' && <Options />}
         </Suspense>
       </div>
@@ -171,19 +180,56 @@ export default function Game() {
 }
 
 function Options() {
-  const { quit, save, role, code, netStatus } = useGame();
+  const { quit, save, role, code, netStatus, dispatch, notify } = useGame();
   const ctx = useMe()!;
+  const [slots, setSlots] = useState<(SlotMeta | null)[]>([]);
+  useEffect(() => {
+    listSlots().then(setSlots);
+  }, []);
+  const [snd, setSnd] = useState(soundOn());
+  const al = ctx.pl.alerts ?? { polls: false, infos: false, unes: false };
+  const setAl = (k: 'polls' | 'infos' | 'unes') => dispatch({ t: 'alerts', alerts: { ...al, [k]: !al[k] } });
   return (
-    <div style={{ maxWidth: 640 }}>
+    <div style={{ maxWidth: 760 }}>
       <div className="page-title"><h1>Partie</h1></div>
       <div className="card col">
-        <p>Rôle : <b>{role === 'solo' ? 'Solo' : role === 'hotseat' ? 'Deux joueurs sur le même appareil' : role === 'host' ? 'Hôte de la partie à deux' : 'Invité'}</b></p>
+        <p>Mode : <b>{role === 'solo' ? 'Solo' : role === 'hotseat' ? 'Deux joueurs sur le même appareil' : role === 'host' ? 'Hôte de la partie à deux' : 'Invité'}</b></p>
         {(role === 'host' || role === 'client') && <p>Code : <b className="gold">{code}</b> · Connexion : {netStatus}</p>}
-        <p className="muted small">La partie est sauvegardée automatiquement chaque semaine de jeu sur cet appareil{role === 'client' ? ' de l\'hôte' : ''}.</p>
-        <div className="row" style={{ marginTop: 10 }}>
-          {role !== 'client' && <button className="btn" onClick={() => { save(); useGame.getState().notify('Partie sauvegardée.'); }}>💾 Sauvegarder</button>}
+        <p className="muted small">Sauvegarde automatique chaque semaine de jeu et à chaque pause, sur cet appareil{role === 'client' ? ' de l\'hôte' : ''} : tu peux éteindre, au prochain lancement « Continuer la partie » reprend où tu en étais. Pour la mettre à l'abri ou la passer sur un autre appareil, exporte-la ou envoie-la (iCloud Drive, AirDrop).</p>
+        <div className="row wrap" style={{ marginTop: 6 }}>
+          {role !== 'client' && <button className="btn" onClick={() => { save(); notify('Partie sauvegardée.'); }}>💾 Sauvegarde rapide</button>}
+          <button className="btn" onClick={exportSave}>⬇️ Exporter dans un fichier</button>
+          <button className="btn" onClick={shareSave}>☁️ Envoyer (AirDrop, iCloud, Messages)</button>
+          <label className="btn">⬆️ Importer un fichier<input type="file" accept="application/json,.json" style={{ display: 'none' }} onChange={async (e) => { const f = e.target.files?.[0]; if (!f) return; try { await importSave(f); notify('Partie importée.'); } catch { notify('Fichier invalide.'); } }} /></label>
           <button className="btn danger" onClick={quit}>Quitter vers le menu</button>
         </div>
+      </div>
+      {role !== 'client' && (
+        <div className="card" style={{ marginTop: 14 }}>
+          <h3>Emplacements de sauvegarde</h3>
+          {slots.map((m, i) => (
+            <div key={i} className="li">
+              <b style={{ width: 24 }}>{i + 1}</b>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                {m ? <><div className="small ellipsis"><b>{m.name}</b></div><div className="tiny muted">{m.date} · {m.pseudo} · enregistré le {new Date(m.savedAt).toLocaleDateString('fr-FR')}</div></> : <span className="muted small">Vide</span>}
+              </div>
+              <button className="btn sm" onClick={async () => { await saveToSlot(i + 1); setSlots(await listSlots()); notify(`Sauvegardé dans l'emplacement ${i + 1}.`); }}>Sauvegarder ici</button>
+              {m && <button className="btn sm" onClick={() => loadSlot(i + 1)}>Charger</button>}
+              {m && <button className="btn sm ghost" onClick={async () => { await deleteSlot(i + 1); setSlots(await listSlots()); }}>✕</button>}
+            </div>
+          ))}
+        </div>
+      )}
+      <div className="card" style={{ marginTop: 14 }}>
+        <h3>Ce qui arrête le temps</h3>
+        <p className="tiny muted" style={{ marginBottom: 8 }}>Les décisions, les débats et les soirées électorales arrêtent toujours le temps. Tu peux ajouter :</p>
+        <div className="row wrap">
+          <button className={'btn sm ' + (al.polls ? 'primary' : '')} onClick={() => setAl('polls')}>Chaque sondage</button>
+          <button className={'btn sm ' + (al.unes ? 'primary' : '')} onClick={() => setAl('unes')}>La revue de presse du matin</button>
+          <button className={'btn sm ' + (al.infos ? 'primary' : '')} onClick={() => setAl('infos')}>Tous les messages d'information</button>
+        </div>
+        <div className="sep" />
+        <button className={'btn sm ' + (snd ? 'primary' : '')} onClick={() => { setSoundOn(!snd); setSnd(!snd); }}>{snd ? '🔊 Son activé' : '🔇 Son coupé'}</button>
       </div>
       <div className="card" style={{ marginTop: 14 }}>
         <h3>Joueurs</h3>

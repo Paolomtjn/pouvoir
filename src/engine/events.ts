@@ -3,7 +3,8 @@
 import type { Choice, Country, GameState, Government, Party, Player, Politician } from './types';
 import { clamp } from './rng';
 import { dist } from './ideology';
-import { R, addNews, candidacyOf, fmtDay, isHeadOfState, logPl, nudge, playerOfPol, pollOf, sendMsg, uid, dayOf, moveIdeo } from './core';
+import { R, addNews, candidacyOf, fmtDay, isHeadOfState, logPl, nudge, playerOfPol, pollOf, sendMsg, uid, dayOf, moveIdeo, dateOf } from './core';
+import { outfitFit, fitText } from './style';
 import { FR_CITIES, FR_DATES, FR_REGIONS, SEGMENTS } from '../data/france';
 import { THEME_BY_ID } from '../data/themes';
 import { genName } from './names';
@@ -152,6 +153,11 @@ export const TEMPLATES: Tpl[] = [
       go: (x, p) => {
         x.me.stats.reseau = clamp(x.me.stats.reseau + 2, 0, 99);
         fx.noto(x, 1);
+        if (outfitFit(x.me.avatar, 'gala') < 0) {
+          fx.cred(x, -2);
+          fx.news(x, `${x.me.name} au ${p.what} dans une tenue qui fait jaser`, 'neg');
+          return 'Ta tenue détonne complètement au milieu des smokings. Les photos font le tour des réseaux.';
+        }
         if (R.chance(0.22)) {
           fx.symp(x, -3);
           fx.seg(x, { ouvriers: -2, employes: -2 });
@@ -180,7 +186,7 @@ export const TEMPLATES: Tpl[] = [
     },
     res: {
       stade: (x, p) => {
-        const sifflets = R.chance(clamp(0.45 - x.me.sympathie / 150, 0.1, 0.8));
+        const sifflets = R.chance(clamp(0.45 - x.me.sympathie / 150 - outfitFit(x.me.avatar, 'stade') * 0.12, 0.1, 0.8));
         if (sifflets) {
           fx.symp(x, -2);
           fx.news(x, `${x.me.name} sifflé·e lors de ${p.ev}`, 'neg', 'RMC');
@@ -188,7 +194,7 @@ export const TEMPLATES: Tpl[] = [
         }
         fx.seg(x, { ouvriers: 3, employes: 3, jeunes: 2 });
         fx.noto(x, 1.5);
-        return 'Tu chantes la Marseillaise avec le public, la photo est parfaite.';
+        return 'Tu chantes la Marseillaise avec le public, la photo est parfaite.' + fitText(x.me.avatar, 'stade');
       },
       tweet: (x) => {
         fx.seg(x, { employes: 1, jeunes: 1 });
@@ -199,7 +205,10 @@ export const TEMPLATES: Tpl[] = [
   },
   {
     id: 'salon_agri', who: 'any', w: 40, cd: 300,
-    cond: (x) => x.c.id === '250' && x.s.day >= dayOf(x.s, FR_DATES.salonAgri) && x.s.day <= dayOf(x.s, FR_DATES.salonAgri) + 7,
+    cond: (x) => {
+      const d = dateOf(x.s, x.s.day);
+      return x.c.id === '250' && ((d.getUTCMonth() === 1 && d.getUTCDate() >= 26) || (d.getUTCMonth() === 2 && d.getUTCDate() <= 6));
+    },
     make: () => ({
       from: 'secretaire', role: 'Secrétariat', subject: 'Le Salon de l\'Agriculture est ouvert',
       body: 'Passage obligé de toute campagne présidentielle. Les agriculteurs sont en colère (normes, Mercosur, revenus). Chaque candidat·e y passe, les caméras aussi.',
@@ -213,9 +222,10 @@ export const TEMPLATES: Tpl[] = [
           fx.news(x, `Chahuté·e par des agriculteurs, ${x.me.name} reste douze heures au Salon`, 'neu');
           return 'Tu te fais interpeller durement, mais tu restes. Les agriculteurs saluent le courage.';
         }
-        fx.seg(x, { agriculteurs: 9, retraites: 3, artisans: 2 });
+        const f = outfitFit(x.me.avatar, 'agri');
+        fx.seg(x, { agriculteurs: 9 + f * 3, retraites: 3, artisans: 2 });
         fx.noto(x, 2);
-        return 'Douze heures de serrage de mains, de dégustations et de photos avec les vaches. Le monde rural apprécie.';
+        return 'Douze heures de serrage de mains, de dégustations et de photos avec les vaches. Le monde rural apprécie.' + fitText(x.me.avatar, 'agri');
       },
       court: (x) => {
         fx.seg(x, { agriculteurs: 2 });
@@ -996,12 +1006,13 @@ export const TEMPLATES: Tpl[] = [
     },
     res: {
       surplace: (x) => {
-        if (R.chance(0.2)) {
+        const f = Math.max(outfitFit(x.me.avatar, 'crise'), outfitFit(x.me.avatar, 'terrain'));
+        if (R.chance(0.2 - f * 0.08)) {
           fx.appr(x, -2);
-          return 'Des sinistrés te prennent à partie devant les caméras.';
+          return 'Des sinistrés te prennent à partie devant les caméras.' + fitText(x.me.avatar, 'terrain');
         }
-        fx.appr(x, 3);
-        return 'Ta présence est appréciée.';
+        fx.appr(x, 3 + f);
+        return 'Ta présence est appréciée.' + fitText(x.me.avatar, 'terrain');
       },
       fonds: (x) => {
         fx.deficit(x, 0.1);
@@ -1616,6 +1627,15 @@ export const TEMPLATES: Tpl[] = [
 ];
 
 export const TPL_BY_ID: Record<string, Tpl> = Object.fromEntries(TEMPLATES.map((t) => [t.id, t]));
+
+/** Ajoute des modèles d'événements venant d'autres fichiers (tentations, calendrier…). */
+export function registerTemplates(list: Tpl[]) {
+  for (const t of list) {
+    if (TPL_BY_ID[t.id]) continue;
+    TEMPLATES.push(t);
+    TPL_BY_ID[t.id] = t;
+  }
+}
 
 // ---------- utilitaires ----------
 function loyaltyRange(x: Ctx, p: Politician) {

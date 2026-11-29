@@ -4,7 +4,8 @@ import { LAWS } from '../../data/laws';
 import { PORTFOLIOS } from '../../data/france';
 import { PolPortrait, Stat, Tabs, democracyLabel, knownRange, leanColor, reliability } from '../components';
 import { lean } from '../../engine/media';
-import { majorityParties, campSeats } from '../../engine/politics';
+import { majorityParties, campSeats, voteChamber, can493 } from '../../engine/politics';
+import { indicators } from '../../engine/v2';
 import { dist } from '../../engine/ideology';
 import type { Budget } from '../../engine/types';
 import { useUI } from '../uiState';
@@ -23,7 +24,7 @@ export default function Government() {
       <div className="page-title">
         <div>
           <h1>Gouvernement</h1>
-          <div className="sub">Popularité {Math.round(country.approval)} % · Ton camp : {campSeats(s, country, g)} sièges sur {country.chambers[0]?.seats} · <span style={{ color: demo.c }}>{demo.t}</span></div>
+          <div className="sub">Popularité {Math.round(country.approval)} % · Ton camp : {campSeats(s, country, g)} sièges sur {country.chambers[0]?.seats} · Solidité {indicators(s, ctx.pl).solidite}/100{indicators(s, ctx.pl).grace > 0 ? ` · État de grâce : encore ${indicators(s, ctx.pl).grace} jours` : ''} · <span style={{ color: demo.c }}>{demo.t}</span></div>
         </div>
       </div>
       <Tabs value={tab} onChange={setTab} items={[{ id: 'equipe', label: 'Mon équipe' }, { id: 'lois', label: 'Lois' }, { id: 'budget', label: 'Budget' }, { id: 'regime', label: 'Démocratie ↔ dictature' }]} />
@@ -163,12 +164,13 @@ function Laws() {
                   <b className="small">{l.name}</b> {l.constitutional && <span className="chip">constitutionnelle</span>}
                   <div className="tiny muted">{l.desc} · ministère : {l.portfolio}{d > 0.35 ? ' · ⚠️ loin de tes idées' : ''}</div>
                 </div>
-                {done ? (
+                {!done && <Estimate lawId={l.id} />}
+                {done && l.id !== 'loi_finances' ? (
                   <span className="chip green">adoptée</span>
                 ) : (
                   <div className="row" style={{ gap: 6 }}>
                     <button className="btn sm" disabled={busy || pl.creneaux < 1} onClick={() => propose(l.id)}>Vote (1 ⏱)</button>
-                    {fr && !l.constitutional && <button className="btn sm danger" disabled={busy || pl.creneaux < 1} title="Adopter sans vote, au risque d'une motion de censure" onClick={() => propose(l.id, true)}>49.3</button>}
+                    {fr && !l.constitutional && <button className="btn sm danger" disabled={busy || pl.creneaux < 1 || !can493(s, g, l.id)} title={can493(s, g, l.id) ? 'Adopter sans vote, au risque d\'une motion de censure' : 'Déjà utilisé sur un autre texte pendant cette session'} onClick={() => propose(l.id, true)}>49.3</button>}
                   </div>
                 )}
               </div>
@@ -191,6 +193,18 @@ function PleinsPouvoirs() {
       <button className={'btn sm ' + (g.usedArt16 ? '' : 'danger')} disabled={ctx.pl.creneaux < 1} onClick={async () => useGame.getState().notify((await dispatch({ t: 'act', act: 'pleins_pouvoirs' })).text)}>{g.usedArt16 ? 'Rendre la main au Parlement' : 'Activer les pleins pouvoirs (1 ⏱)'}</button>
     </div>
   );
+}
+
+/** Conséquences estimées (T-22) : le vote probable avant de lancer la loi. */
+function Estimate({ lawId }: { lawId: string }) {
+  const ctx = useMe()!;
+  const { s, country } = ctx;
+  const g = s.govs[country.id];
+  const law = LAWS.find((l) => l.id === lawId);
+  if (!g || !law || !country.chambers[0]) return null;
+  const v = voteChamber(s, country, country.chambers[0], law, g);
+  const ok = v.pour > v.contre;
+  return <span className={'chip ' + (ok ? 'green' : 'red')} title="Estimation avant le vote : ça peut bouger">≈ {v.pour} pour / {v.contre} contre</span>;
 }
 
 const BUDGET_LINES: [keyof Budget, string][] = [

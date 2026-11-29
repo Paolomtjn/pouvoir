@@ -175,6 +175,50 @@ export const THEMES: Theme[] = [
       { id: 'marche', label: 'Compétitivité', text: 'Rendre nos fermes compétitives : innovation, export, robots.', quote: 'Une agriculture qui gagne à l\'export', ideo: { eco: 55, souv: -20 } },
     ],
   },
+  {
+    id: 'logement', name: 'Logement', axis: ['eco'],
+    questions: ['Les loyers explosent et les jeunes ne trouvent plus à se loger. Votre plan ?', 'Faut-il réquisitionner les logements vides ?'],
+    mediaBias: ['parisien', 'hugo', 'brut', 'libe'],
+    stances: [
+      { id: 'requisition', label: 'Réquisitions', text: 'Pas un logement vide tant qu\'il y a des gens à la rue : on réquisitionne.', quote: 'Pas un logement vide tant qu\'il y a des gens à la rue', ideo: { eco: -75, auth: 20 } },
+      { id: 'social', label: 'Logement social', text: '150 000 logements sociaux par an, financés par l\'État.', quote: '150 000 logements sociaux par an', ideo: { eco: -45 } },
+      { id: 'offre', label: 'Choc de l\'offre', text: 'On libère la construction : moins de normes, plus de permis, plus vite.', quote: 'Libérons la construction', ideo: { eco: 45, env: -20 } },
+      { id: 'proprietaires', label: 'Propriétaires d\'abord', text: 'On protège les propriétaires contre les squats et les impayés.', quote: 'Protégeons les propriétaires contre les squats', ideo: { eco: 55, auth: 50, soc: 30 } },
+    ],
+  },
+  {
+    id: 'travail', name: 'Travail et chômage', axis: ['eco'],
+    questions: ['Le chômage remonte. Que faites-vous pour l\'emploi ?', 'Faut-il durcir l\'assurance chômage ?'],
+    mediaBias: ['rmc', 'tf1', 'echos'],
+    stances: [
+      { id: 'semaine32', label: 'Semaine de 32 heures', text: 'Travailler moins pour travailler tous : semaine de 32 heures.', quote: 'Travailler moins pour travailler tous', ideo: { eco: -75 } },
+      { id: 'garantie', label: 'Garantie d\'emploi', text: 'Un emploi pour chaque chômeur de longue durée, financé par l\'État.', quote: 'Un emploi pour chaque chômeur de longue durée', ideo: { eco: -45 } },
+      { id: 'formation', label: 'Formation', text: 'Former plutôt qu\'indemniser : un compte formation massif.', quote: 'Former plutôt qu\'indemniser', ideo: { eco: 15 } },
+      { id: 'durcir', label: 'Durcir le chômage', text: 'Le travail doit toujours payer plus que l\'assistance : on durcit l\'assurance chômage.', quote: 'Le travail doit toujours payer plus que l\'assistance', ideo: { eco: 70, soc: 20 } },
+    ],
+  },
+  {
+    id: 'fiscalite', name: 'Fiscalité', axis: ['eco'],
+    questions: ['Les Français paient-ils trop d\'impôts ?', 'Faut-il taxer davantage les héritages ?'],
+    mediaBias: ['echos', 'figaro', 'point'],
+    stances: [
+      { id: 'progressif', label: 'Impôt très progressif', text: '14 tranches d\'impôt sur le revenu : les plus riches paieront vraiment.', quote: '14 tranches d\'impôt sur le revenu', ideo: { eco: -80 } },
+      { id: 'justice', label: 'Justice fiscale', text: 'On taxe les superprofits et on traque l\'évasion fiscale.', quote: 'Taxons les superprofits', ideo: { eco: -45 } },
+      { id: 'stabilite', label: 'Stabilité', text: 'Pas de hausse d\'impôts : les Français ont assez donné.', quote: 'Pas de hausse d\'impôts', ideo: { eco: 30 } },
+      { id: 'choc', label: 'Choc fiscal', text: 'On supprime les droits de succession pour les classes moyennes.', quote: 'Supprimons les droits de succession pour les classes moyennes', ideo: { eco: 75, soc: 25 } },
+    ],
+  },
+  {
+    id: 'drogues', name: 'Drogues et narcotrafic', axis: ['auth', 'soc'],
+    questions: ['Marseille compte encore des morts liés au trafic. Que faites-vous ?', 'Faut-il légaliser le cannabis ?'],
+    mediaBias: ['cnews', 'bfm', 'rmc', 'europe1'],
+    stances: [
+      { id: 'legaliser', label: 'Légaliser', text: 'Légalisons le cannabis pour casser les trafics et financer la prévention.', quote: 'Légalisons le cannabis pour casser les trafics', ideo: { auth: -65, soc: -55 } },
+      { id: 'sante', label: 'Prévention', text: 'La drogue est d\'abord un problème de santé publique.', quote: 'La drogue est un problème de santé', ideo: { auth: -35, eco: -20 } },
+      { id: 'tetes', label: 'Frapper les têtes de réseau', text: 'On remonte l\'argent sale et on frappe les têtes de réseau.', quote: 'Remontons l\'argent sale', ideo: { auth: 40 } },
+      { id: 'guerre', label: 'Guerre totale', text: 'Je ferai la guerre au narcotrafic : armée, prisons de haute sécurité, peines maximales.', quote: 'Je ferai la guerre au narcotrafic', ideo: { auth: 90, soc: 40 } },
+    ],
+  },
 ];
 
 export const THEME_BY_ID: Record<string, Theme> = Object.fromEntries(THEMES.map((t) => [t.id, t]));

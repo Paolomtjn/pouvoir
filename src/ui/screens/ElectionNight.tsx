@@ -1,6 +1,7 @@
 import { useEffect, useState, lazy, Suspense } from 'react';
 import { useGame, useMe } from '../../store';
 import { PolPortrait } from '../components';
+import { tick, jingle, crowd, marseillaise } from '../sound';
 
 const Hemicycle = lazy(() => import('../three/Hemicycle'));
 
@@ -11,14 +12,22 @@ export default function ElectionNight({ idx }: { idx: number }) {
   const e = s.elections[idx];
   const [t, setT] = useState(10);
   const [grow, setGrow] = useState(false);
+  const dispatch = useGame((x) => x.dispatch);
   useEffect(() => {
     if (t <= 0) {
+      jingle();
+      const e0 = s.elections[idx];
+      const mine = e0?.results[0]?.id === ctx.pol.id || e0?.results[0]?.id === ctx.pol.partyId;
+      setTimeout(() => crowd(2.8, true), 400);
+      if (mine) setTimeout(() => marseillaise(), 1800);
       const id = setTimeout(() => setGrow(true), 300);
       return () => clearTimeout(id);
     }
+    tick();
     const id = setTimeout(() => setT(t - 1), 700);
     return () => clearTimeout(id);
   }, [t]);
+  const recent = s.chat.filter((m) => m.text.startsWith('[réaction]') && Date.now() - m.t < 60000).slice(-6);
   if (!e) return null;
   const winner = e.results[0];
   const winPol = s.pols[winner.id];
@@ -60,6 +69,12 @@ export default function ElectionNight({ idx }: { idx: number }) {
               </div>
             ))}
           </div>
+          {s.players.length > 1 && (
+            <div className="row" style={{ justifyContent: 'center', gap: 8, marginTop: 14 }}>
+              {['🎉', '😱', '😂', '💀', '👏', '🤬'].map((e) => <button key={e} className="btn" style={{ fontSize: 22 }} onClick={() => dispatch({ t: 'chat', text: `[réaction] ${e}` })}>{e}</button>)}
+            </div>
+          )}
+          {recent.length > 0 && <div className="center" style={{ marginTop: 8, fontSize: 18 }}>{recent.map((m, i) => <span key={i} style={{ marginRight: 10 }}>{s.players.find((p) => p.id === m.from)?.pseudo} {m.text.replace('[réaction] ', '')}</span>)}</div>}
           <div className="center" style={{ marginTop: 18 }}>
             <button className="btn primary lg" onClick={close}>Fermer</button>
           </div>

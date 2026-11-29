@@ -186,6 +186,7 @@ export function resolveInterview(s: GameState, pl: Player, mediaId: string, answ
       nudge(me, { seg, noto: reach * 2.2, cred: (quality - 0.5) * 4 + ((a.fit ?? 0.5) - 0.45) * 5 });
       if ((a.fit ?? 0.5) < 0.35) {
         moveIdeo(me, a.ideo, 0.05);
+        pl.flags.flipflops = (pl.flags.flipflops ?? 0) + 1;
         note = 'Réponse incohérente avec ton profil : on te reproche de changer de ligne.';
       } else if (success) note = 'Réponse claire et solide.';
       else note = 'Le fond était bon, mais tu as bafouillé.';
@@ -264,7 +265,17 @@ function reactPosts(s: GameState, me: Politician, about: string, good: boolean) 
 }
 
 // ---------- Réseaux sociaux ----------
-export function resolveSocial(s: GameState, pl: Player, platformId: string, themeId: string, stanceId: string, toneId: string): string {
+export interface PostStats {
+  views: number;
+  shares: number;
+  comments: number;
+  positive: number;
+  followersGained: number;
+  touched: { seg: string; v: number }[];
+  viral: boolean;
+  badbuzz: boolean;
+}
+export function resolveSocial(s: GameState, pl: Player, platformId: string, themeId: string, stanceId: string, toneId: string): { text: string; stats: PostStats } {
   const me = s.pols[pl.polId];
   const plat = PLATFORMS.find((p) => p.id === platformId)!;
   const tone = TONES.find((t) => t.id === toneId)!;
@@ -272,7 +283,8 @@ export function resolveSocial(s: GameState, pl: Player, platformId: string, them
   const st: Stance = th.stances.find((x) => x.id === stanceId) ?? th.stances[0];
   const fit = fitOf(me, st.ideo);
   const viral = Math.exp(R.normal(0, 0.8));
-  const views = Math.round(Math.pow(me.notoriete / 100 + 0.05, 0.8) * plat.reach * tone.viral * viral * 900000);
+  const followers = pl.followers?.[platformId] ?? 0;
+  const views = Math.round((Math.pow(me.notoriete / 100 + 0.05, 0.8) * 500000 + followers * 0.35) * plat.reach * tone.viral * viral);
   const seg: Record<string, number> = {};
   for (const sg of SEGMENTS) {
     const appeal = 1 - 2.6 * dist(sg.ideo, st.ideo);
@@ -280,7 +292,14 @@ export function resolveSocial(s: GameState, pl: Player, platformId: string, them
     seg[sg.id] = clamp(appeal * 1.6 * w * Math.min(2, views / 400000) * tone.cred, -3, 3);
   }
   nudge(me, { seg, noto: Math.min(4, views / 300000), cred: (fit - 0.45) * 3 * tone.cred });
-  if (fit < 0.35) moveIdeo(me, st.ideo, 0.04);
+  if (fit < 0.35) {
+    moveIdeo(me, st.ideo, 0.04);
+    pl.flags.flipflops = (pl.flags.flipflops ?? 0) + 1;
+  }
+  if (toneId === 'clash') pl.flags.clashes = (pl.flags.clashes ?? 0) + 1;
+  const gained = Math.round(views * 0.006 * (0.5 + fit) * (toneId === 'clash' ? 0.7 : 1));
+  if (pl.followers) pl.followers[platformId] = (pl.followers[platformId] ?? 0) + gained;
+  let bad = false;
   let risk = tone.risk * (me.traits.includes('gaffeur') ? 2 : 1) * (1 + (60 - me.stats.eloquence) / 100);
   const text = toneId === 'clash' ? `${st.quote}. Pendant que d'autres ${R.pick(['font des promesses', 'dorment', 'se cachent', 'mentent'])}, moi j'agis.` : toneId === 'humour' ? `POV : tu découvres que ${st.quote.toLowerCase()} 😅 #${th.name.split(' ')[0]}` : toneId === 'pedago' ? `🧵 ${th.name} : pourquoi je dis « ${st.quote} ». Les chiffres, les solutions. (1/8)` : toneId === 'emotion' ? `Ce matin j'ai rencontré Sylvie, aide-soignante. Elle m'a dit : « on n'en peut plus ». ${st.quote}.` : toneId === 'coulisses' ? `Dans les coulisses de la campagne 🎬 ${st.quote}.` : `${st.quote}.`;
   addPost(s, me.name, '@' + me.name.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z]/g, '').slice(0, 15), platformId, text, views / 40, s.parties[me.partyId ?? '']?.color, true);
@@ -289,6 +308,7 @@ export function resolveSocial(s: GameState, pl: Player, platformId: string, them
     nudge(me, { symp: -R.range(3, 6), cred: -3, noto: 3 });
     addNews(s, me.countryId, `Bad buzz : le post de ${me.name} sur ${plat.name} provoque un tollé`, 'polemique', 'BFMTV', 'neg');
     schedule(s, pl, 'badbuzz', 0, { src: plat.name });
+    bad = true;
     out += ' ⚠️ BAD BUZZ : ton post est repris partout, pas pour les bonnes raisons.';
   } else if (viral > 2.2) {
     nudge(me, { noto: 4, symp: 2 });
@@ -297,7 +317,9 @@ export function resolveSocial(s: GameState, pl: Player, platformId: string, them
   }
   if (fit < 0.35) out += ' Tes soutiens ne comprennent pas cette prise de position.';
   me.stats.charisme = clamp(me.stats.charisme + 0.1, 0, 99);
-  return out;
+  const positive = Math.round(clamp(50 + Object.values(seg).reduce((a, b) => a + b, 0) * 4 - (bad ? 35 : 0) + (fit - 0.5) * 20, 3, 97));
+  const touched = Object.entries(seg).map(([k, v]) => ({ seg: SEGMENTS.find((x) => x.id === k)?.name ?? k, v: Math.round(v * 10) / 10 })).sort((a, b) => Math.abs(b.v) - Math.abs(a.v)).slice(0, 3);
+  return { text: out, stats: { views, shares: Math.round(views * 0.018 * tone.viral), comments: Math.round(views * 0.004 * (toneId === 'clash' ? 3 : 1)), positive, followersGained: gained, touched, viral: viral > 2.2, badbuzz: bad } };
 }
 
 // ---------- Débats ----------
@@ -353,6 +375,7 @@ export function resolveDebate(s: GameState, pl: Player, rivals: string[], picks:
     const base = (p: Politician) => p.stats.eloquence * 0.5 + p.stats.charisme * 0.3 + p.stats.competence * 0.2;
     let a = base(me) + (1 - dist(mv, st.ideo) * 2.5) * 14 + fitOf(me, st.ideo) * 8 + R.normal(0, 9) - (me.fatigue > 70 ? 8 : 0);
     let b = base(rp) + (1 - dist(mv, rst.ideo) * 2.5) * 14 + 6 + R.normal(0, 9);
+    a += Math.min(3, pl.flags.debatePrep ?? 0) * 4;
     if (BEATS[pick.tactic] === rTactic) a += 12;
     if (BEATS[rTactic] === pick.tactic) b += 12;
     if (me.traits.includes('calme')) a += 4;
@@ -363,6 +386,7 @@ export function resolveDebate(s: GameState, pl: Player, rivals: string[], picks:
     const rl = DEBATE_TACTICS.find((t) => t.id === rTactic)!.label;
     rounds.push({ theme: th.name, me: `${tl} · « ${st.quote} »`, rival: `${rp.name} : ${rl} · « ${rst.quote} »`, rivalTactic: rTactic, win, text: win === true ? 'Tu remportes cet échange.' : win === false ? `${rp.name.split(' ').slice(-1)[0]} prend le dessus.` : 'Match nul sur ce thème.' });
   });
+  pl.flags.debatePrep = 0;
   const total = rounds.length;
   const myPct = clamp(Math.round(((myScore + 0.5) / (total + 1)) * 100 + R.normal(0, 5)), 8, 85);
   const verdict: Record<string, number> = { [me.id]: myPct };

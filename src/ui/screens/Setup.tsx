@@ -9,6 +9,7 @@ import { FR_PARTIES, FR_POLS, FR_CANDIDATES } from '../../data/france';
 import { BACKGROUNDS, TRAITS, PROGRAM_MEASURES } from '../../data/backgrounds';
 import { AXES, ideoLabel } from '../../engine/ideology';
 import { Portrait, regimeLabel, leanColor } from '../components';
+import StyleEditor from '../StyleEditor';
 import { lean } from '../../engine/media';
 import type { Purpose } from '../../App';
 
@@ -53,7 +54,7 @@ export default function Setup({ purpose, onDone, onBack, label }: { purpose: Pur
   const [bg, setBg] = useState('avocat');
   const [traits, setTraits] = useState<string[]>([]);
   const [ideo, setIdeo] = useState<Ideo>({ eco: 0, auth: 0, souv: 0, soc: 0, env: 0 });
-  const [avatar, setAvatar] = useState<Avatar>({ skin: 1, hair: 1, hairColor: 1, face: 0, glasses: false, beard: false, suit: 0 });
+  const [avatar, setAvatar] = useState<Avatar>({ skin: 1, hair: 1, hairColor: 1, face: 0, glasses: false, beard: false, suit: 0, hairStyle: 'court', glassesStyle: 'aucune', beardStyle: 'aucune', outfit: 'costume', tie: 0, pin: 'aucun', watch: 'classique' });
   const [partyMode, setPartyMode] = useState<'new' | 'join'>('new');
   const [joinParty, setJoinParty] = useState('');
   const [pName, setPName] = useState('');
@@ -216,8 +217,8 @@ export default function Setup({ purpose, onDone, onBack, label }: { purpose: Pur
                 <div>
                   <label className="lbl">Genre</label>
                   <div className="row">
-                    <button className={'btn ' + (gender === 'H' ? 'blue' : '')} onClick={() => { setGender('H'); setAvatar({ ...avatar, hair: Math.min(avatar.hair, 3) }); }}>Homme</button>
-                    <button className={'btn ' + (gender === 'F' ? 'blue' : '')} onClick={() => { setGender('F'); setAvatar({ ...avatar, hair: Math.max(avatar.hair, 4), beard: false }); }}>Femme</button>
+                    <button className={'btn ' + (gender === 'H' ? 'blue' : '')} onClick={() => { setGender('H'); setAvatar({ ...avatar, hairStyle: ['carre', 'mi_long', 'long', 'chignon', 'queue'].includes(avatar.hairStyle ?? '') ? 'court' : avatar.hairStyle, outfit: avatar.outfit === 'tailleur' ? 'costume' : avatar.outfit }); }}>Homme</button>
+                    <button className={'btn ' + (gender === 'F' ? 'blue' : '')} onClick={() => { setGender('F'); setAvatar({ ...avatar, hairStyle: ['court', 'raie', 'degrade', 'degarni', 'chauve'].includes(avatar.hairStyle ?? '') ? 'carre' : avatar.hairStyle, beard: false, beardStyle: 'aucune', outfit: avatar.outfit === 'costume' ? 'tailleur' : avatar.outfit, tie: -1 }); }}>Femme</button>
                   </div>
                 </div>
                 <div>
@@ -269,28 +270,9 @@ export default function Setup({ purpose, onDone, onBack, label }: { purpose: Pur
             <Suspense fallback={<div style={{ height: 280 }} />}>
               <Avatar3D a={avatar} color={pColor} height={280} />
             </Suspense>
-            <div className="card col">
-              <h3>Apparence</h3>
-              {(
-                [
-                  ['skin', 'Peau', 6],
-                  ['hair', 'Coiffure', 7],
-                  ['hairColor', 'Couleur des cheveux', 6],
-                  ['face', 'Visage', 3],
-                  ['suit', 'Costume', 6],
-                ] as [keyof Avatar, string, number][]
-              ).map(([k, l, n]) => (
-                <div key={k} className="row">
-                  <span className="small muted" style={{ width: 130 }}>{l}</span>
-                  <button className="btn sm" onClick={() => setAvatar({ ...avatar, [k]: ((avatar[k] as number) - 1 + n) % n })}>◀</button>
-                  <b className="num" style={{ width: 20, textAlign: 'center' }}>{(avatar[k] as number) + 1}</b>
-                  <button className="btn sm" onClick={() => setAvatar({ ...avatar, [k]: ((avatar[k] as number) + 1) % n })}>▶</button>
-                </div>
-              ))}
-              <div className="row">
-                <button className={'btn sm ' + (avatar.glasses ? 'blue' : '')} onClick={() => setAvatar({ ...avatar, glasses: !avatar.glasses })}>Lunettes</button>
-                {gender === 'H' && <button className={'btn sm ' + (avatar.beard ? 'blue' : '')} onClick={() => setAvatar({ ...avatar, beard: !avatar.beard })}>Barbe</button>}
-              </div>
+            <div className="card">
+              <h3>Apparence et style</h3>
+              <StyleEditor value={avatar} onChange={setAvatar} />
             </div>
           </div>
         </div>

@@ -21,6 +21,7 @@ export interface LawDef {
 }
 
 export const LAWS: LawDef[] = [
+  { id: 'loi_finances', name: 'Loi de finances (budget de l\'année)', desc: 'Le budget annuel de l\'État. Le 49.3 est utilisable sans limite pour ce texte.', ideo: {}, portfolio: 'Économie et Finances', fx: { stability: 2 } },
   { id: 'smic', name: 'Hausse du SMIC de 10 %', desc: 'SMIC porté à 1 600 € net.', ideo: { eco: -70 }, portfolio: 'Travail', fx: { growth: -0.2, unemployment: 0.3, deficit: 0.2, seg: { ouvriers: 8, employes: 8, precaires: 6, artisans: -8 }, tension: -10 } },
   { id: 'retraites62', name: 'Abrogation de la réforme des retraites', desc: 'Retour de l\'âge légal à 62 ans.', ideo: { eco: -55 }, portfolio: 'Travail', fx: { deficit: 0.6, growth: -0.1, seg: { ouvriers: 10, employes: 8, retraites: 3, cadres: -4 }, tension: -15 } },
   { id: 'retraites65', name: 'Retraite à 65 ans', desc: 'Report de l\'âge légal à 65 ans.', ideo: { eco: 75 }, portfolio: 'Travail', fx: { deficit: -0.5, growth: 0.1, seg: { ouvriers: -12, employes: -10, cadres: 2, artisans: 4 }, tension: 30 } },
