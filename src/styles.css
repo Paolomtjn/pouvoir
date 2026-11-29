@@ -391,3 +391,12 @@ body.txt-xl .newsitem .src { font-size: 12.5px; }
 /* ---------- « Mes parties » ---------- */
 .save-card { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 10px; background: var(--bg2); border: 1px solid var(--line); }
 .save-card.on { border-color: rgba(212, 175, 55, .55); background: linear-gradient(90deg, rgba(212, 175, 55, .1), var(--bg2)); }
+
+/* ---------- double clic de confirmation ---------- */
+.choice, .answer { position: relative; }
+.armed { border-color: var(--gold) !important; box-shadow: 0 0 0 2px rgba(212, 175, 55, .55), 0 0 18px rgba(212, 175, 55, .25); background: rgba(212, 175, 55, .1) !important; }
+.armed::after { content: '✓ Clique encore pour confirmer'; position: absolute; right: 10px; top: 50%; transform: translateY(-50%); background: var(--gold); color: #1a1408; font-size: 12px; font-weight: 800; padding: 4px 10px; border-radius: 999px; pointer-events: none; white-space: nowrap; animation: fade .15s; z-index: 2; }
+.btn.armed::after { position: static; transform: none; margin-left: 10px; }
+.chiffre-big { font-size: 40px; font-weight: 800; text-align: center; color: var(--gold2); padding: 18px 0; font-variant-numeric: tabular-nums; }
+.chiffre-big span { font-size: 16px; color: var(--muted); font-weight: 600; }
+.chiffre-opt { min-height: 54px; font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; }

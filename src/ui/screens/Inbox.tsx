@@ -118,7 +118,7 @@ function NegoPanel({ msgId }: { msgId: string }) {
       <input type="range" min={0} max={100} value={offer} onChange={(e) => setOffer(+e.target.value)} />
       <div className="row tiny muted" style={{ justifyContent: 'space-between' }}><span>Rien du tout</span><span>Leur dernière demande : {n.theirs}/100</span><span>Tout</span></div>
       <div className="grid g2" style={{ marginTop: 10 }}>
-        {NEGO_TACTICS.map((t) => <button key={t.id} className={'choice' + (tactic === t.id ? ' on' : '')} onClick={() => setTactic(t.id)}><div><div className="t small">{t.label}</div><div className="tiny muted">{t.desc}</div></div></button>)}
+        {NEGO_TACTICS.map((t) => <button key={t.id} data-noconfirm className={'choice' + (tactic === t.id ? ' on' : '')} onClick={() => setTactic(t.id)}><div><div className="t small">{t.label}</div><div className="tiny muted">{t.desc}</div></div></button>)}
       </div>
       <p className="tiny muted">Patience de l'autre camp : {n.patience} tour(s). Tours joués : {n.rounds}.</p>
       <button className="btn primary" style={{ marginTop: 8 }} onClick={go}>Faire cette offre</button>

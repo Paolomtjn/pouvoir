@@ -166,7 +166,7 @@ export default function MeetingGame({ s, me, city, onDone, onCancel }: { s: Game
               <>
                 <p style={{ margin: '12px 0 6px' }}>« {pick.st.quote} »</p>
                 {!fb ? (
-                  <MiniGame key={'m' + round} kind={gameFor(gameSeed, round)} ease={0.6} pressure={round * 0.2} text={pick.st.quote} instant label="Lancer la phrase !" onDone={(_, z) => launch(z)} />
+                  <MiniGame key={'m' + round} kind={gameFor(gameSeed, round)} ease={0.6} pressure={round * 0.08} text={pick.st.quote} instant label="Lancer la phrase !" onDone={(_, z) => launch(z)} />
                 ) : (
                   <p className="fadein" style={{ marginTop: 10 }}><b>{fb}</b></p>
                 )}

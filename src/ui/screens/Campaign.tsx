@@ -130,7 +130,7 @@ export function StrategyCard() {
         <div>
           <div className="small muted" style={{ marginBottom: 6 }}>Ligne</div>
           {LIGNES.map((l) => (
-            <button key={l.id} className={'choice' + (st.ligne === l.id ? ' on' : '')} style={{ marginBottom: 6, width: '100%' }} onClick={() => setSt({ ...st, ligne: l.id })}>
+            <button key={l.id} data-noconfirm className={'choice' + (st.ligne === l.id ? ' on' : '')} style={{ marginBottom: 6, width: '100%' }} onClick={() => setSt({ ...st, ligne: l.id })}>
               <div><div className="t">{st.ligne === l.id ? '● ' : ''}{l.name}</div><div className="tiny muted">{l.desc}</div></div>
             </button>
           ))}
@@ -138,7 +138,7 @@ export function StrategyCard() {
         <div>
           <div className="small muted" style={{ marginBottom: 6 }}>Ton</div>
           {TONS.map((l) => (
-            <button key={l.id} className={'choice' + (st.ton === l.id ? ' on' : '')} style={{ marginBottom: 6, width: '100%' }} onClick={() => setSt({ ...st, ton: l.id })}>
+            <button key={l.id} data-noconfirm className={'choice' + (st.ton === l.id ? ' on' : '')} style={{ marginBottom: 6, width: '100%' }} onClick={() => setSt({ ...st, ton: l.id })}>
               <div><div className="t">{st.ton === l.id ? '● ' : ''}{l.name}</div><div className="tiny muted">{l.desc}</div></div>
             </button>
           ))}

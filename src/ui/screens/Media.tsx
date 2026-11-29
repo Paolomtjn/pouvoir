@@ -303,7 +303,7 @@ function Social() {
           ))}
         </div>
         <p className="tiny muted">{TONES.find((t) => t.id === tone)?.desc} Viralité ×{TONES.find((t) => t.id === tone)?.viral} · risque de bad buzz {Math.round((TONES.find((t) => t.id === tone)?.risk ?? 0) * 100)} %</p>
-        <button className="btn primary lg" disabled={!stance} onClick={publish}>{stance ? 'Publier' : 'Choisis d\'abord ta position'}</button>
+        <button className="btn primary lg" data-confirm disabled={!stance} onClick={publish}>{stance ? 'Publier' : 'Choisis d\'abord ta position'}</button>
         {out && <div className="outcome fadein">{out}</div>}
         {stats && (
           <div className="grid g3 fadein" style={{ gap: 8 }}>

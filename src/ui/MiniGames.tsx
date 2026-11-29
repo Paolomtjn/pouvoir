@@ -4,14 +4,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { TimingBar, easyGames, type Zone } from './TimingGame';
 
-export type GameKind = 'timing' | 'souffle' | 'phrase' | 'fil' | 'euh';
-const ALL: GameKind[] = ['timing', 'souffle', 'phrase', 'fil', 'euh'];
+// Trois jeux simples et calmes : les jeux trop rapides (« Garde le fil », « Chasse les euh ») ont été retirés.
+export type GameKind = 'timing' | 'souffle' | 'chiffre';
+const ALL: GameKind[] = ['timing', 'souffle', 'chiffre'];
 export const GAME_INFO: Record<GameKind, { name: string; ico: string; rate: string }> = {
   timing: { name: 'Le bon moment', ico: '⏱️', rate: '😬 Tu bafouilles…' },
   souffle: { name: 'Prends ton souffle', ico: '🫁', rate: '😬 Tu t\'emballes, la phrase sort de travers…' },
-  phrase: { name: 'Remets ta phrase dans l\'ordre', ico: '🧩', rate: '😬 Tu t\'emmêles dans ta phrase…' },
-  fil: { name: 'Garde le fil', ico: '🎯', rate: '😬 Tu perds le fil…' },
-  euh: { name: 'Chasse les « euh »', ico: '🗯️', rate: '😬 « Euh… » : ça s\'entend.' },
+  chiffre: { name: 'Le bon chiffre', ico: '🔢', rate: '😬 Mauvais chiffre… les fact-checkeurs vont adorer.' },
 };
 
 /** Option du menu Confort : ne garder que « le bon moment ». */
@@ -31,7 +30,7 @@ export function MiniGame({ kind, ease, pressure, text, label, instant, onDone }:
   ease: number;
   /** 0 à 1 : la pression (hostilité, casserole, fin de meeting) */
   pressure: number;
-  /** ta phrase, pour « Remets ta phrase dans l'ordre » */
+  /** ta phrase (pas utilisée par les jeux actuels, gardée pour de futurs mini-jeux) */
   text?: string;
   label: string;
   /** le parent affiche lui-même le résultat */
@@ -58,13 +57,11 @@ export function MiniGame({ kind, ease, pressure, text, label, instant, onDone }:
     <div className="minigame">
       <div className="minigame-h"><span className="chip gold">{info.ico} {info.name}</span></div>
       {kind === 'timing' ? (
-        <TimingBar half={0.11 + e * 0.19} speed={0.0017 + p * 0.0011} label={label} instant={instant} hint="Clique (ou Espace) quand le curseur passe dans la zone dorée. Raté, tu bafouilles." onDone={onDone} />
+        <TimingBar half={0.13 + e * 0.19} speed={0.0011 + p * 0.0005} label={label} instant={instant} hint="Clique (ou Espace) quand le curseur passe dans la zone dorée. Raté, tu bafouilles." onDone={onDone} />
       ) : (
         <>
           {!res && kind === 'souffle' && <Souffle ease={e} pressure={p} end={end} />}
-          {!res && kind === 'phrase' && <Phrase ease={e} pressure={p} text={text ?? ''} end={end} />}
-          {!res && kind === 'fil' && <Fil ease={e} pressure={p} end={end} />}
-          {!res && kind === 'euh' && <Euh ease={e} pressure={p} end={end} />}
+          {!res && kind === 'chiffre' && <Chiffre ease={e} pressure={p} end={end} />}
           {res && !instant && (
             <p className={'fadein timing-res ' + res.zone}>
               {res.zone === 'parfait' ? '🎯 Parfait : phrase nette, ton assuré.' : res.zone === 'bon' ? '👍 Réponse fluide, sans accroc.' : info.rate}
@@ -100,9 +97,9 @@ function useFrame(fn: (dt: number, t: number) => void) {
 /** Maintiens le bouton : la jauge se remplit. Relâche quand elle est dans la zone dorée. Trop tard, tu t'emballes. */
 function Souffle({ ease, pressure, end }: GameProps) {
   const easy = easyGames();
-  const h = Math.min(0.2, (0.08 + ease * 0.1) * (easy ? 1.45 : 1));
+  const h = Math.min(0.24, (0.1 + ease * 0.1) * (easy ? 1.45 : 1));
   const target = useMemo(() => 0.5 + Math.random() * 0.28, []);
-  const speed = (0.42 + pressure * 0.3) * (easy ? 0.75 : 1);
+  const speed = (0.28 + pressure * 0.12) * (easy ? 0.75 : 1);
   const [fill, setFill] = useState(0);
   const f = useRef(0);
   const holding = useRef(false);
@@ -160,165 +157,75 @@ function Souffle({ ease, pressure, end }: GameProps) {
   );
 }
 
-// ------------------------------------------------------------------ 🧩 Remets ta phrase dans l'ordre
-function chunksOf(text: string): string[] {
-  const words = text.replace(/[«»"“”]/g, '').replace(/\s+/g, ' ').trim().split(' ').filter(Boolean).slice(0, 12);
-  if (words.length < 3) return ['Je m\'engage', 'devant vous', 'ce soir'];
-  const n = words.length <= 5 ? 3 : 4;
-  const out: string[] = [];
-  for (let i = 0; i < n; i++) out.push(words.slice(Math.round((i * words.length) / n), Math.round(((i + 1) * words.length) / n)).join(' '));
-  return out.filter(Boolean);
-}
-/** Les morceaux de ta phrase arrivent dans le désordre : clique-les dans le bon ordre avant la fin du temps. */
-function Phrase({ ease, pressure, text, end }: GameProps & { text: string }) {
+// ------------------------------------------------------------------ 🔢 Le bon chiffre
+/** Les chiffres qu'on cite à l'antenne : une valeur, son unité, et une décimale ou non. */
+const FIGURES: { u: string; dec: boolean; min: number; max: number }[] = [
+  { u: '% de chômage', dec: true, min: 5, max: 9.9 },
+  { u: 'milliards d\'euros', dec: false, min: 8, max: 95 },
+  { u: '% d\'inflation', dec: true, min: 1.1, max: 6.9 },
+  { u: '000 logements', dec: false, min: 120, max: 980 },
+  { u: '000 policiers', dec: false, min: 110, max: 160 },
+  { u: '% de déficit', dec: true, min: 3.1, max: 6.8 },
+  { u: 'euros de SMIC net', dec: false, min: 1350, max: 1650 },
+  { u: 'lits d\'hôpital fermés', dec: false, min: 2100, max: 9800 },
+  { u: 'ans de retraite', dec: true, min: 60.5, max: 64.9 },
+];
+const fmtNum = (v: number, dec: boolean) => (dec ? v.toFixed(1).replace('.', ',') : Math.round(v).toLocaleString('fr-FR'));
+/** Un chiffre s'affiche un instant ; il faut ensuite retrouver le bon parmi quatre, vite. */
+function Chiffre({ ease, pressure, end }: GameProps) {
   const easy = easyGames();
-  const chunks = useMemo(() => chunksOf(text), [text]);
-  const order = useMemo(() => {
-    let o = chunks.map((_, i) => i);
-    for (let k = 0; k < 8 && o.every((v, i) => v === i); k++) o = o.slice().sort(() => Math.random() - 0.5);
-    return o;
-  }, [chunks]);
-  const T = (5.5 + ease * 5) * (easy ? 1.4 : 1) * (1 - pressure * 0.2);
-  const [placed, setPlaced] = useState(0);
-  const [used, setUsed] = useState<number[]>([]);
-  const [errors, setErrors] = useState(0);
-  const [left, setLeft] = useState(T);
-  const [shake, setShake] = useState<number | null>(null);
-  const over = useRef(false);
-  const leftRef = useRef(T);
-  useFrame((dt) => {
-    if (over.current) return;
-    leftRef.current = Math.max(0, leftRef.current - dt);
-    setLeft(leftRef.current);
-    if (leftRef.current <= 0) {
-      over.current = true;
-      end((placed / chunks.length) * 0.45);
-    }
-  });
-  const tap = (idx: number) => {
-    if (over.current) return;
-    if (chunks[idx] === chunks[placed]) {
-      const np = placed + 1;
-      setPlaced(np);
-      setUsed([...used, idx]);
-      if (np === chunks.length) {
-        over.current = true;
-        let sc = 0.55 + 0.45 * (leftRef.current / T) - 0.12 * errors;
-        if (errors >= 3) sc = Math.min(sc, 0.45);
-        end(sc);
-      }
-    } else {
-      setErrors(errors + 1);
-      setShake(idx);
-      setTimeout(() => setShake(null), 350);
-    }
-  };
-  return (
-    <div className="timing">
-      <p className="tiny muted">Ta phrase arrive en morceaux : clique-les dans le bon ordre avant la fin du temps. Chaque erreur te coûte.</p>
-      <div className="phrase-line">« {chunks.slice(0, placed).join(' ')}{placed < chunks.length ? ' …' : ''} »</div>
-      <div className="bar" style={{ height: 6, margin: '8px 0 10px' }}><i style={{ width: `${(left / T) * 100}%`, background: left / T > 0.35 ? 'var(--gold)' : 'var(--red)' }} /></div>
-      <div className="row wrap" style={{ gap: 8 }}>
-        {order.filter((idx) => !used.includes(idx)).map((idx) => (
-          <button key={idx} className={'btn phrase-chunk' + (shake === idx ? ' shake' : '')} onClick={() => tap(idx)}>{chunks[idx]}</button>
-        ))}
-      </div>
-      {errors > 0 && <p className="tiny" style={{ color: '#fca5a5', marginTop: 6 }}>{errors} erreur{errors > 1 ? 's' : ''}</p>}
-    </div>
-  );
-}
-
-// ------------------------------------------------------------------ 🎯 Garde le fil
-/** Le point doré bouge (le journaliste te coupe, relance…) : garde ton curseur ou ton doigt dessus. */
-function Fil({ ease, pressure, end }: GameProps) {
-  const easy = easyGames();
-  const box = useRef<HTMLDivElement>(null);
-  const r = (24 + ease * 16) * (easy ? 1.3 : 1);
-  const D = 3.6;
-  const w = (1.05 + pressure * 0.8) * (easy ? 0.75 : 1);
-  const ptr = useRef<{ x: number; y: number } | null>(null);
-  const [tgt, setTgt] = useState({ x: 0.5, y: 0.5 });
-  const [on, setOn] = useState(false);
-  const [started, setStarted] = useState(false);
-  const st = useRef({ started: false, t: 0, onT: 0, over: false, phase: Math.random() * 6 });
-  const [prog, setProg] = useState(0);
-  useFrame((dt) => {
-    const k = st.current;
-    const el = box.current;
-    if (!el || k.over) return;
-    const W = el.clientWidth;
-    const H = el.clientHeight;
-    let x = 0.5;
-    let y = 0.5;
-    if (k.started) {
-      k.t += dt;
-      x = 0.5 + 0.38 * Math.sin(k.t * w + k.phase);
-      y = 0.5 + 0.3 * Math.sin(k.t * w * 1.37 + k.phase * 0.7);
-    }
-    setTgt({ x, y });
-    const P = ptr.current;
-    const inside = !!P && Math.hypot(P.x - x * W, P.y - y * H) <= r;
-    setOn(inside);
-    if (!k.started) {
-      if (inside) {
-        k.started = true;
-        setStarted(true);
-      }
-      return;
-    }
-    if (inside) k.onT += dt;
-    setProg(k.t / D);
-    if (k.t >= D) {
-      k.over = true;
-      const frac = k.onT / D;
-      end(frac >= 0.6 ? 0.5 + (0.5 * (frac - 0.6)) / 0.4 : (frac / 0.6) * 0.45);
-    }
-  });
-  const move = (ev: React.PointerEvent) => {
-    const b = box.current!.getBoundingClientRect();
-    ptr.current = { x: ev.clientX - b.left, y: ev.clientY - b.top };
-  };
-  return (
-    <div className="timing">
-      <p className="tiny muted">{started ? 'Ne le lâche pas !' : 'Pose ton curseur (ou ton doigt) sur le point doré pour commencer, puis suis-le sans le lâcher.'}</p>
-      <div ref={box} className="fil-box" onPointerMove={move} onPointerDown={move} onPointerLeave={() => (ptr.current = null)}>
-        <div className={'fil-dot' + (on ? ' on' : '')} style={{ left: `calc(${tgt.x * 100}% - ${r}px)`, top: `calc(${tgt.y * 100}% - ${r}px)`, width: r * 2, height: r * 2 }} />
-      </div>
-      <div className="bar" style={{ height: 6, marginTop: 8 }}><i style={{ width: `${Math.min(1, prog) * 100}%`, background: 'var(--gold)' }} /></div>
-    </div>
-  );
-}
-
-// ------------------------------------------------------------------ 🗯️ Chasse les « euh »
-const TICS = ['euh…', 'bah…', 'en fait…', 'voilà…', 'du coup…', 'hum…', 'genre…', 'bon…'];
-/** Les tics de langage surgissent : clique chacun avant qu'il ne t'échappe. */
-function Euh({ ease, pressure, end }: GameProps) {
-  const easy = easyGames();
-  const N = 6;
-  const life = (0.8 + ease * 0.8) * (easy ? 1.4 : 1) * (1 - pressure * 0.25);
-  const spawns = useMemo(() => Array.from({ length: N }, (_, i) => ({ id: i, word: TICS[Math.floor(Math.random() * TICS.length)], x: 6 + Math.random() * 74, y: 8 + Math.random() * 64, t0: 0.5 + i * 0.75 })), []);
-  const [now, setNow] = useState(0);
-  const [caught, setCaught] = useState<number[]>([]);
-  const c = useRef<number[]>([]);
+  const q = useMemo(() => {
+    const f = FIGURES[Math.floor(Math.random() * FIGURES.length)];
+    const raw = f.min + Math.random() * (f.max - f.min);
+    const v = f.dec ? Math.round(raw * 10) / 10 : Math.round(raw);
+    // des pièges qui ressemblent : chiffres inversés, ordre de grandeur, petit écart
+    const s0 = fmtNum(v, f.dec);
+    const swapped = Number(s0.replace(/\s/g, '').replace(',', '.').split('').reverse().join('').replace(/^\./, '0.'));
+    const cands = [v * (f.dec ? 1.15 : 1.2), v * (f.dec ? 0.85 : 0.8), swapped, v + (f.dec ? 0.4 : Math.max(2, v * 0.07)), v - (f.dec ? 0.3 : Math.max(2, v * 0.05))]
+      .map((x) => (f.dec ? Math.round(x * 10) / 10 : Math.round(x)))
+      .filter((x) => x > 0 && fmtNum(x, f.dec) !== s0);
+    const traps = [...new Set(cands.map((x) => fmtNum(x, f.dec)))].slice(0, 3);
+    const opts = [s0, ...traps].sort(() => Math.random() - 0.5);
+    return { u: f.u, good: s0, opts };
+  }, []);
+  const show = (2.4 + ease * 1.2) * (easy ? 1.4 : 1);
+  const limit = (8 + ease * 3) * (easy ? 1.4 : 1);
+  const [phase, setPhase] = useState<'voir' | 'choisir'>('voir');
+  const [left, setLeft] = useState(limit);
+  const t0 = useRef(0);
   const over = useRef(false);
   useFrame((_, t) => {
     if (over.current) return;
-    setNow(t);
-    if (t > spawns[N - 1].t0 + life + 0.1) {
+    if (t < show) return;
+    if (!t0.current) {
+      t0.current = t;
+      setPhase('choisir');
+    }
+    const l = Math.max(0, limit - (t - t0.current));
+    setLeft(l);
+    if (l <= 0) {
       over.current = true;
-      const k = c.current.length;
-      end(k >= 4 ? 0.5 + (0.5 * (k - 4)) / (N - 4) : (k / 4) * 0.45);
+      end(0.1);
     }
   });
+  const pick = (o: string) => {
+    if (over.current || phase !== 'choisir') return;
+    over.current = true;
+    end(o === q.good ? 0.55 + 0.45 * (left / limit) : 0.2);
+  };
   return (
     <div className="timing">
-      <p className="tiny muted">Les tics de langage arrivent : clique sur chaque « euh » avant qu'il ne t'échappe. Il en faut au moins 4 sur {N}.</p>
-      <div className="fil-box">
-        {spawns.filter((b) => now >= b.t0 && now < b.t0 + life && !caught.includes(b.id)).map((b) => (
-          <button key={b.id} className="euh-bubble" style={{ left: `${b.x}%`, top: `${b.y}%` }} onPointerDown={() => { if (!c.current.includes(b.id)) { c.current = [...c.current, b.id]; setCaught(c.current); } }}>{b.word}</button>
-        ))}
-      </div>
-      <p className="tiny muted" style={{ marginTop: 6 }}>Attrapés : <b>{caught.length}</b> / {N}</p>
+      <p className="tiny muted">{phase === 'voir' ? 'Retiens bien ce chiffre : tu vas devoir le citer !' : 'Lequel était le bon ? Vite !'}</p>
+      {phase === 'voir' ? (
+        <div className="chiffre-big">{q.good} <span>{q.u}</span></div>
+      ) : (
+        <>
+          <div className="bar" style={{ height: 6, margin: '8px 0 10px' }}><i style={{ width: `${(left / limit) * 100}%`, background: left / limit > 0.35 ? 'var(--gold)' : 'var(--red)' }} /></div>
+          <div className="grid g2" style={{ gap: 8 }}>
+            {q.opts.map((o) => <button key={o} className="btn chiffre-opt" onClick={() => pick(o)}>{o} <span className="tiny muted">{q.u}</span></button>)}
+          </div>
+        </>
+      )}
     </div>
   );
 }
