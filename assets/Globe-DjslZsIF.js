@@ -1,4 +1,4 @@
-import{Z as e,a as t,i as n,n as r,o as i,r as a,tt as o,v as s}from"./index-DMooCzUc.js";import{a as c,h as l,i as u,m as d,n as f,p,r as m,t as h,v as g}from"./react-three-fiber.esm-CrX6flXx.js";import{t as _}from"./OrbitControls-BdEK9yJB.js";var v=parseInt(`187`.replace(/\D+/g,``)),y=o(e()),b=class extends d{constructor(){super({uniforms:{time:{value:0},fade:{value:1}},vertexShader:`
+import{Z as e,a as t,i as n,n as r,o as i,r as a,tt as o,v as s}from"./index-CvZ-4PPC.js";import{a as c,h as l,i as u,m as d,n as f,p,r as m,t as h,v as g}from"./react-three-fiber.esm-DDJeK6x6.js";import{t as _}from"./OrbitControls-Cnog-T08.js";var v=parseInt(`187`.replace(/\D+/g,``)),y=o(e()),b=class extends d{constructor(){super({uniforms:{time:{value:0},fade:{value:1}},vertexShader:`
       uniform float time;
       attribute float size;
       varying vec3 vColor;
