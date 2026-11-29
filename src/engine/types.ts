@@ -493,6 +493,8 @@ export interface GameState {
   v: number;
   /** l'identifiant de la partie dans « Mes parties » (une sauvegarde par partie) */
   saveId?: string;
+  /** partie à deux en réseau : le salon à rouvrir quand on la reprend depuis « Mes parties » */
+  salon?: { code: string; kind: 'peer' | 'ws' };
   seed: number;
   rng: number;
   day: number; // jour 0 = date de départ

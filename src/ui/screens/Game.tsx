@@ -45,6 +45,7 @@ export default function Game() {
   const ffBusy = useGame((x) => !!(x as any).ffBusy);
   const toggleRun = useGame((x) => x.toggleRun);
   const role = useGame((x) => x.role);
+  const netStatus = useGame((x) => x.netStatus);
   const overlay = useGame((x) => x.overlay);
   const handoff = useGame((x) => x.handoff);
   const takeHandoff = useGame((x) => x.takeHandoff);
@@ -106,7 +107,7 @@ export default function Game() {
         <div className="brand">POUVOIR<small>{hotseat ? '🎮 ' : ''}{pl.pseudo} · {pol.name}</small></div>
         <div className="date">
           <b>{fmtDay(s, s.day, true)}</b>
-          <span>{chef ? country.leaderTitle : pol.role}</span>
+          {/* rien de politique en haut de l'écran : ta fonction est dans « Mon histoire » */}
         </div>
         <div className="slots" title="Créneaux d'agenda cette semaine">
           {Array.from({ length: pl.creneauxMax }, (_, i) => (
@@ -154,6 +155,7 @@ export default function Game() {
       <SideNav items={nav.filter((n) => n.show !== false && (!focusMode || ['accueil', 'inbox', 'agenda', 'debat', 'gouv', 'campagne', 'options'].includes(n.id)))} tab={tab} setTab={setTab} />
       <div className={'main' + (full ? ' full' : '')}>
         <Suspense fallback={<div className="muted">Chargement…</div>}>
+          {role === 'client' && netStatus !== 'connecté' && <div className="card hl" style={{ marginBottom: 12 }}>🔌 Connexion perdue avec l'autre appareil : reconnexion automatique en cours… Ta partie est gardée par l'hôte, rien n'est perdu.</div>}
           <FirstVisit tab={tab} />
           {tab === 'accueil' && <Dashboard />}
           {tab === 'inbox' && <Inbox />}

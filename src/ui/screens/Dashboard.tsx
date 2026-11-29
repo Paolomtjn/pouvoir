@@ -12,6 +12,7 @@ import { indicators } from '../../engine/v2';
 import { explain } from '../../engine/v3';
 import { THEME_BY_ID } from '../../data/themes';
 import { useState, lazy, Suspense } from 'react';
+import { BACKGROUNDS, TRAITS } from '../../data/backgrounds';
 import { upcoming } from '../../engine/rythme';
 import { heirsOf } from '../../engine/roles';
 import { ROLES, ROLE_BY_ID } from '../../engine/roles2';
@@ -52,10 +53,8 @@ export default function Dashboard() {
         </div>
         <div>
           <h1 style={{ fontSize: 28 }}>{pol.name}</h1>
-          {/* ta fonction, ton parti et ta famille politique sont dans « Mon histoire » */}
-          <div className="row wrap" style={{ gap: 6, marginTop: 6 }}>
-            <span className="chip">{country.name}</span>
-          </div>
+          {/* qui tu es, sans rien de politique (ta fonction, ton parti et tes idées sont dans « Mon histoire ») */}
+          <WhoAmI />
         </div>
         <div className="right hide-md"><FoldAll /></div>
       </div>
@@ -164,6 +163,24 @@ export default function Dashboard() {
           ))}
         </Fold>
       </div>
+    </div>
+  );
+}
+
+// métiers et traits qui ne disent rien de tes idées politiques
+const PRIVATE_BG = ['syndicaliste', 'heritier', 'militant', 'associatif'];
+const NEUTRAL_TRAITS = ['bosseur', 'impulsif', 'integre', 'mediatique', 'gaffeur', 'stratege', 'negociateur', 'calme', 'parano'];
+function WhoAmI() {
+  const { s, pol, country } = useMe()!;
+  const bg = BACKGROUNDS.find((b) => b.id === pol.background);
+  const traits = pol.traits.filter((t) => NEUTRAL_TRAITS.includes(t)).map((t) => TRAITS.find((x) => x.id === t)?.name).filter(Boolean).slice(0, 2);
+  return (
+    <div className="row wrap" style={{ gap: 6, marginTop: 6 }}>
+      <span className="chip">🎂 {pol.age} ans</span>
+      {bg && !PRIVATE_BG.includes(bg.id) && <span className="chip">💼 {bg.name}</span>}
+      {traits.map((t) => <span key={t} className="chip">✨ {t}</span>)}
+      <span className="chip">📍 {country.name}</span>
+      <span className="chip">📅 Jour {s.day + 1} de ta partie</span>
     </div>
   );
 }

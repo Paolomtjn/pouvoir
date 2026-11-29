@@ -27,6 +27,15 @@ export default function Menu({ onSolo, onHost, onJoin, onHotseat, onSalon }: { o
   const [showLoad, setShowLoad] = useState(false);
   const [count, setCount] = useState(0);
   const [addrs, setAddrs] = useState<string[]>([]);
+  // le dernier salon rejoint (moins de 2 jours) : on peut y revenir d'un clic, sans recréer de personnage
+  const lastSalon = (() => {
+    try {
+      const m = JSON.parse(localStorage.getItem('pouvoir_salon') ?? 'null');
+      return m && Date.now() - m.at < 2 * 86400000 ? (m as { code: string; kind: 'peer' | 'ws' }) : null;
+    } catch {
+      return null;
+    }
+  })();
   useEffect(() => {
     localServerAvailable().then((ok) => {
       setLocal(ok);
@@ -55,6 +64,11 @@ export default function Menu({ onSolo, onHost, onJoin, onHotseat, onSalon }: { o
         <button className="btn lg block" onClick={() => { localStorage.setItem('pouvoir_tuto', '0'); useGame.getState().startSolo({ pseudo: 'Élève', mode: 'carriere', countryId: '250', custom: { name: 'Camille Durand', gender: 'F', age: 38, background: 'avocat', traits: ['mediatique'], ideo: { eco: 0, auth: 0, souv: 0, soc: -10, env: 20 }, avatar: { skin: 1, hair: 4, hairColor: 2, face: 0, glasses: false, beard: false, suit: 0, outfit: 'costume' } as any }, newParty: { name: 'Nouvel Élan', short: 'NÉ', color: '#14b8a6', slogan: 'Le temps du renouveau' } }); }}>
           🎓 Tutoriel : une première partie guidée
         </button>
+        {lastSalon && (
+          <button className="btn lg block blue" onClick={() => useGame.getState().rejoinSalon()}>
+            ↩︎ Revenir dans le salon {lastSalon.code}
+          </button>
+        )}
         <button className={'btn lg block ' + (save ? '' : 'primary')} onClick={onSolo}>
           Nouvelle partie solo
         </button>

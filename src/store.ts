@@ -47,6 +47,10 @@ interface Store {
   joinGame: (code: string, kind: 'peer' | 'ws', setup: PlayerSetup, t?: Transport) => void;
   /** le salon en ligne : même code pour les deux, le premier arrivé ouvre */
   salon: (code: string, setup: PlayerSetup, local?: boolean) => Promise<void>;
+  /** l'invité revient dans son salon (après une coupure), sans recréer de personnage */
+  rejoinSalon: () => boolean;
+  /** l'hôte rouvre le salon d'une partie à deux reprise depuis « Mes parties » */
+  resumeHost: (s: GameState) => void;
   dispatch: (a: Action) => Promise<ActResult>;
   toggleRun: () => void;
   setSpeed: (n: number) => void;
@@ -151,6 +155,45 @@ export const useGame = create<Store>((set, get) => {
     loop = setTimeout(step, st.speed);
   };
 
+  /** L'hôte écoute l'autre joueur ; s'il part, la partie continue et il peut revenir avec le même code. */
+  const attachHost = (t: Transport) => {
+    t.onMessage(handleHostMessage);
+    t.onStatus((status, info) => {
+      if (get().transport !== t) return;
+      set({ netStatus: status === 'open' ? 'connecté' : status === 'closed' ? 'déconnecté' : 'erreur : ' + (info ?? '') });
+      if (status === 'open') broadcast(true);
+      if (status === 'closed') get().notify('L\'autre joueur s\'est déconnecté. La partie continue : il revient tout seul dès que sa connexion repart.');
+    });
+  };
+  // l'invité : s'il perd la connexion (mise en veille, Wi-Fi qui coupe), il se reconnecte tout seul
+  let retry: ReturnType<typeof setTimeout> | null = null;
+  let tries = 0;
+  const connectClient = (code: string, kind: 'peer' | 'ws', setup: PlayerSetup, t0?: Transport) => {
+    if (retry) { clearTimeout(retry); retry = null; }
+    const old = get().transport;
+    const t = t0 ?? (kind === 'ws' ? wsConnect(code, 'client') : peerJoin(code));
+    set({ transport: t });
+    if (old && old !== t) old.close();
+    t.onMessage(handleClientMessage);
+    t.onStatus((status, info) => {
+      if (get().transport !== t || get().role !== 'client') return;
+      if (status === 'open') {
+        tries = 0;
+        set({ netStatus: 'connecté' });
+        t.send({ type: 'hello', setup, v: NET_V });
+        return;
+      }
+      set({ netStatus: status === 'closed' ? 'reconnexion…' : 'reconnexion… (' + (info ?? 'erreur') + ')' });
+      if (retry) return;
+      if (tries++ < 100) {
+        retry = setTimeout(() => {
+          retry = null;
+          if (get().role === 'client' && get().transport === t) connectClient(code, kind, setup);
+        }, 3000);
+      } else get().notify('Impossible de retrouver l\'autre appareil. Reviens dans le salon depuis le menu.');
+    });
+  };
+
   const handleHostMessage = (msg: any) => {
     const st = get();
     const s = st.s;
@@ -249,25 +292,38 @@ export const useGame = create<Store>((set, get) => {
       const code = code0 ?? makeCode();
       const s = migrate(createGame((Math.random() * 2 ** 31) | 0, [setup]));
       applySetupOptions(s, [setup]);
+      s.salon = { code, kind };
       const t = t0 ?? (kind === 'ws' ? wsConnect(code, 'host') : peerHost(code));
-      t.onMessage(handleHostMessage);
-      t.onStatus((status, info) => {
-        set({ netStatus: status === 'open' ? 'connecté' : status === 'closed' ? 'déconnecté' : 'erreur : ' + (info ?? '') });
-        if (status === 'open') broadcast(true);
-        if (status === 'closed') get().notify('L\'autre joueur s\'est déconnecté. La partie continue, il pourra revenir avec le même code.');
-      });
+      attachHost(t);
       set({ s, role: 'host', me: 'p1', code, transport: t, netKind: kind, screen: 'lobby', netStatus: 'en attente du joueur 2…' });
       get().save();
     },
+    resumeHost: (s0) => {
+      const s = migrate(s0);
+      const sal = s.salon!;
+      for (const p of s.players) p.ready = false;
+      const t = sal.kind === 'ws' ? wsConnect(sal.code, 'host') : peerHost(sal.code);
+      attachHost(t);
+      set({ s, role: 'host', me: 'p1', code: sal.code, transport: t, netKind: sal.kind, screen: 'game', tab: 'accueil', handoff: null, overlay: null, netStatus: 'en attente de l\'autre joueur…' });
+      get().save();
+      get().notify(`Salon ${sal.code} rouvert : sur l'autre appareil, « Revenir dans le salon ».`);
+    },
     joinGame: (code, kind, setup, t0) => {
-      const t = t0 ?? (kind === 'ws' ? wsConnect(code.toUpperCase(), 'client') : peerJoin(code.toUpperCase()));
-      t.onMessage(handleClientMessage);
-      t.onStatus((status, info) => {
-        set({ netStatus: status === 'open' ? 'connecté' : status === 'closed' ? 'déconnecté' : 'erreur : ' + (info ?? '') });
-        if (status === 'open') t.send({ type: 'hello', setup, v: NET_V });
-        if (status === 'closed') get().notify('Connexion perdue avec l\'hôte.');
-      });
-      set({ role: 'client', me: 'p2', code: code.toUpperCase(), transport: t, netKind: kind, screen: 'lobby', netStatus: 'connexion…', pendingSetup: setup });
+      const c = code.toUpperCase();
+      set({ role: 'client', me: 'p2', code: c, netKind: kind, screen: 'lobby', netStatus: 'connexion…', pendingSetup: setup });
+      try { localStorage.setItem('pouvoir_salon', JSON.stringify({ code: c, kind, setup, at: Date.now() })); } catch { /* rien */ }
+      tries = 0;
+      connectClient(c, kind, setup, t0);
+    },
+    rejoinSalon: () => {
+      try {
+        const m = JSON.parse(localStorage.getItem('pouvoir_salon') ?? 'null');
+        if (!m?.code) return false;
+        get().joinGame(m.code, m.kind, m.setup);
+        return true;
+      } catch {
+        return false;
+      }
     },
     salon: async (code, setup, local) => {
       const kind = local ? 'ws' : 'peer';
@@ -543,7 +599,9 @@ export async function loadGame(id: string) {
   if (st.s) st.quit();
   const s = JSON.parse(raw) as GameState;
   s.saveId = id;
-  loadState(s, meta?.mode === 'hotseat');
+  // une partie à deux en réseau : on rouvre le salon, le second joueur garde son personnage
+  if (meta?.online && s.salon && s.players.length > 1) useGame.getState().resumeHost(s);
+  else loadState(s, meta?.mode === 'hotseat');
   return true;
 }
 /** Supprimer une partie (pour de bon). */
