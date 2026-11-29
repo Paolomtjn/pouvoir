@@ -10,6 +10,14 @@ Aucune IA ne tourne dans le jeu : tout est calculé par le code. Une fois instal
 
 Sur l'iPad : ouvre ce lien dans Safari → bouton Partager → « Sur l'écran d'accueil ». Ouvre-le une fois avec du réseau : ensuite le jeu marche **entièrement hors ligne** (mode avion compris).
 
+## L'application pour Mac
+
+```bash
+npm run mac
+```
+
+Construit `Pouvoir.app` (le jeu complet, hors ligne, avec un mini serveur local intégré) et l'installe dans Applications. Les sauvegardes restent sur le Mac. Pour l'imprimer en PDF, le « livre de ta vie » s'ouvre avec la fenêtre d'impression du Mac.
+
 ## Lancer le jeu sur le Mac (version de développement)
 
 ```bash
@@ -48,6 +56,18 @@ Le terminal affiche une adresse du style `http://192.168.x.x:8787`. Ouvre-la sur
 - **Curseur démocratie ↔ dictature** : mesures d'exception, pleins pouvoirs, élections truquées ou reportées… et leurs conséquences (manifestations, sanctions de l'UE, coup d'État).
 - **Monde** : globe 3D, ~180 pays avec leurs dirigeants au 29/11/2026, élections, coups d'État, conflits en cours.
 - **À deux** : téléphone rouge (chat), pacte écrit (le jeu repère les trahisons), cohabitation, débat entre les deux joueurs, financement secret, opérations de déstabilisation, objectifs secrets.
+
+### Nouveautés de la V4 (le tome 2 des idées : 403 sur 419, et 30 du tome 1)
+
+- **Ton réseau** : relations, rancunes, faveurs, SMS des personnalités, ripostes des IA, parrain de carrière.
+- **Groupes d'intérêt et la rue** : 16 groupes avec leurs revendications, mouvements sociaux, convergence des luttes.
+- **Les Français du quotidien** : huit personnages, prix du quotidien, micro-trottoir, courrier.
+- **Mini-jeux** : négociation, discours, conférence de presse, journées heure par heure, cellule de crise, marché du dimanche, garde à vue et procès.
+- **Rôles** : journaliste politique (et duel contre un candidat), dauphin, rédemption, mémoires.
+- **Parlement et partis** : députés un par un, questions au gouvernement, budget à voter à temps, censure, courants, congrès, primaires, européennes 2029, municipales 2032.
+- **Contenu** : 230 nouveaux événements en données, 10 crises en épisodes, 30 lois, 5 thèmes, zone grise.
+- **Ton histoire** : encyclopédie, journal, courbes, succès, livre de ta vie, documentaire.
+- **Outils** : `npm run check:data` vérifie les fichiers de données ; `npm run test:sim` teste aussi les sauvegardes des V1 à V3 et écrit `docs/rapport-equilibrage.md`.
 
 ### Nouveautés de la V3 (tout le top 40 des idées)
 

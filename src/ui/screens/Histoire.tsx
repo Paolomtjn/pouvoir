@@ -1,3 +1,4 @@
+import { jingle } from '../sound';
 // La mémoire de la partie : encyclopédie (2K-01), journal de bord (T-04), courbes qui se souviennent (T-05, 2A-48),
 // succès (W-13), statistiques de carrière (2K-06), musée des petites phrases (2A-42, 2K-07), album des unes (2K-04),
 // manuel d'histoire (2K-09) et livre de ta vie à exporter (2K-02).
@@ -236,7 +237,7 @@ function Documentary() {
   ];
   const play = () => {
     setI(0);
-    import('../sound').then((m) => m.jingle?.());
+    jingle();
     let k = 0;
     const id = setInterval(() => { k++; if (k >= slides.length) { clearInterval(id); setI(-1); } else setI(k); }, 2600);
   };
