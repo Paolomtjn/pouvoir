@@ -392,3 +392,64 @@ export function knownRange(v: number, knowledge: number): [number, number] | und
   const lo = Math.max(0, Math.min(100 - w * 2, v - w + ((v * 7) % 5) - 2));
   return [Math.round(lo), Math.round(Math.min(100, lo + w * 2))];
 }
+
+/** La petite flèche des menus qui se déroulent (pointe vers le bas quand c'est ouvert). */
+export function Chev() {
+  return (
+    <svg className="chev-svg" width="12" height="12" viewBox="0 0 12 12" aria-hidden>
+      <path d="M3 4.5 L6 7.5 L9 4.5" stroke="currentColor" strokeWidth="1.8" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+/** Un encadré qui se replie d'un clic (son état reste en mémoire sur l'appareil). « Tout replier » le pilote aussi. */
+export function Fold({ id, title, right, defaultOpen = true, className = '', style, children }: { id: string; title: React.ReactNode; right?: React.ReactNode; defaultOpen?: boolean; className?: string; style?: React.CSSProperties; children: React.ReactNode }) {
+  const key = 'pouvoir_fold_' + id;
+  const [open, setOpen] = React.useState(() => {
+    const v = localStorage.getItem(key);
+    return v == null ? defaultOpen : v === '1';
+  });
+  const set = (v: boolean) => {
+    setOpen(v);
+    localStorage.setItem(key, v ? '1' : '0');
+  };
+  React.useEffect(() => {
+    const on = (e: Event) => set(!!(e as CustomEvent).detail);
+    window.addEventListener('pouvoir-fold', on);
+    return () => window.removeEventListener('pouvoir-fold', on);
+  }, []);
+  return (
+    <div className={'card fold' + (open ? ' open' : '') + (className ? ' ' + className : '')} style={style}>
+      <div className="fold-head">
+        <button className="fold-toggle" aria-expanded={open} onClick={() => set(!open)}>
+          <span className="fold-chev" aria-hidden><Chev /></span>
+          <h3>{title}</h3>
+        </button>
+        {right && open && <div className="fold-right">{right}</div>}
+      </div>
+      {open && <div className="fold-body">{children}</div>}
+    </div>
+  );
+}
+
+/** Replier ou déplier d'un coup tous les encadrés de l'écran. */
+export function FoldAll() {
+  return (
+    <div className="row" style={{ gap: 6 }}>
+      <button className="btn sm ghost" onClick={() => window.dispatchEvent(new CustomEvent('pouvoir-fold', { detail: false }))}>Tout replier</button>
+      <button className="btn sm ghost" onClick={() => window.dispatchEvent(new CustomEvent('pouvoir-fold', { detail: true }))}>Tout déplier</button>
+    </div>
+  );
+}
+
+/** Filet de sécurité : si une scène 3D plante (carte graphique, mémoire), le jeu continue sans elle. */
+export class Safe extends React.Component<{ children: React.ReactNode; fallback?: React.ReactNode }, { err: boolean }> {
+  state = { err: false };
+  static getDerivedStateFromError() {
+    return { err: true };
+  }
+  componentDidCatch() {}
+  render() {
+    return this.state.err ? (this.props.fallback ?? null) : this.props.children;
+  }
+}

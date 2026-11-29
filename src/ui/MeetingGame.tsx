@@ -1,10 +1,14 @@
 // I-21 · Le meeting en mini-jeu : 5 passages, une jauge d'ambiance, le bon moment pour lancer la phrase.
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, lazy, Suspense } from 'react';
 import type { GameState, Ideo, Politician } from '../engine/types';
 import { dist, mix } from '../engine/ideology';
 import { THEMES, THEME_BY_ID, type Stance } from '../data/themes';
 import { lean } from '../engine/media';
 import { crowd as crowdSound, tick } from './sound';
+import { Safe } from './components';
+
+// la place de la ville en 3D (chargée à part, comme les autres scènes 3D)
+const MeetingScene = lazy(() => import('./three/Scenes3D').then((m) => ({ default: m.MeetingScene })));
 
 /** 2A-25 : le sujet qui parle à chaque ville. */
 const CITY_THEME: Record<string, string> = { Bordeaux: 'agriculture', 'Le Havre': 'travail', Marseille: 'securite', Lille: 'travail', Toulouse: 'tech', Brest: 'ecologie', Calais: 'immigration', Nice: 'securite', Strasbourg: 'europe', Metz: 'travail', Perpignan: 'immigration', 'Saint-Étienne': 'travail', Lyon: 'sante', Nantes: 'ecologie', Rennes: 'logement', Montpellier: 'logement', Grenoble: 'ecologie', Amiens: 'travail', Roubaix: 'pouvoir_achat', 'Saint-Denis': 'securite', Ajaccio: 'institutions', Mulhouse: 'travail', Reims: 'agriculture', Dijon: 'agriculture', Caen: 'agriculture', Nancy: 'travail', Toulon: 'securite', Nîmes: 'drogues', Limoges: 'sante', Besançon: 'travail', Orléans: 'ecole', Rouen: 'travail', Angers: 'logement', 'Clermont-Ferrand': 'travail' };
@@ -61,6 +65,28 @@ export default function MeetingGame({ s, me, city, onDone, onCancel }: { s: Game
   const [pos, setPos] = useState(0);
   const [heckled, setHeckled] = useState(false);
   const [guest, setGuest] = useState<string | null>(null);
+  const [mood, setMood] = useState<'cheer' | 'boo' | null>(null);
+  /** vrai quand le message affiché clôt un passage : à sa disparition, on passe au suivant */
+  const [advance, setAdvance] = useState(false);
+  // Un seul minuteur efface TOUS les messages de la salle : plus aucun message ne peut rester coincé
+  // à la place du bouton « Lancer la phrase » (c'était le bug du meeting bloqué au passage 3).
+  useEffect(() => {
+    if (!fb) return;
+    const t = setTimeout(() => {
+      setFb(null);
+      if (advance) {
+        setAdvance(false);
+        setPick(null);
+        setRound((r) => r + 1);
+      }
+    }, advance ? 1500 : 1300);
+    return () => clearTimeout(t);
+  }, [fb, advance]);
+  /** La foule réagit : ovation (elle grossit) ou sifflets (elle fond). */
+  const react = (d: number) => {
+    setMood(d > 6 ? 'cheer' : d < 0 ? 'boo' : null);
+    setTimeout(() => setMood(null), 1600);
+  };
   const raf = useRef(0);
   const opts = round < 5 ? roundOptions(me, crowdIdeo, themes[round]) : [];
   // le curseur de timing va et vient pendant qu'on choisit le moment
@@ -76,7 +102,7 @@ export default function MeetingGame({ s, me, city, onDone, onCancel }: { s: Game
     return () => cancelAnimationFrame(raf.current);
   }, [pick, fb, round]);
   const launch = () => {
-    if (!pick) return;
+    if (!pick || fb) return;
     cancelAnimationFrame(raf.current);
     const p = pos;
     const timing = p > 0.42 && p < 0.58 ? 1.35 : p > 0.27 && p < 0.73 ? 1 : 0.55;
@@ -88,6 +114,7 @@ export default function MeetingGame({ s, me, city, onDone, onCancel }: { s: Game
     if (local) d += 5;
     d = Math.round(Math.max(-25, Math.min(30, d)));
     setAmb((a) => Math.max(0, Math.min(100, a + d)));
+    react(d);
     if (d > 12) crowdSound(1.2, true);
     else tick();
     setFb(
@@ -95,22 +122,31 @@ export default function MeetingGame({ s, me, city, onDone, onCancel }: { s: Game
         (d > 18 ? 'La salle explose, les drapeaux s\'agitent.' : d > 8 ? 'Belle ovation.' : d > 0 ? 'Applaudissements polis.' : 'Un silence gênant… quelques sifflets au fond.') +
         ` (ambiance ${d >= 0 ? '+' : ''}${d})`,
     );
-    setTimeout(() => {
-      setFb(null);
-      setPick(null);
-      setRound((r) => r + 1);
-    }, 1500);
+    setAdvance(true);
   };
   const last = me.name.split(' ').slice(-1)[0];
   const slogans = [party?.slogan ? `« ${party.slogan} »` : '« On va gagner ! »', `« ${last} président${me.gender === 'F' ? 'e' : ''} ! »`, '« On lâche rien ! »'];
-  const emo = amb > 80 ? '🤩' : amb > 60 ? '😃' : amb > 40 ? '🙂' : amb > 20 ? '😐' : '😒';
+  const crowdN = Math.round(300 + amb * 120 + (me.notoriete ?? 0) * 40);
   return (
-    <div className="overlay" style={{ background: 'radial-gradient(circle at 50% 30%, rgba(212,175,55,.18), #04070e 70%)' }}>
-      <div style={{ width: 'min(720px, 94vw)' }}>
-        <div className="tiny gold center" style={{ textTransform: 'uppercase', letterSpacing: '.2em' }}>Meeting à {city}</div>
-        <div className="center" style={{ fontSize: 34, margin: '8px 0', letterSpacing: 2 }}>{Array.from({ length: 9 }, (_, i) => <span key={i} style={{ opacity: i < Math.round(amb / 11) ? 1 : 0.25 }}>{emo}</span>)}</div>
-        <div className="row small" style={{ marginBottom: 4 }}><span>Ambiance dans la salle</span><b className="right num">{amb}/100</b></div>
-        <div className="bar" style={{ height: 12, marginBottom: 18 }}><i style={{ width: amb + '%', background: amb > 60 ? 'var(--green)' : amb > 35 ? 'var(--gold)' : 'var(--red)', transition: 'width .5s' }} /></div>
+    <div className="overlay meeting-overlay">
+      <div className="meeting-stage">
+        <Safe>
+          <Suspense fallback={<div className="meeting-scene-wait">La place se remplit…</div>}>
+            <MeetingScene me={me.avatar} color={party?.color ?? '#d4af37'} amb={amb} mood={mood} city={city} name={me.name} height="100%" />
+          </Suspense>
+        </Safe>
+        {!(round >= 5 && slogan) && (
+          <button className="btn sm ghost meeting-exit" onClick={() => (round === 0 && !pick ? onCancel() : onDone(Math.max(0, amb - 10) / 100, slogans[0].replace(/[«»]/g, '').trim()))}>
+            {round === 0 && !pick ? '✕ Annuler le meeting' : '⏭ Finir le meeting maintenant'}
+          </button>
+        )}
+        <div className="meeting-hud">
+          <div className="tiny gold" style={{ textTransform: 'uppercase', letterSpacing: '.2em' }}>Meeting à {city}</div>
+          <div className="row small" style={{ marginTop: 6 }}><span>Ambiance · environ {crowdN.toLocaleString('fr-FR')} personnes</span><b className="right num">{amb}/100</b></div>
+          <div className="bar" style={{ height: 10, marginTop: 4 }}><i style={{ width: amb + '%', background: amb > 60 ? 'var(--green)' : amb > 35 ? 'var(--gold)' : 'var(--red)', transition: 'width .5s' }} /></div>
+        </div>
+      </div>
+      <div className="meeting-panel">
         {round === 2 && !heckled && !pick && (
           <div className="card fadein hl">
             <b>📢 Un militant monte sur scène et t'interrompt en criant !</b>
@@ -120,6 +156,7 @@ export default function MeetingGame({ s, me, city, onDone, onCancel }: { s: Game
                 const ok = k === 'humour' ? Math.random() < 0.35 + me.stats.charisme / 200 : k === 'fermete' ? Math.random() < 0.6 : Math.random() < 0.4;
                 const d = ok ? (k === 'humour' ? 12 : 6) : -8;
                 setAmb((a) => Math.max(0, Math.min(100, a + d)));
+                react(d);
                 setFb(ok ? (k === 'humour' ? 'Ta réplique fait rire toute la salle !' : 'La salle t\'applaudit d\'avoir tenu bon.') : 'Ça tourne mal : la salle se divise.');
                 setHeckled(true);
               }}><div className="t">{l}</div></button>
@@ -179,7 +216,6 @@ export default function MeetingGame({ s, me, city, onDone, onCancel }: { s: Game
             <button className="btn primary lg" onClick={() => onDone(amb / 100, slogan.replace(/[«»]/g, '').trim())}>Quitter la scène</button>
           </div>
         )}
-        {round === 0 && !pick && <button className="btn ghost sm" style={{ marginTop: 10 }} onClick={onCancel}>Annuler le meeting</button>}
       </div>
     </div>
   );

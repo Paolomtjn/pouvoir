@@ -928,7 +928,7 @@ function Torso({ a, color, partyColor, skin }: { a: Avatar; color: string; party
 }
 
 // ---------------------------------------------------------------- le buste complet
-function Bust({ a, color, yaw = 0, sway = 0.4, x = 0, talking = false }: { a: Avatar; color: string; yaw?: number; sway?: number; x?: number; talking?: boolean }) {
+export function Bust({ a, color, yaw = 0, sway = 0.4, x = 0, talking = false }: { a: Avatar; color: string; yaw?: number; sway?: number; x?: number; talking?: boolean }) {
   const g = useRef<THREE.Group>(null);
   useFrame(({ clock }) => {
     const t = clock.getElapsedTime();

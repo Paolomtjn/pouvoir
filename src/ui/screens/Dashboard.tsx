@@ -2,7 +2,7 @@ import { useGame, useMe } from '../../store';
 import { blockers } from '../../engine/sim';
 import { candidacyOf, fmtDay, isHeadOfState, latestPoll, pollOf } from '../../engine/core';
 import { ideoLabel } from '../../engine/ideology';
-import { PolPortrait, Signed, Stat, LineChart, democracyLabel, money, shortName, visible } from '../components';
+import { PolPortrait, Signed, Stat, LineChart, democracyLabel, money, shortName, visible, Fold, FoldAll } from '../components';
 import { useUI } from '../uiState';
 import { expectedParrainages } from '../../engine/politics';
 import { indicators } from '../../engine/v2';
@@ -50,6 +50,7 @@ export default function Dashboard() {
             <span className="chip">{country.name}</span>
           </div>
         </div>
+        <div className="right hide-md"><FoldAll /></div>
       </div>
 
       {pl.gameOver && <GameOverCard />}
@@ -68,17 +69,15 @@ export default function Dashboard() {
       )}
 
       <div className="grid g3">
-        <div className="card">
-          <h3>Ton image</h3>
+        <Fold id="dash_image" title="Ton image">
           <Stat label="Notoriété" v={pol.notoriete} />
           <Signed label="Bonne opinion" v={pol.sympathie} />
           <Stat label="Crédibilité" v={pol.credibilite} />
           <Stat label="Fatigue" v={pol.fatigue} color={pol.fatigue > 70 ? 'var(--red)' : 'var(--blue)'} />
           {party && <Stat label="Cohésion parti" v={party.cohesion} />}
-        </div>
+        </Fold>
         {chef ? (
-          <div className="card">
-            <h3>{country.name}</h3>
+          <Fold id="dash_pays" title={country.name}>
             <Stat label="Popularité" v={country.approval} suffix=" %" />
             <div className="stat"><span className="muted">Croissance</span><span /><b className={country.growth >= 1 ? 'good' : 'bad'}>{country.growth.toFixed(1)}%</b></div>
             <div className="stat"><span className="muted">Chômage</span><span /><b>{country.unemployment.toFixed(1)}%</b></div>
@@ -86,10 +85,9 @@ export default function Dashboard() {
             <div className="stat"><span className="muted">Déficit</span><span /><b className={country.deficit > 3 ? 'bad' : 'good'}>{country.deficit.toFixed(1)}%</b></div>
             {g?.mods && <Stat label="Tension sociale" v={g.mods.tension} color={g.mods.tension > 60 ? 'var(--red)' : 'var(--orange)'} />}
             <div className="stat"><span className="muted">Régime</span><span /><b style={{ color: demo.c, fontSize: 11 }}>{demo.t}</b></div>
-          </div>
+          </Fold>
         ) : fr ? (
-          <div className="card">
-            <h3>Présidentielle 2027</h3>
+          <Fold id="dash_pres" title="Présidentielle 2027">
             <p className="small">1er tour : <b>{fmtDay(s, P.round1, true)}</b> {s.day < P.round1 && <span className="chip gold">J-{P.round1 - s.day}</span>}</p>
             <p className="small" style={{ marginTop: 6 }}>Parrainages : du {fmtDay(s, P.parrOpen)} au {fmtDay(s, P.parrClose)}</p>
             <div className="sep" />
@@ -104,17 +102,15 @@ export default function Dashboard() {
                 {s.day < P.parrClose && (pl.role ?? 'politique') === 'politique' && <button className="btn sm primary" style={{ marginTop: 8 }} onClick={() => setTab('campagne')}>Se déclarer candidat·e</button>}
               </>
             )}
-          </div>
+          </Fold>
         ) : (
-          <div className="card">
-            <h3>{country.name}</h3>
+          <Fold id="dash_pays2" title={country.name}>
             <p className="small">{country.leaderTitle} : <b>{country.leader}</b></p>
             {country.nextElection && <p className="small" style={{ marginTop: 6 }}>Prochaines élections : <b>{country.nextElection.split('-').reverse().join('/')}</b></p>}
             <p className="small muted" style={{ marginTop: 6 }}>{country.notes}</p>
-          </div>
+          </Fold>
         )}
-        {(pl.role ?? 'politique') === 'politique' && <div className="card">
-          <h3>Objectifs secrets</h3>
+        {(pl.role ?? 'politique') === 'politique' && <Fold id="dash_obj" title="Objectifs secrets">
           {pl.objectives.map((o) => (
             <div key={o.id} className="li small">
               <span>{o.done ? '✅' : '☐'}</span>
@@ -122,7 +118,7 @@ export default function Dashboard() {
             </div>
           ))}
           <p className="tiny dim" style={{ marginTop: 8 }}>Score : {pl.score} pts{party ? ` · ${party.members.toLocaleString('fr-FR')} adhérents · ${money(party.treasury)}` : ''}</p>
-        </div>}
+        </Fold>}
       </div>
 
       {pl.pp && s.day - pl.pp.day <= 6 && (
@@ -141,29 +137,26 @@ export default function Dashboard() {
       </div>
       <div className="grid g2" style={{ marginTop: 14 }}>
         {fr && series.length > 0 && (
-          <div className="card" style={{ gridColumn: chef ? undefined : '1 / -1' }}>
-            <div className="row"><h3 style={{ margin: 0 }}>Sondages — 1er tour</h3><button className="btn sm ghost right" onClick={() => setTab('sondages')}>Détails →</button></div>
+          <Fold id="dash_sond" title="Sondages — 1er tour" style={{ gridColumn: chef ? undefined : '1 / -1' }} right={<button className="btn sm ghost" onClick={() => setTab('sondages')}>Détails →</button>}>
             <LineChart series={series} days={days} fmtX={(d) => fmtDay(s, d).split(' ').slice(0, 2).join(' ')} height={220} />
-          </div>
+          </Fold>
         )}
-        <div className="card">
-          <div className="row"><h3 style={{ margin: 0 }}>À la une</h3><button className="btn sm ghost right" onClick={() => setTab('actu')}>Tout voir →</button></div>
+        <Fold id="dash_une" title="À la une" right={<button className="btn sm ghost" onClick={() => setTab('actu')}>Tout voir →</button>}>
           {s.news.filter((n) => n.countryId === country.id).slice(0, 8).map((n) => (
             <div key={n.id} className="newsitem">
               <span className="src">{n.media ?? 'AFP'}</span>
               <span className="small" style={{ color: n.tone === 'neg' ? '#fca5a5' : n.tone === 'pos' ? '#bbf7d0' : undefined }}>{n.title}</span>
             </div>
           ))}
-        </div>
-        <div className="card">
-          <div className="row"><h3 style={{ margin: 0 }}>Dans le monde</h3></div>
+        </Fold>
+        <Fold id="dash_monde" title="Dans le monde" defaultOpen={false}>
           {s.news.filter((n) => n.countryId !== country.id).slice(0, 7).map((n) => (
             <div key={n.id} className="newsitem">
               <span className="src">{s.countries[n.countryId]?.name.slice(0, 14) ?? ''}</span>
               <span className="small">{n.title}</span>
             </div>
           ))}
-        </div>
+        </Fold>
       </div>
     </div>
   );
@@ -185,11 +178,7 @@ function IndicatorsCard() {
   const ind = indicators(s, pl);
   const chef = isHeadOfState(s, pl);
   return (
-    <div className="card" style={{ marginTop: 14 }}>
-      <div className="row" style={{ marginBottom: 10 }}>
-        <h3 style={{ margin: 0 }}>Tes indicateurs</h3>
-        <div className="row wrap right" style={{ gap: 6 }}>{ind.marque.map((w) => <span key={w} className="chip gold">« {w} »</span>)}</div>
-      </div>
+    <Fold id="dash_ind" title="Tes indicateurs" style={{ marginTop: 14 }} right={<div className="row wrap" style={{ gap: 6 }}>{ind.marque.map((w) => <span key={w} className="chip gold">« {w} »</span>)}</div>}>
       <div className="grid g4" style={{ gap: 8 }}>
         <Gauge label="Stature présidentielle" v={ind.stature} hint="Est-ce qu'on t'imagine à la tête de l'État. Compte au 2nd tour et en débat." />
         <Gauge label="Taux de rejet" v={ind.rejet} suffix=" %" good="low" hint="« Je ne voterai jamais pour lui/elle ». Bloque les reports au 2nd tour." />
@@ -205,7 +194,7 @@ function IndicatorsCard() {
         {chef && <Gauge label="Solidité de la majorité" v={ind.solidite} />}
         {chef && ind.promesses.total > 0 && <Gauge label="Promesses tenues" v={Math.round((ind.promesses.done / ind.promesses.total) * 100)} suffix=" %" />}
       </div>
-    </div>
+    </Fold>
   );
 }
 
@@ -229,13 +218,12 @@ function TopicsCard() {
   const t = s.fr.topics ?? {};
   const top = Object.entries(t).sort((a, b) => b[1] - a[1]).slice(0, 6);
   return (
-    <div className="card">
-      <h3>Ce qui préoccupe les Français</h3>
+    <Fold id="dash_topics" title="Ce qui préoccupe les Français">
       {top.map(([k, v]) => (
         <Stat key={k} label={THEME_BY_ID[k]?.name ?? k} v={Math.round(v)} color="var(--gold2)" />
       ))}
       <p className="tiny dim" style={{ marginTop: 6 }}>Ça bouge avec l'actualité. Parler des sujets du moment rapporte plus ; les journalistes et les débats y reviennent sans cesse.</p>
-    </div>
+    </Fold>
   );
 }
 
@@ -244,10 +232,9 @@ function Countdown() {
   const { s, pl } = useMe()!;
   const list = upcoming(s, pl);
   return (
-    <div className="card">
-      <h3>Les prochaines échéances</h3>
+    <Fold id="dash_echeances" title="Les prochaines échéances">
       {list.map((x, i) => <div key={i} className="li small"><span style={{ flex: 1 }}>{x.label}</span><span className="tiny muted">{fmtDay(s, x.day)}</span><span className="chip gold">J-{x.day - s.day}</span></div>)}
-    </div>
+    </Fold>
   );
 }
 /** 2L-01 · les prix du quotidien, en résumé. */
@@ -255,10 +242,9 @@ function PricesMini() {
   const { s } = useMe()!;
   const setTab = useGameStore((x) => x.setTab);
   return (
-    <div className="card">
-      <div className="row"><h3 style={{ margin: 0 }}>Les prix du quotidien</h3><button className="btn sm ghost right" onClick={() => setTab('francais')}>Les Français →</button></div>
+    <Fold id="dash_prix" title="Les prix du quotidien" defaultOpen={false} right={<button className="btn sm ghost" onClick={() => setTab('francais')}>Les Français →</button>}>
       {prices(s).slice(0, 4).map((x) => <div key={x.id} className="stat"><span className="muted">{x.name}</span><span /><b className="num">{x.v.toFixed(x.v < 10 ? 2 : 0).replace('.', ',')} €</b></div>)}
-    </div>
+    </Fold>
   );
 }
 /** 2K-13 / 2B-15 · après la chute : continuer avec ton dauphin, ou changer de vie. */

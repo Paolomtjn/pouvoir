@@ -23,6 +23,10 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
 }
 // 2Q-09 : couper les animations
 if (localStorage.getItem('pouvoir_noanim')) document.body.classList.add('noanim');
+// lisibilité : taille du texte et contraste renforcé
+const txt = localStorage.getItem('pouvoir_txt');
+if (txt) document.body.classList.add('txt-' + txt);
+if (localStorage.getItem('pouvoir_contrast')) document.body.classList.add('contrast');
 // 2Q-08 : le style d'époque choisi par le joueur
 const epoque = localStorage.getItem('pouvoir_style');
 if (epoque) document.body.classList.add('style-' + epoque);

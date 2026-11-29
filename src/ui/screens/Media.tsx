@@ -1,10 +1,21 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, lazy, Suspense } from 'react';
 import { useGame, useMe } from '../../store';
-import { buildInterview, lean, type Interview } from '../../engine/media';
+import { buildInterview, lean, coherence, type Interview } from '../../engine/media';
+import { randomAvatar } from '../../engine/world';
+import { Rng, hashStr } from '../../engine/rng';
+
+// le studio en 3D (télé, radio, web ou rédaction), chargé à part
+const StudioScene = lazy(() => import('../three/Scenes3D').then((m) => ({ default: m.StudioScene })));
+const FEMALE = ['Léa', 'Apolline', 'Anne-Claire', 'Sonia', 'Caroline', 'Nathalie', 'Ruth', 'Amandine', 'Marion', 'Laurence', 'Christine', 'Élizabeth', 'Anne', 'Marie'];
+/** Un visage stylisé (et stable) pour le ou la journaliste. */
+function journalistAvatar(name: string) {
+  const g = FEMALE.includes(name.split(' ')[0]) ? 'F' : 'H';
+  return { ...randomAvatar(new Rng(hashStr('journaliste:' + name)), g), outfit: g === 'F' ? 'tailleur' : 'costume_ouvert', age: 45 };
+}
 import { dist } from '../../engine/ideology';
 import { fmtDay } from '../../engine/core';
 import { THEMES, TONES, PLATFORMS } from '../../data/themes';
-import { Bar, Tabs, leanColor } from '../components';
+import { Bar, Tabs, leanColor, Safe } from '../components';
 
 const PLAT_ICON: Record<string, string> = { x: '𝕏', tiktok: '♪', instagram: '◎', youtube: '▶', facebook: 'f' };
 
@@ -95,10 +106,23 @@ function InterviewView({ iv, onClose }: { iv: Interview; onClose: () => void }) 
   const [answers, setAnswers] = useState<string[]>([]);
   const [result, setResult] = useState<any>(null);
   const [busy, setBusy] = useState(false);
+  const [speaking, setSpeaking] = useState<'me' | 'them' | null>('them');
   const q = iv.questions[i];
+  const media = ctx.s.medias[iv.mediaId];
+  const jAv = useMemo(() => journalistAvatar(iv.journalist), [iv.journalist]);
+  // le ou la journaliste parle pendant que la question s'affiche, puis te regarde
+  useEffect(() => {
+    if (result) return;
+    setSpeaking('them');
+    const id = setTimeout(() => setSpeaking(null), 700 + (q?.text.length ?? 60) * 9);
+    return () => clearTimeout(id);
+  }, [i, result]);
   const answer = async (aid: string) => {
     const next = [...answers, aid];
     setAnswers(next);
+    // ta réponse : la caméra passe sur toi un instant
+    setSpeaking('me');
+    await new Promise((r) => setTimeout(r, 1100));
     if (i + 1 < iv.questions.length) setI(i + 1);
     else {
       setBusy(true);
@@ -117,6 +141,13 @@ function InterviewView({ iv, onClose }: { iv: Interview; onClose: () => void }) 
         </div>
         {!result && <span className="chip gold right">Question {i + 1} / {iv.questions.length}</span>}
       </div>
+      <Safe>
+      <Suspense fallback={<div style={{ height: 280 }} />}>
+        <div style={{ marginBottom: 14 }}>
+          <StudioScene kind={(media?.kind ?? 'tv') as any} me={ctx.pol.avatar} meColor={ctx.party?.color ?? '#d4af37'} journalist={jAv} mediaColor={leanColor(lean(media?.ideo ?? {}))} mediaName={iv.mediaName} speaking={result ? 'me' : speaking} height={280} />
+        </div>
+      </Suspense>
+      </Safe>
       {!result ? (
         <>
           <div className="card" style={{ marginBottom: 14, fontSize: 18, lineHeight: 1.5, minHeight: 110 }}>
@@ -134,11 +165,13 @@ function InterviewView({ iv, onClose }: { iv: Interview; onClose: () => void }) 
               </span>
               <span className="fit">
                 <span className="chip">{a.tag}</span>
-                {a.fit !== undefined && (
-                  <span title="Cohérence avec ton profil">
-                    {a.fit > 0.65 ? '● ● ●' : a.fit > 0.4 ? '● ● ○' : '● ○ ○'} cohérence
-                  </span>
-                )}
+                {a.ideo && q.theme && (() => {
+                  const co = coherence(ctx.s, ctx.pl, ctx.pol, q.theme, a.id, a.ideo);
+                  if (co.kind === 'constant') return <span className="good" title={co.note}>● ce que tu as déjà dit</span>;
+                  if (co.kind === 'volte') return <span className="bad" title={co.note}>● l'inverse de ce que tu as dit</span>;
+                  if (co.kind === 'oppose') return <span style={{ color: 'var(--orange)' }} title={co.note}>● à l'opposé de tes idées</span>;
+                  return null;
+                })()}
               </span>
             </button>
           ))}

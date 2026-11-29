@@ -5,7 +5,7 @@ import { isHeadOfState, candidacyOf } from '../../engine/core';
 import { THEMES } from '../../data/themes';
 import { FR_CITIES, FR_REGIONS } from '../../data/france';
 import { LAWS } from '../../data/laws';
-import { PolPortrait, leanColor } from '../components';
+import { PolPortrait, leanColor, Chev } from '../components';
 import { lean } from '../../engine/media';
 import { ideoLabel } from '../../engine/ideology';
 import MeetingGame from '../MeetingGame';
@@ -16,6 +16,16 @@ import { CLAUSES } from '../../engine/v3';
 import { ROLE_BY_ID } from '../../engine/roles2';
 import { searchCommunes } from '../../engine/communes';
 
+/** Les actions rangées par familles, pour ne pas avoir trente cartes d'un coup. */
+const ACT_GROUPS: { id: string; label: string; ico: string; ids: string[]; open?: boolean }[] = [
+  { id: 'terrain', ico: '🚶', label: 'Sur le terrain', ids: ['meeting', 'maires', 'porte', 'deplacement', 'meeting_multi', 'marche'], open: true },
+  { id: 'parole', ico: '🎙️', label: 'Prendre la parole', ids: ['conf', 'allocution', 'attaque_media', 'prep_debat', 'defier', 'scoop', 'interview_pol', 'edito', 'factcheck'], open: true },
+  { id: 'orga', ico: '🗂️', label: 'Préparer et s\'organiser', ids: ['dossier', 'sondage', 'fonds', 'repos', 'observer', 'chantier'], open: true },
+  { id: 'reseau', ico: '🤝', label: 'Réseau et alliances', ids: ['dejeuner', 'debaucher', 'faveur', 'reconcilier', 'presenter', 'negocier_syndicats', 'syndicats', 'consulter', 'sonder', 'p2_alliance', 'sommet_joueurs'] },
+  { id: 'coups', ico: '🗡️', label: 'Coups durs', ids: ['attaque', 'denoncer', 'preparer_attaque', 'accuser', 'motion_censure', 'enqueter', 'p2_ia', 'p2_financer', 'p2_destab'] },
+  { id: 'grand', ico: '🏛️', label: 'Grandes décisions', ids: ['declarer', 'retirer', 'dissoudre', 'referendum', 'pleins_pouvoirs', 'sanctions', 'visite', 'preparer_succession', 'transmettre_fief'] },
+];
+
 export default function Agenda() {
   const ctx = useMe()!;
   const dispatch = useGame((x) => x.dispatch);
@@ -23,6 +33,11 @@ export default function Agenda() {
   const chef = isHeadOfState(s, pl);
   const [open, setOpen] = useState<string | null>(null);
   const [results, setResults] = useState<{ label: string; text: string; ok: boolean }[]>([]);
+  const [shut, setShut] = useState<Record<string, boolean>>(() => {
+    try { return JSON.parse(localStorage.getItem('pouvoir_actfold') ?? 'null') ?? Object.fromEntries(ACT_GROUPS.map((g) => [g.id, !g.open])); } catch { return {}; }
+  });
+  const [onlyNow, setOnlyNow] = useState(false);
+  const setFold = (next: Record<string, boolean>) => { setShut(next); localStorage.setItem('pouvoir_actfold', JSON.stringify(next)); };
   const multi = s.players.length > 1;
   const cand = candidacyOf(s, pol.id);
   const journo = pl.role === 'journaliste';
@@ -67,8 +82,33 @@ export default function Agenda() {
           ))}
         </div>
       )}
-      <div className="grid g3">
-        {acts.map((a) => (
+      {(() => {
+        const shown = onlyNow ? acts.filter((a) => pl.creneaux >= a.cost) : acts;
+        const placed = new Set(ACT_GROUPS.flatMap((g) => g.ids));
+        const groups = roleDef
+          ? [{ id: 'metier', ico: roleDef.emoji, label: 'Ton métier', list: shown }]
+          : [...ACT_GROUPS.map((g) => ({ ...g, list: shown.filter((a) => g.ids.includes(a.id)) })), { id: 'autres', ico: '✨', label: 'Autres actions', list: shown.filter((a) => !placed.has(a.id)) }].filter((g) => g.list.length);
+        return (
+          <>
+            <div className="row wrap" style={{ gap: 6 }}>
+              <button className={'btn sm ' + (onlyNow ? 'primary' : 'ghost')} onClick={() => setOnlyNow(!onlyNow)}>{onlyNow ? '✓ Seulement ce que je peux faire' : 'Seulement ce que je peux faire'}</button>
+              {groups.length > 1 && <>
+                <button className="btn sm ghost" onClick={() => setFold(Object.fromEntries(groups.map((g) => [g.id, true])))}>Tout replier</button>
+                <button className="btn sm ghost" onClick={() => setFold({})}>Tout déplier</button>
+              </>}
+            </div>
+            {!shown.length && <p className="muted small" style={{ marginTop: 14 }}>Plus assez de créneaux cette semaine. Ils reviennent lundi.</p>}
+            {groups.map((g) => {
+              const closed = groups.length > 1 && !!shut[g.id] && !g.list.some((a) => a.id === open);
+              return (
+                <div key={g.id} className={'act-group' + (closed ? ' closed' : '')}>
+                  <button className="act-group-h" aria-expanded={!closed} onClick={() => setFold({ ...shut, [g.id]: !closed })}>
+                    <span className="fold-chev" aria-hidden><Chev /></span>
+                    <span aria-hidden>{g.ico}</span>
+                    <b>{g.label}</b>
+                    <span className="chip">{g.list.length}</span>
+                  </button>
+                  {!closed && <div className="grid g3">{g.list.map((a) => (
           <div key={a.id} className={'card' + (open === a.id ? ' hl' : '')}>
             <div className="row">
               <b style={{ fontSize: 16 }}>{a.label}</b>
@@ -86,8 +126,13 @@ export default function Agenda() {
               </button>
             )}
           </div>
-        ))}
-      </div>
+        ))}</div>}
+                </div>
+              );
+            })}
+          </>
+        );
+      })()}
     </div>
   );
 }

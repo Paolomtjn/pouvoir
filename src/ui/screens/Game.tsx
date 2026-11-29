@@ -2,7 +2,7 @@ import { lazy, Suspense } from 'react';
 import { useGame, useMe } from '../../store';
 import { blockers } from '../../engine/sim';
 import { fmtDay, isHeadOfState, pollOf, candidacyOf } from '../../engine/core';
-import { money } from '../components';
+import { money, Fold, Chev } from '../components';
 import Dashboard from './Dashboard';
 import Inbox from './Inbox';
 import Agenda from './Agenda';
@@ -147,22 +147,14 @@ export default function Game() {
         <span className="chip hide-md" title={seasonOf(s).desc}>{seasonOf(s).name}</span>
         <PendingDecisions />
         {role !== 'client' && (
-          <button className="btn sm ghost" title="Vitesse" onClick={() => setSpeed(speed > 100 ? 45 : 140)}>{speed > 100 ? '1×' : '3×'}</button>
+          <button className="btn sm ghost" title="Vitesse" aria-label={speed > 100 ? 'Revenir à la vitesse normale' : 'Accélérer le temps'} onClick={() => setSpeed(speed > 100 ? 45 : 140)}>{speed > 100 ? '1×' : '3×'}</button>
         )}
-        {(role === 'solo' || role === 'hotseat') && !myBlock.length && <button className="btn sm ghost" disabled={ffBusy} title="Avancer jusqu'au prochain moment important" onClick={() => useGame.getState().fastForward()}>{ffBusy ? '⏳' : '⏩'}</button>}
+        {(role === 'solo' || role === 'hotseat') && !myBlock.length && <button className="btn sm ghost" disabled={ffBusy} title="Avancer jusqu'au prochain moment important" aria-label="Avancer jusqu'au prochain moment important" onClick={() => useGame.getState().fastForward()}>{ffBusy ? '⏳' : '⏩'}</button>}
         {(role === 'solo' || role === 'hotseat') && !myBlock.length && <button className="btn sm ghost hide-md" title="Session courte : jouer une semaine puis sauvegarder" disabled={ffBusy} onClick={() => useGame.getState().fastForward(7)}>7 j</button>}
         <button className={'btn continue ' + (isRunning ? 'running' : 'primary')} onClick={action}>{label}</button>
         <GearMenu />
       </div>
-      <div className="sidebar">
-        {nav.filter((n) => n.show !== false && (!focusMode || ['accueil', 'inbox', 'agenda', 'debat', 'gouv', 'campagne', 'options'].includes(n.id))).map((n) => (
-          <button key={n.id} className={'nav' + (tab === n.id ? ' on' : '')} onClick={() => setTab(n.id)}>
-            <span className="ico">{n.ico}</span>
-            <span className="lbl">{n.label}</span>
-            {n.badge ? <span className="badge">{n.badge}</span> : null}
-          </button>
-        ))}
-      </div>
+      <SideNav items={nav.filter((n) => n.show !== false && (!focusMode || ['accueil', 'inbox', 'agenda', 'debat', 'gouv', 'campagne', 'options'].includes(n.id)))} tab={tab} setTab={setTab} />
       <div className={'main' + (full ? ' full' : '')}>
         <Suspense fallback={<div className="muted">Chargement…</div>}>
           <FirstVisit tab={tab} />
@@ -211,6 +203,69 @@ export default function Game() {
         );
       })()}
     </div>
+  );
+}
+
+type NavItem = { id: string; ico: string; label: string; badge?: number; show?: boolean };
+/** Le menu de gauche, rangé en groupes qui se déroulent. Sur iPad (menu en icônes), ☰ le déplie en entier. */
+const NAV_GROUPS: { id: string; label: string; items: string[] }[] = [
+  { id: 'base', label: "L'essentiel", items: ['accueil', 'inbox', 'agenda', 'medias', 'debat'] },
+  { id: 'course', label: 'La course', items: ['sondages', 'campagne', 'parti', 'equipe'] },
+  { id: 'moi', label: 'Ma vie politique', items: ['reseau', 'groupes', 'perso', 'secrets', 'histoire'] },
+  { id: 'pays', label: 'Le pays et le monde', items: ['francais', 'gouv', 'parlement', 'monde', 'actu', 'presse', 'chat'] },
+];
+function SideNav({ items, tab, setTab }: { items: NavItem[]; tab: string; setTab: (t: string) => void }) {
+  const [closed, setClosed] = useState<Record<string, boolean>>(() => {
+    try { return JSON.parse(localStorage.getItem('pouvoir_navfold') ?? '{}'); } catch { return {}; }
+  });
+  const [wide, setWide] = useState(false);
+  const toggle = (id: string, v = !closed[id]) => {
+    const next = { ...closed, [id]: v };
+    setClosed(next);
+    localStorage.setItem('pouvoir_navfold', JSON.stringify(next));
+  };
+  // si on arrive sur un onglet rangé dans un groupe fermé (lien depuis l'accueil…), le groupe s'ouvre
+  useEffect(() => {
+    const g = NAV_GROUPS.find((x) => x.items.includes(tab));
+    if (g && closed[g.id]) toggle(g.id, false);
+  }, [tab]);
+  const byId = Object.fromEntries(items.map((n) => [n.id, n]));
+  const placed = new Set(NAV_GROUPS.flatMap((g) => g.items));
+  const go = (id: string) => { setTab(id); setWide(false); };
+  const btn = (n: NavItem) => (
+    <button key={n.id} className={'nav' + (tab === n.id ? ' on' : '')} title={n.label} aria-current={tab === n.id ? 'page' : undefined} onClick={() => go(n.id)}>
+      <span className="ico" aria-hidden>{n.ico}</span>
+      <span className="lbl">{n.label}</span>
+      {n.badge ? <span className="badge">{n.badge}</span> : null}
+    </button>
+  );
+  const groups = NAV_GROUPS.map((g) => ({ ...g, list: g.items.map((id) => byId[id]).filter(Boolean) })).filter((g) => g.list.length);
+  const rest = items.filter((n) => !placed.has(n.id));
+  return (
+    <>
+      <div className={'nav-veil' + (wide ? ' on' : '')} onClick={() => setWide(false)} />
+      <nav className={'sidebar' + (wide ? ' wide' : '')} aria-label="Menu du jeu">
+        <button className="nav nav-burger" aria-expanded={wide} onClick={() => setWide(!wide)}>
+          <span className="ico" aria-hidden>{wide ? '✕' : '☰'}</span>
+          <span className="lbl">Fermer le menu</span>
+        </button>
+        {groups.map((g) => {
+          const shut = !!closed[g.id] && groups.length > 1;
+          const badges = g.list.reduce((a, n) => a + (n.badge ?? 0), 0);
+          return (
+            <div key={g.id} className={'nav-group' + (shut ? ' closed' : '')}>
+              <button className="nav-group-h" aria-expanded={!shut} onClick={() => toggle(g.id)}>
+                <span>{g.label}</span>
+                {shut && badges > 0 && <span className="badge">{badges}</span>}
+                <span className="chev" aria-hidden><Chev /></span>
+              </button>
+              <div className="nav-items">{g.list.map(btn)}</div>
+            </div>
+          );
+        })}
+        {rest.length > 0 && <div className="nav-group"><div className="nav-group-h" style={{ cursor: 'default' }}><span>Partie</span></div><div className="nav-items">{rest.map(btn)}</div></div>}
+      </nav>
+    </>
   );
 }
 
@@ -291,8 +346,7 @@ function Options() {
         </div>
       </div>
       {role !== 'client' && (
-        <div className="card" style={{ marginTop: 14 }}>
-          <h3>Emplacements de sauvegarde</h3>
+        <Fold id="opt_slots" title="Emplacements de sauvegarde" style={{ marginTop: 14 }}>
           {slots.map((m, i) => (
             <div key={i} className="li">
               <b style={{ width: 24 }}>{i + 1}</b>
@@ -301,13 +355,12 @@ function Options() {
               </div>
               <button className="btn sm" onClick={async () => { await saveToSlot(i + 1); setSlots(await listSlots()); notify(`Sauvegardé dans l'emplacement ${i + 1}.`); }}>Sauvegarder ici</button>
               {m && <button className="btn sm" onClick={() => loadSlot(i + 1)}>Charger</button>}
-              {m && <button className="btn sm ghost" onClick={async () => { await deleteSlot(i + 1); setSlots(await listSlots()); }}>✕</button>}
+              {m && <button className="btn sm ghost" aria-label={`Effacer l'emplacement ${i + 1}`} onClick={async () => { await deleteSlot(i + 1); setSlots(await listSlots()); }}>✕</button>}
             </div>
           ))}
-        </div>
+        </Fold>
       )}
-      <div className="card" style={{ marginTop: 14 }}>
-        <h3>Ce qui arrête le temps</h3>
+      <Fold id="opt_temps" title="Ce qui arrête le temps" defaultOpen={false} style={{ marginTop: 14 }}>
         <p className="tiny muted" style={{ marginBottom: 8 }}>Les décisions, les débats et les soirées électorales arrêtent toujours le temps. Tu peux ajouter :</p>
         <div className="row wrap">
           <button className={'btn sm ' + (al.polls ? 'primary' : '')} onClick={() => setAl('polls')}>Chaque sondage</button>
@@ -316,30 +369,27 @@ function Options() {
         </div>
         <div className="sep" />
         <button className={'btn sm ' + (snd ? 'primary' : '')} onClick={() => { setSoundOn(!snd); setSnd(!snd); }}>{snd ? '🔊 Son activé' : '🔇 Son coupé'}</button>
-      </div>
+      </Fold>
       {role !== 'client' && (
-        <div className="card" style={{ marginTop: 14 }}>
-          <h3>Packs d'actualité</h3>
+        <Fold id="opt_packs" title="Packs d'actualité" defaultOpen={false} style={{ marginTop: 14 }}>
           <p className="tiny muted" style={{ marginBottom: 8 }}>Un pack est un petit fichier qui met le jeu à jour sans rien installer : nouveaux sondages, nouvelles personnalités, nouveaux événements. Tout reste fictif et marche hors ligne. Modèle : docs/pack-exemple.json.</p>
           {(ctx.s.packs ?? []).length > 0 && <p className="small" style={{ marginBottom: 8 }}>Déjà chargés : {(ctx.s.packs ?? []).join(', ')}</p>}
           <label className="btn">📦 Importer un pack<input type="file" accept="application/json,.json" style={{ display: 'none' }} onChange={async (e) => { const f = e.target.files?.[0]; if (!f) return; try { const pack = JSON.parse(await f.text()); notify((await dispatch({ t: 'pack', pack })).text); } catch { notify('Fichier invalide.'); } }} /></label>
-        </div>
+        </Fold>
       )}
       {role !== 'client' && (
-        <div className="card" style={{ marginTop: 14 }}>
-          <h3>Le rythme des événements</h3>
+        <Fold id="opt_rythme" title="Le rythme des événements" defaultOpen={false} style={{ marginTop: 14 }}>
           <p className="tiny muted" style={{ marginBottom: 8 }}>Difficulté : {ctx.s.difficulty ?? 'normal'}. Tu peux demander plus ou moins de décisions.</p>
           <div className="row wrap">
             {[[0.6, 'Je veux souffler'], [1, 'Normal'], [1.4, 'Plus de décisions']].map(([v, l]) => <button key={String(v)} className={'btn sm ' + ((ctx.s.pace ?? 1) === v ? 'primary' : '')} onClick={() => dispatch({ t: 'pace', pace: v as number })}>{l}</button>)}
           </div>
-        </div>
+        </Fold>
       )}
       {ctx.s.players.length > 1 && <Ceremony />}
       <Comfort />
       {ctx.s.players.length > 1 && <DuoPanel />}
       {(localStorage.getItem('pouvoir_debug') || location.search.includes('debug')) && role !== 'client' && <DebugConsole />}
-      <div className="card" style={{ marginTop: 14 }}>
-        <h3>Joueurs</h3>
+      <Fold id="opt_joueurs" title="Joueurs" defaultOpen={false} style={{ marginTop: 14 }}>
         {ctx.s.players.map((p) => (
           <div key={p.id} className="li">
             <b>{p.pseudo}</b>
@@ -347,7 +397,7 @@ function Options() {
             <span className="right chip gold">{p.score} pts</span>
           </div>
         ))}
-      </div>
+      </Fold>
     </div>
   );
 }
@@ -371,14 +421,25 @@ function Comfort() {
   const undoSnap = useGame((x) => x.undoSnap);
   const [noanim, setNoanim] = useState(!!localStorage.getItem('pouvoir_noanim'));
   const [epoque, setEpoque] = useState(localStorage.getItem('pouvoir_style') ?? '');
+  const [txt, setTxt] = useState(localStorage.getItem('pouvoir_txt') ?? '');
+  const [contrast, setContrast] = useState(!!localStorage.getItem('pouvoir_contrast'));
+  const setText = (id: string) => {
+    document.body.classList.remove('txt-l', 'txt-xl');
+    if (id) { document.body.classList.add('txt-' + id); localStorage.setItem('pouvoir_txt', id); } else localStorage.removeItem('pouvoir_txt');
+    setTxt(id);
+  };
   const [points, setPoints] = useState<{ day: number; json: string }[]>([]);
   useEffect(() => {
     idbGet<{ day: number; json: string }[]>('retours').then((l) => setPoints(l ?? []));
   }, []);
   const stats = Object.entries(JSON.parse(localStorage.getItem('pouvoir_stats') ?? '{}') as Record<string, number>).sort((a, b) => b[1] - a[1]).slice(0, 6);
   return (
-    <div className="card" style={{ marginTop: 14 }}>
-      <h3>Confort</h3>
+    <Fold id="opt_confort" title="Confort et lisibilité" style={{ marginTop: 14 }}>
+      <div className="row wrap" style={{ gap: 6, marginBottom: 8 }}>
+        <span className="small muted">Taille du texte :</span>
+        {([['', 'Normale'], ['l', 'Grande'], ['xl', 'Très grande']] as const).map(([id, l]) => <button key={id} className={'btn sm ' + (txt === id ? 'primary' : '')} onClick={() => setText(id)}>{l}</button>)}
+        <button className={'btn sm ' + (contrast ? 'primary' : '')} onClick={() => { const v = !contrast; setContrast(v); document.body.classList.toggle('contrast', v); if (v) localStorage.setItem('pouvoir_contrast', '1'); else localStorage.removeItem('pouvoir_contrast'); }}>{contrast ? '✓ Contraste renforcé' : 'Contraste renforcé'}</button>
+      </div>
       <div className="row wrap" style={{ gap: 6 }}>
         <button className={'btn sm ' + (noanim ? 'primary' : '')} onClick={() => { const v = !noanim; setNoanim(v); if (v) { localStorage.setItem('pouvoir_noanim', '1'); document.body.classList.add('noanim'); } else { localStorage.removeItem('pouvoir_noanim'); document.body.classList.remove('noanim'); } }}>{noanim ? 'Animations coupées' : 'Couper les animations'}</button>
         <button className={'btn sm ' + (focus ? 'primary' : '')} onClick={() => useGame.setState({ focus: !focus })}>{focus ? 'Mode concentration activé' : 'Mode concentration'}</button>
@@ -409,7 +470,7 @@ function Comfort() {
           {stats.map(([k, v]) => <div key={k} className="tiny" style={{ marginTop: 2 }}>{k.replace('act:', 'Action : ').replace('choix:', 'Choix : ')} — {v} fois</div>)}
         </>
       )}
-    </div>
+    </Fold>
   );
 }
 
