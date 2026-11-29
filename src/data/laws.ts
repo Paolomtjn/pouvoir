@@ -38,7 +38,7 @@ export function lawWithParam(law: LawDef, v?: number): LawDef {
   const seg = law.fx.seg ? Object.fromEntries(Object.entries(law.fx.seg).map(([k, x]) => [k, Math.round(x * f * 10) / 10])) : undefined;
   const ext = Math.max(0.4, Math.min(1.5, 0.6 + 0.4 * f));
   const ideo = Object.fromEntries(Object.entries(law.ideo).map(([k, x]) => [k, Math.max(-100, Math.min(100, (x as number) * ext))]));
-  const fmt = (x: number) => (Number.isInteger(x) ? String(x) : x.toFixed(1).replace('.', ','));
+  const fmt = (x: number) => (Number.isInteger(x) ? x.toLocaleString('fr-FR') : x.toFixed(1).replace('.', ','));
   return { ...law, name: P.nameT.replace('{v}', fmt(v)), ideo, fx: { ...law.fx, growth: sc(law.fx.growth), unemployment: sc(law.fx.unemployment), deficit: sc(law.fx.deficit), tension: sc(law.fx.tension), seg } };
 }
 

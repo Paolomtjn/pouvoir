@@ -12,7 +12,10 @@ import { DEPTS, familyOfParty } from '../data/departements';
 import { SEGMENTS } from '../data/france';
 import { THEME_BY_ID } from '../data/themes';
 import eventsJson from '../data/json/events.json';
+import eventsTome2 from '../data/json/events-tome2.json';
 import { resolveDebate, mirrorDebate } from './media';
+import { registerDataEvents, type DataEvent } from './dataev';
+export { registerDataEvents, dataEventToTpl, type DataEvent } from './dataev';
 
 const ch = (id: string, label: string, tag?: string, cost?: number, money?: number): Choice => ({ id, label, tag, cost, money });
 
@@ -264,80 +267,8 @@ export function explain(s: GameState, pl: Player): string[] {
 // ======================================================================
 // X-02 / V-01 · Événements au format de données et packs d'actualité
 // ======================================================================
-export interface DataEvent {
-  id: string;
-  who: 'any' | 'candidat' | 'chef';
-  weight: number;
-  cooldown: number;
-  conditions?: { country?: string; dateFrom?: string; dateTo?: string; minYear?: number; maxYear?: number };
-  from: string;
-  role?: string;
-  subject: string;
-  body: string | string[];
-  choices: { id: string; label: string; tag?: string; cost?: number; money?: number; effects: Record<string, any>; text: string; next?: { event: string; days: number } }[];
-}
-function applyEffects(x: Ctx, e: Record<string, any>) {
-  nudge(x.me, { symp: e.symp, cred: e.cred, noto: e.noto, seg: e.seg });
-  if (e.money && x.party) x.party.treasury = Math.max(0, x.party.treasury + e.money);
-  if (e.approval) {
-    if (x.chef) x.c.approval = clamp(x.c.approval + e.approval, 1, 97);
-    else nudge(x.me, { symp: e.approval * 0.8 });
-  }
-  if (e.democracy) x.c.democracy = clamp(x.c.democracy + e.democracy, 0, 100);
-  if (e.stability) x.c.stability = clamp(x.c.stability + e.stability, 0, 100);
-  if (e.momentum) {
-    const c = candidacyOf(x.s, x.me.id);
-    if (c) c.momentum += e.momentum;
-  }
-  if (x.gov && (e.tension || e.growth || e.deficit)) {
-    x.gov.mods ??= { growth: 0, unemployment: 0, deficit: 0, tension: 30 };
-    x.gov.mods.tension = clamp(x.gov.mods.tension + (e.tension ?? 0), 0, 100);
-    x.gov.mods.growth += e.growth ?? 0;
-    x.gov.mods.deficit += e.deficit ?? 0;
-  }
-  if (e.topic) for (const k in e.topic) bumpTopic(x.s, k, e.topic[k]);
-}
-export function dataEventToTpl(d: DataEvent): Tpl {
-  return {
-    id: d.id,
-    who: d.who,
-    w: d.weight,
-    cd: d.cooldown,
-    cond: (x) => {
-      const c = d.conditions;
-      if (!c) return true;
-      if (c.country && x.c.id !== c.country) return false;
-      const dt = dateOf(x.s, x.s.day);
-      const y = dt.getUTCFullYear();
-      if (c.minYear && y < c.minYear) return false;
-      if (c.maxYear && y > c.maxYear) return false;
-      if (c.dateFrom && c.dateTo) {
-        const md = `${String(dt.getUTCMonth() + 1).padStart(2, '0')}-${String(dt.getUTCDate()).padStart(2, '0')}`;
-        if (md < c.dateFrom || md > c.dateTo) return false;
-      }
-      return true;
-    },
-    make: () => ({
-      from: d.from, role: d.role ?? '', subject: d.subject,
-      body: Array.isArray(d.body) ? R.pick(d.body) : d.body,
-      choices: d.choices.map((c) => ch(c.id, c.label, c.tag, c.cost, c.money)),
-    }),
-    res: Object.fromEntries(
-      d.choices.map((c) => [
-        c.id,
-        (x: Ctx) => {
-          applyEffects(x, c.effects ?? {});
-          if (c.next) schedule(x.s, x.pl, c.next.event, c.next.days, {});
-          return c.text;
-        },
-      ]),
-    ),
-  };
-}
-export function registerDataEvents(list: DataEvent[]) {
-  registerTemplates(list.map(dataEventToTpl));
-}
 registerDataEvents((eventsJson as any).events as DataEvent[]);
+registerDataEvents((eventsTome2 as any).events as DataEvent[]);
 
 /** Applique un pack d'actualité (V-01). Format décrit dans docs/pack-exemple.json. */
 export function applyPack(s: GameState, pack: any): string {

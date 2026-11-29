@@ -1,0 +1,267 @@
+{
+ "_doc": "Thèmes ajoutés par le tome 2 (2S-31 à 2S-35). Même format que les thèmes de src/data/themes.ts.",
+ "themes": [
+  {
+   "id": "grand_age",
+   "name": "Grand âge et dépendance",
+   "axis": [
+    "eco",
+    "soc"
+   ],
+   "questions": [
+    "Un Français sur trois aura plus de 60 ans en 2040. Comment on s'occupe de nos aînés ?",
+    "Les scandales dans les maisons de retraite se multiplient. Que faites-vous ?"
+   ],
+   "stances": [
+    {
+     "id": "public",
+     "label": "Service public",
+     "text": "Je crée un grand service public de l'autonomie.",
+     "quote": "Un EHPAD public dans chaque canton",
+     "ideo": {
+      "eco": -60
+     }
+    },
+    {
+     "id": "aidants",
+     "label": "Aidants",
+     "text": "Les proches qui s'occupent de leurs parents doivent avoir un vrai statut.",
+     "quote": "Un vrai statut pour les aidants",
+     "ideo": {
+      "eco": -30,
+      "soc": 10
+     }
+    },
+    {
+     "id": "domicile",
+     "label": "Maintien à domicile",
+     "text": "On doit permettre à chacun de vieillir chez soi le plus longtemps possible.",
+     "quote": "Vieillir chez soi, c'est possible",
+     "ideo": {
+      "eco": 10
+     }
+    },
+    {
+     "id": "famille",
+     "label": "Liberté et famille",
+     "text": "Les familles doivent pouvoir choisir, avec moins d'impôts sur les successions.",
+     "quote": "Les familles doivent pouvoir choisir",
+     "ideo": {
+      "eco": 50,
+      "soc": 40
+     }
+    }
+   ]
+  },
+  {
+   "id": "egalite_fh",
+   "name": "Égalité femmes-hommes",
+   "axis": [
+    "soc"
+   ],
+   "questions": [
+    "À poste égal, les femmes gagnent encore moins. Que faites-vous ?",
+    "Une femme meurt tous les trois jours sous les coups de son conjoint. Votre plan ?"
+   ],
+   "stances": [
+    {
+     "id": "parite",
+     "label": "Parité imposée",
+     "text": "Les entreprises qui ne paient pas pareil seront sanctionnées.",
+     "quote": "Égalité de salaire ou sanctions",
+     "ideo": {
+      "eco": -50,
+      "soc": -50
+     }
+    },
+    {
+     "id": "violences",
+     "label": "Contre les violences",
+     "text": "Un milliard d'euros par an contre les violences faites aux femmes.",
+     "quote": "Un milliard contre les violences faites aux femmes",
+     "ideo": {
+      "eco": -25,
+      "soc": -40
+     }
+    },
+    {
+     "id": "chances",
+     "label": "Égalité des chances",
+     "text": "Plus de femmes dans la tech et dans les directions, par la formation.",
+     "quote": "Plus de femmes dans la tech et les directions",
+     "ideo": {
+      "eco": 15,
+      "soc": -20
+     }
+    },
+    {
+     "id": "merite",
+     "label": "Contre les quotas",
+     "text": "Je suis pour l'égalité, mais contre les quotas.",
+     "quote": "Le mérite, pas les quotas",
+     "ideo": {
+      "eco": 40,
+      "soc": 40
+     }
+    }
+   ]
+  },
+  {
+   "id": "memoire",
+   "name": "Mémoire et histoire",
+   "axis": [
+    "souv",
+    "soc"
+   ],
+   "questions": [
+    "Faut-il reconnaître davantage les crimes de la colonisation ?",
+    "Faut-il déboulonner les statues de personnages controversés ?"
+   ],
+   "stances": [
+    {
+     "id": "reconnaissance",
+     "label": "Reconnaissance",
+     "text": "Il faut regarder notre passé colonial en face.",
+     "quote": "Regardons notre passé colonial en face",
+     "ideo": {
+      "souv": -40,
+      "soc": -50
+     }
+    },
+    {
+     "id": "reconciliation",
+     "label": "Réconciliation",
+     "text": "Travaillons avec les historiens des deux rives.",
+     "quote": "Travailler avec les historiens des deux rives",
+     "ideo": {
+      "souv": -20,
+      "soc": -20
+     }
+    },
+    {
+     "id": "apaisement",
+     "label": "Apaisement",
+     "text": "Ni repentance, ni oubli : la vérité historique, sans s'excuser de tout.",
+     "quote": "Ni repentance ni oubli",
+     "ideo": {
+      "soc": 10
+     }
+    },
+    {
+     "id": "fierte",
+     "label": "Fierté",
+     "text": "Assez de repentance, soyons fiers de notre histoire.",
+     "quote": "Assez de repentance",
+     "ideo": {
+      "souv": 50,
+      "soc": 50
+     }
+    }
+   ]
+  },
+  {
+   "id": "banlieues",
+   "name": "Banlieues et politique de la ville",
+   "axis": [
+    "eco",
+    "auth"
+   ],
+   "questions": [
+    "Les quartiers populaires se sentent abandonnés. Que leur proposez-vous ?",
+    "Le trafic de drogue tient certains quartiers. Votre réponse ?"
+   ],
+   "stances": [
+    {
+     "id": "plan",
+     "label": "Plan massif",
+     "text": "Dix milliards pour les quartiers : écoles, transports, emploi.",
+     "quote": "10 milliards pour les quartiers",
+     "ideo": {
+      "eco": -60,
+      "auth": -20
+     }
+    },
+    {
+     "id": "egalite",
+     "label": "Égalité des chances",
+     "text": "Les mêmes services publics partout, dans chaque quartier.",
+     "quote": "Les mêmes services publics partout",
+     "ideo": {
+      "eco": -30
+     }
+    },
+    {
+     "id": "emploi",
+     "label": "Emploi d'abord",
+     "text": "Faire venir les entreprises dans les quartiers avec des zones franches.",
+     "quote": "L'entreprise dans les quartiers",
+     "ideo": {
+      "eco": 30
+     }
+    },
+    {
+     "id": "reconquete",
+     "label": "Reconquête",
+     "text": "Reprendre les quartiers aux trafiquants, rue par rue.",
+     "quote": "Reprendre les quartiers aux trafiquants",
+     "ideo": {
+      "auth": 70,
+      "souv": 30
+     }
+    }
+   ]
+  },
+  {
+   "id": "expression",
+   "name": "Liberté d'expression et réseaux",
+   "axis": [
+    "auth"
+   ],
+   "questions": [
+    "Les réseaux sociaux sont-ils devenus dangereux pour la démocratie ?",
+    "Faut-il interdire l'anonymat en ligne ?"
+   ],
+   "stances": [
+    {
+     "id": "milliardaires",
+     "label": "Contre les milliardaires du web",
+     "text": "Les réseaux ne doivent pas appartenir à trois milliardaires.",
+     "quote": "Les réseaux ne doivent pas appartenir à trois milliardaires",
+     "ideo": {
+      "eco": -50,
+      "souv": 20
+     }
+    },
+    {
+     "id": "reguler",
+     "label": "Réguler",
+     "text": "Les plateformes doivent répondre de la haine qu'elles diffusent.",
+     "quote": "Les plateformes doivent répondre de la haine",
+     "ideo": {
+      "auth": 20,
+      "soc": -20
+     }
+    },
+    {
+     "id": "equilibre",
+     "label": "Équilibre",
+     "text": "Il faut protéger sans censurer.",
+     "quote": "Protéger sans censurer",
+     "ideo": {
+      "auth": 0
+     }
+    },
+    {
+     "id": "liberte",
+     "label": "Liberté totale",
+     "text": "Non à la police de la pensée : la liberté d'expression d'abord.",
+     "quote": "Non à la police de la pensée",
+     "ideo": {
+      "auth": -30,
+      "soc": 40
+     }
+    }
+   ]
+  }
+ ]
+}

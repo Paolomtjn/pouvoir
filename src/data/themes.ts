@@ -1,4 +1,5 @@
 import type { AxisKey, Ideo } from '../engine/types';
+import themes2 from './json/themes-tome2.json';
 
 export interface Stance {
   id: string;
@@ -221,6 +222,8 @@ export const THEMES: Theme[] = [
   },
 ];
 
+// Thèmes ajoutés par le tome 2, rangés dans un fichier de données
+THEMES.push(...((themes2 as any).themes as Theme[]).filter((t) => !THEMES.some((x) => x.id === t.id)));
 export const THEME_BY_ID: Record<string, Theme> = Object.fromEntries(THEMES.map((t) => [t.id, t]));
 
 /** Tactiques d'esquive et d'attaque disponibles pendant une interview. */

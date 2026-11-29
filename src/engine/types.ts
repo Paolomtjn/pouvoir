@@ -390,6 +390,8 @@ export interface Secret {
   next?: number; // jour de la prochaine étape judiciaire
   denied?: boolean;
   outcome?: string;
+  /** zone grise : pas illégal, mais coûteux pour l'image si ça sort (2N-19) */
+  gris?: boolean;
 }
 
 export interface Une {

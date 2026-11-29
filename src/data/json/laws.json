@@ -118,6 +118,16 @@
      "cadres": 6,
      "retraites": 3
     }
+   },
+   "param": {
+    "label": "Baisse",
+    "min": 3,
+    "max": 20,
+    "step": 1,
+    "def": 10,
+    "neutral": 0,
+    "unit": " %",
+    "nameT": "Baisse de {v} % de l'impôt sur le revenu"
    }
   },
   {
@@ -266,6 +276,16 @@
      "jeunes": -5
     },
     "stability": 2
+   },
+   "param": {
+    "label": "Policiers et gendarmes en plus",
+    "min": 5000,
+    "max": 40000,
+    "step": 5000,
+    "def": 20000,
+    "neutral": 0,
+    "unit": "",
+    "nameT": "Loi de programmation sécurité : +{v} policiers"
    }
   },
   {
@@ -285,6 +305,16 @@
      "cadres": 2,
      "jeunes": -3
     }
+   },
+   "param": {
+    "label": "Nombre de réacteurs",
+    "min": 2,
+    "max": 20,
+    "step": 2,
+    "def": 14,
+    "neutral": 0,
+    "unit": " EPR",
+    "nameT": "Programme nucléaire : {v} EPR"
    }
   },
   {
@@ -305,6 +335,16 @@
      "agriculteurs": -6,
      "artisans": -3
     }
+   },
+   "param": {
+    "label": "Montant sur 5 ans",
+    "min": 20,
+    "max": 200,
+    "step": 10,
+    "def": 100,
+    "neutral": 0,
+    "unit": " Md€",
+    "nameT": "Planification écologique de {v} milliards"
    }
   },
   {
@@ -355,6 +395,16 @@
      "jeunes": -3
     },
     "tension": -12
+   },
+   "param": {
+    "label": "Baisse par litre",
+    "min": 5,
+    "max": 40,
+    "step": 5,
+    "def": 20,
+    "neutral": 0,
+    "unit": " centimes",
+    "nameT": "Baisse de {v} centimes par litre de carburant"
    }
   },
   {
@@ -420,6 +470,16 @@
      "intermediaires": 4,
      "agriculteurs": 4
     }
+   },
+   "param": {
+    "label": "Montant du plan",
+    "min": 5,
+    "max": 40,
+    "step": 5,
+    "def": 20,
+    "neutral": 0,
+    "unit": " Md€",
+    "nameT": "Plan hôpital de {v} milliards"
    }
   },
   {
@@ -454,6 +514,16 @@
      "intermediaires": 3,
      "jeunes": -6
     }
+   },
+   "param": {
+    "label": "Âge minimum",
+    "min": 13,
+    "max": 16,
+    "step": 1,
+    "def": 15,
+    "neutral": 12,
+    "unit": " ans",
+    "nameT": "Interdiction des réseaux sociaux avant {v} ans"
    }
   },
   {
@@ -472,6 +542,16 @@
      "cadres": 6,
      "jeunes": 3
     }
+   },
+   "param": {
+    "label": "Montant",
+    "min": 5,
+    "max": 60,
+    "step": 5,
+    "def": 30,
+    "neutral": 0,
+    "unit": " Md€",
+    "nameT": "Plan IA de {v} milliards"
    }
   },
   {
@@ -490,6 +570,16 @@
     "seg": {
      "retraites": 3
     }
+   },
+   "param": {
+    "label": "Budget de la défense",
+    "min": 2.5,
+    "max": 5,
+    "step": 0.5,
+    "def": 3.5,
+    "neutral": 2,
+    "unit": " % du PIB",
+    "nameT": "Défense à {v} % du PIB"
    }
   },
   {
@@ -526,6 +616,16 @@
      "artisans": -4,
      "retraites": -2
     }
+   },
+   "param": {
+    "label": "Villes concernées",
+    "min": 10,
+    "max": 100,
+    "step": 10,
+    "def": 30,
+    "neutral": 0,
+    "unit": " villes",
+    "nameT": "Encadrement des loyers dans {v} villes"
    }
   },
   {
@@ -692,6 +792,533 @@
      "cadres": 3,
      "jeunes": 2
     }
+   }
+  },
+  {
+   "id": "loyers_commerciaux",
+   "name": "Plafonnement des loyers commerciaux",
+   "desc": "Les loyers des commerces ne peuvent plus augmenter plus vite que l'inflation.",
+   "ideo": {
+    "eco": -30,
+    "soc": -20
+   },
+   "portfolio": "Économie et Finances",
+   "fx": {
+    "seg": {
+     "artisans": 5,
+     "retraites": -3
+    }
+   }
+  },
+  {
+   "id": "livret_a_garanti",
+   "name": "Livret A garanti au-dessus de l'inflation",
+   "desc": "Le taux du Livret A ne peut plus descendre sous l'inflation.",
+   "ideo": {
+    "eco": 5
+   },
+   "portfolio": "Économie et Finances",
+   "fx": {
+    "seg": {
+     "retraites": 4
+    },
+    "growth": -0.05
+   }
+  },
+  {
+   "id": "prime_partage",
+   "name": "Prime de partage de la valeur obligatoire",
+   "desc": "Toutes les entreprises qui font des bénéfices versent une prime à leurs salariés.",
+   "ideo": {
+    "eco": 5
+   },
+   "portfolio": "Travail",
+   "fx": {
+    "seg": {
+     "employes": 5,
+     "ouvriers": 3,
+     "artisans": -3
+    }
+   }
+  },
+  {
+   "id": "quatre_jours_fp",
+   "name": "Semaine de quatre jours dans la fonction publique",
+   "desc": "Les fonctionnaires peuvent travailler sur quatre jours.",
+   "ideo": {
+    "eco": -30,
+    "soc": -20
+   },
+   "portfolio": "Travail",
+   "fx": {
+    "seg": {
+     "intermediaires": 6,
+     "retraites": -1
+    },
+    "tension": -5
+   }
+  },
+  {
+   "id": "retraite_progressive",
+   "name": "Retraite progressive dès 60 ans",
+   "desc": "Travailler à temps partiel tout en touchant une partie de sa retraite dès 60 ans.",
+   "ideo": {
+    "eco": 5
+   },
+   "portfolio": "Travail",
+   "fx": {
+    "seg": {
+     "retraites": 2,
+     "ouvriers": 3,
+     "employes": 2
+    },
+    "deficit": 0.2
+   }
+  },
+  {
+   "id": "penibilite",
+   "name": "Prise en compte de la pénibilité",
+   "desc": "Départ anticipé pour les métiers pénibles (port de charges, travail de nuit).",
+   "ideo": {
+    "eco": -30,
+    "soc": -20
+   },
+   "portfolio": "Travail",
+   "fx": {
+    "seg": {
+     "ouvriers": 6,
+     "employes": 2
+    },
+    "deficit": 0.2,
+    "tension": -6
+   }
+  },
+  {
+   "id": "dependance",
+   "name": "Cinquième branche dépendance financée",
+   "desc": "Un vrai financement pour la perte d'autonomie des personnes âgées.",
+   "ideo": {
+    "eco": 5
+   },
+   "portfolio": "Santé",
+   "fx": {
+    "seg": {
+     "retraites": 6
+    },
+    "deficit": 0.3
+   },
+   "param": {
+    "label": "Financement par an",
+    "min": 5,
+    "max": 20,
+    "step": 1,
+    "def": 10,
+    "neutral": 0,
+    "unit": " Md€",
+    "nameT": "Branche dépendance financée à {v} milliards"
+   }
+  },
+  {
+   "id": "franchises",
+   "name": "Fin des franchises médicales",
+   "desc": "Plus de reste à charge sur les boîtes de médicaments.",
+   "ideo": {
+    "eco": -60,
+    "soc": -20
+   },
+   "portfolio": "Santé",
+   "fx": {
+    "seg": {
+     "precaires": 5,
+     "retraites": 2
+    },
+    "deficit": 0.2
+   }
+  },
+  {
+   "id": "medecine_4e",
+   "name": "Quatrième année de médecine dans les déserts médicaux",
+   "desc": "Les internes en médecine générale font leur dernière année dans les zones sans médecin.",
+   "ideo": {
+    "eco": 5
+   },
+   "portfolio": "Santé",
+   "fx": {
+    "seg": {
+     "agriculteurs": 4,
+     "retraites": 3,
+     "jeunes": -4
+    }
+   }
+  },
+  {
+   "id": "repas_1euro",
+   "name": "Repas à 1 € pour tous les étudiants",
+   "desc": "Le repas au restaurant universitaire à 1 € pour tous.",
+   "ideo": {
+    "eco": -60,
+    "soc": -20
+   },
+   "portfolio": "Éducation",
+   "fx": {
+    "seg": {
+     "jeunes": 6
+    },
+    "deficit": 0.1
+   }
+  },
+  {
+   "id": "salaire_profs",
+   "name": "Hausse du salaire des enseignants",
+   "desc": "Revalorisation générale du salaire des professeurs.",
+   "ideo": {
+    "eco": -30,
+    "soc": -20
+   },
+   "portfolio": "Éducation",
+   "fx": {
+    "seg": {
+     "intermediaires": 6
+    },
+    "deficit": 0.4
+   },
+   "param": {
+    "label": "Hausse",
+    "min": 5,
+    "max": 30,
+    "step": 5,
+    "def": 20,
+    "neutral": 0,
+    "unit": " %",
+    "nameT": "Salaire des enseignants +{v} %"
+   }
+  },
+  {
+   "id": "groupes_niveau",
+   "name": "Groupes de niveau au collège",
+   "desc": "Les élèves sont répartis par niveau en français et en maths.",
+   "ideo": {
+    "eco": 30,
+    "auth": 20
+   },
+   "portfolio": "Éducation",
+   "fx": {
+    "seg": {
+     "retraites": 3,
+     "intermediaires": -4
+    }
+   }
+  },
+  {
+   "id": "allocation_jeunes",
+   "name": "Allocation d'autonomie pour les jeunes",
+   "desc": "Une allocation pour tous les 18-25 ans en formation ou en recherche d'emploi.",
+   "ideo": {
+    "eco": -60,
+    "soc": -20
+   },
+   "portfolio": "Travail",
+   "fx": {
+    "seg": {
+     "jeunes": 8,
+     "precaires": 2
+    },
+    "deficit": 0.5
+   },
+   "param": {
+    "label": "Montant par mois",
+    "min": 200,
+    "max": 900,
+    "step": 50,
+    "def": 500,
+    "neutral": 0,
+    "unit": " €",
+    "nameT": "Allocation d'autonomie de {v} € par mois"
+   }
+  },
+  {
+   "id": "frais_bancaires",
+   "name": "Plafond des frais bancaires",
+   "desc": "Les frais d'incident bancaire sont plafonnés.",
+   "ideo": {
+    "eco": -30,
+    "soc": -20
+   },
+   "portfolio": "Économie et Finances",
+   "fx": {
+    "seg": {
+     "precaires": 4
+    }
+   }
+  },
+  {
+   "id": "jets_prives",
+   "name": "Interdiction des jets privés sur les courtes distances",
+   "desc": "Plus de jets privés quand le train fait le trajet en moins de 3 heures.",
+   "ideo": {
+    "eco": -40,
+    "env": 60
+   },
+   "portfolio": "Écologie",
+   "fx": {
+    "seg": {
+     "jeunes": 4,
+     "artisans": -2
+    }
+   }
+  },
+  {
+   "id": "leasing_social",
+   "name": "Leasing social de voitures électriques",
+   "desc": "Une voiture électrique à 100 € par mois pour les ménages modestes.",
+   "ideo": {
+    "eco": -30,
+    "env": 50
+   },
+   "portfolio": "Écologie",
+   "fx": {
+    "seg": {
+     "agriculteurs": 2,
+     "ouvriers": 2,
+     "employes": 1
+    },
+    "deficit": 0.2
+   },
+   "param": {
+    "label": "Voitures par an",
+    "min": 25000,
+    "max": 200000,
+    "step": 25000,
+    "def": 100000,
+    "neutral": 0,
+    "unit": "",
+    "nameT": "{v} voitures en leasing social"
+   }
+  },
+  {
+   "id": "moratoire_eolien",
+   "name": "Moratoire sur l'éolien",
+   "desc": "Plus aucune nouvelle éolienne pendant cinq ans.",
+   "ideo": {
+    "eco": 30,
+    "env": -50,
+    "soc": 20
+   },
+   "portfolio": "Écologie",
+   "fx": {
+    "seg": {
+     "agriculteurs": 3,
+     "retraites": 2,
+     "jeunes": -3
+    },
+    "growth": -0.03
+   }
+  },
+  {
+   "id": "renouvelables",
+   "name": "Accélération des énergies renouvelables",
+   "desc": "Des procédures plus rapides pour le solaire et l'éolien.",
+   "ideo": {
+    "env": 50
+   },
+   "portfolio": "Écologie",
+   "fx": {
+    "growth": 0.1,
+    "seg": {
+     "agriculteurs": -2,
+     "jeunes": 2
+    }
+   }
+  },
+  {
+   "id": "pesticides",
+   "name": "Interdiction des pesticides près des habitations",
+   "desc": "Zones sans pesticides autour des maisons et des écoles.",
+   "ideo": {
+    "eco": -20,
+    "env": 60
+   },
+   "portfolio": "Agriculture",
+   "fx": {
+    "seg": {
+     "agriculteurs": -5,
+     "jeunes": 2,
+     "cadres": 2
+    }
+   }
+  },
+  {
+   "id": "statut_elu",
+   "name": "Statut de l'élu local revalorisé",
+   "desc": "Meilleures indemnités et protection pour les maires.",
+   "ideo": {
+    "eco": 5
+   },
+   "portfolio": "Intérieur",
+   "fx": {
+    "seg": {
+     "agriculteurs": 1,
+     "retraites": 1
+    },
+    "deficit": 0.05
+   }
+  },
+  {
+   "id": "logement_maires",
+   "name": "Compétence logement aux maires",
+   "desc": "Les maires décident de l'attribution des logements sociaux et des constructions.",
+   "ideo": {
+    "auth": -10
+   },
+   "portfolio": "Économie et Finances",
+   "fx": {
+    "seg": {
+     "retraites": 1
+    }
+   }
+  },
+  {
+   "id": "police_armee",
+   "name": "Police municipale armée partout",
+   "desc": "Toutes les polices municipales sont armées.",
+   "ideo": {
+    "eco": 30,
+    "auth": 20
+   },
+   "portfolio": "Intérieur",
+   "fx": {
+    "seg": {
+     "retraites": 3,
+     "jeunes": -1
+    },
+    "democracy": -1
+   }
+  },
+  {
+   "id": "fichier_delinquants",
+   "name": "Fichier des délinquants sexuels renforcé",
+   "desc": "Un fichier plus complet et mieux partagé.",
+   "ideo": {
+    "eco": 30,
+    "auth": 20
+   },
+   "portfolio": "Justice",
+   "fx": {
+    "seg": {
+     "retraites": 3
+    }
+   }
+  },
+  {
+   "id": "ecriture_inclusive",
+   "name": "Interdiction de l'écriture inclusive dans l'administration",
+   "desc": "L'écriture inclusive est interdite dans les documents officiels.",
+   "ideo": {
+    "eco": 50,
+    "auth": 40,
+    "soc": 40
+   },
+   "portfolio": "Culture",
+   "fx": {
+    "seg": {
+     "retraites": 3,
+     "jeunes": -2
+    }
+   }
+  },
+  {
+   "id": "conge_menstruel",
+   "name": "Congé menstruel",
+   "desc": "Des jours d'absence pour les femmes souffrant de règles douloureuses.",
+   "ideo": {
+    "eco": -30,
+    "soc": -20
+   },
+   "portfolio": "Travail",
+   "fx": {
+    "seg": {
+     "jeunes": 4,
+     "artisans": -2
+    }
+   }
+  },
+  {
+   "id": "deconnexion",
+   "name": "Droit à la déconnexion renforcé",
+   "desc": "Plus de mails professionnels le soir et le week-end.",
+   "ideo": {
+    "eco": -30,
+    "soc": -20
+   },
+   "portfolio": "Travail",
+   "fx": {
+    "seg": {
+     "cadres": 4
+    }
+   }
+  },
+  {
+   "id": "haine_en_ligne",
+   "name": "Loi sur la haine en ligne",
+   "desc": "Les plateformes doivent retirer les contenus haineux en 24 heures.",
+   "ideo": {
+    "auth": 20
+   },
+   "portfolio": "Intérieur",
+   "fx": {
+    "seg": {
+     "retraites": 3,
+     "jeunes": -2
+    },
+    "democracy": -1
+   }
+  },
+  {
+   "id": "identite_numerique",
+   "name": "Identité numérique obligatoire sur les réseaux",
+   "desc": "Plus d'anonymat sur les réseaux sociaux.",
+   "ideo": {
+    "auth": 50
+   },
+   "portfolio": "Intérieur",
+   "fx": {
+    "seg": {
+     "retraites": 4,
+     "jeunes": -6
+    },
+    "democracy": -2
+   }
+  },
+  {
+   "id": "parquet_narco",
+   "name": "Parquet national contre le narcotrafic",
+   "desc": "Un parquet spécialisé contre les grands trafiquants.",
+   "ideo": {
+    "eco": 30,
+    "auth": 20
+   },
+   "portfolio": "Justice",
+   "fx": {
+    "stability": 2,
+    "deficit": 0.05,
+    "seg": {
+     "retraites": 2
+    }
+   }
+  },
+  {
+   "id": "reserve_climat",
+   "name": "Réserve citoyenne d'urgence climatique",
+   "desc": "Des volontaires formés pour aider lors des catastrophes climatiques.",
+   "ideo": {
+    "env": 30
+   },
+   "portfolio": "Écologie",
+   "fx": {
+    "seg": {
+     "jeunes": 3
+    },
+    "stability": 1
    }
   }
  ]

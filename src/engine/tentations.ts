@@ -316,6 +316,11 @@ export const V2_TEMPLATES: Tpl[] = [
     make: (x, p) => {
       const sec = x.pl.secrets?.find((k) => k.id === p.sec);
       if (!sec || sec.stage === 'clos') return null;
+      // zone grise (2N-19) : pas illégal, donc pas d'enquête — seulement l'image
+      if (sec.gris) {
+        sec.stage = 'clos';
+        return null;
+      }
       sec.stage = 'enquete';
       nudge(x.me, { symp: -sec.level, cred: -sec.level * 1.2 });
       addNews(x.s, x.c.id, `Le parquet ouvre une enquête visant ${x.me.name}`, 'justice', 'franceinfo', 'neg');
