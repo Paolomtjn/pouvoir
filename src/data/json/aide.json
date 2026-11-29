@@ -1,0 +1,21 @@
+{
+ "_doc": "Les premiers pas par écran (2Q-01) : la première fois qu'on ouvre un onglet, ce texte apparaît.",
+ "aide": {
+  "accueil": "Ton tableau de bord : ton image, tes chiffres, ce qui t'attend. Le bouton « Pourquoi ça bouge ? » explique tes scores.",
+  "inbox": "Ta boîte de réception. Les messages avec des choix arrêtent le temps tant que tu n'as pas répondu.",
+  "agenda": "Tes actions de la semaine. Chaque action coûte des créneaux (⏱), qui se rechargent le lundi.",
+  "medias": "Interviews et réseaux sociaux. Chaque réponse touche différemment chaque catégorie d'électeurs.",
+  "campagne": "La présidentielle : parrainages, comptes de campagne, temps de parole, et ta stratégie (comme une tactique de match).",
+  "parti": "Ton parti : programme, adhérents, argent, et ses courants internes à ménager.",
+  "equipe": "Ton équipe de campagne. Recrute, garde les meilleurs, méfie-toi des peu loyaux. Chaque lundi, ils te proposent une action.",
+  "gouv": "Gouverner : ministres, lois (réglables et négociables), budget et impôts, et le curseur démocratie ↔ dictature.",
+  "parlement": "L'Assemblée et le Sénat, groupe par groupe et député par député.",
+  "reseau": "Ton réseau : qui t'aime, qui te déteste, qui te doit un service. Les rancunes durent longtemps.",
+  "groupes": "Syndicats, patronat, agriculteurs, professions… Les écouter aide en cas de crise ; les ignorer va plus vite.",
+  "francais": "Huit Français qui suivent la partie, les prix du quotidien et le moral du pays.",
+  "histoire": "La mémoire de ta partie : ta page d'encyclopédie, ton journal, tes courbes, tes succès.",
+  "secrets": "Tes secrets : ce qui est illégal, et ce qui n'est « pas illégal, mais… ». Une fuite peut tout changer.",
+  "presse": "La revue de presse du matin : les unes des journaux.",
+  "monde": "Le monde : les pays, leurs dirigeants, les guerres qui évoluent."
+ }
+}

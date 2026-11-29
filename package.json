@@ -10,7 +10,8 @@
     "local": "npm run build && node server/local-server.mjs",
     "typecheck": "tsc -b --noEmit",
     "deploy": "sh scripts/deploy.sh",
-    "test:sim": "rolldown scripts/test-sim.ts --platform browser --format esm -o node_modules/.cache/test-sim.mjs > /dev/null && node node_modules/.cache/test-sim.mjs"
+    "test:sim": "rolldown scripts/test-sim.ts --platform browser --format esm -o node_modules/.cache/test-sim.mjs > /dev/null && node node_modules/.cache/test-sim.mjs",
+    "check:data": "rolldown scripts/check-data.ts --platform browser --format esm -o node_modules/.cache/check-data.mjs > /dev/null && node node_modules/.cache/check-data.mjs"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.9",

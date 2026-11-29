@@ -9,6 +9,10 @@ import { indicators } from '../../engine/v2';
 import { explain } from '../../engine/v3';
 import { THEME_BY_ID } from '../../data/themes';
 import { useState } from 'react';
+import { upcoming } from '../../engine/rythme';
+import { heirsOf } from '../../engine/roles';
+import { prices } from '../../engine/vie';
+import { useGame as useGameStore } from '../../store';
 
 export default function Dashboard() {
   const ctx = useMe()!;
@@ -45,6 +49,8 @@ export default function Dashboard() {
         </div>
       </div>
 
+      {pl.gameOver && <GameOverCard />}
+      {pl.role === 'journaliste' && pl.journalist && <JournalistCard />}
       {block.length > 0 && (
         <div className="card hl" style={{ marginBottom: 14 }}>
           <h3>⚠️ Ça ne peut pas attendre</h3>
@@ -123,7 +129,9 @@ export default function Dashboard() {
         </div>
       )}
       <IndicatorsCard />
-      <div className="grid g2" style={{ marginTop: 14 }}>
+      <div className="grid g3" style={{ marginTop: 14 }}>
+        <Countdown />
+        <PricesMini />
         <WhyCard />
         {fr && <TopicsCard />}
       </div>
@@ -157,7 +165,7 @@ export default function Dashboard() {
   );
 }
 
-function Gauge({ label, v, suffix = '', good = 'high', hint }: { label: string; v: number; suffix?: string; good?: 'high' | 'low' | 'mid'; hint?: string }) {
+export function Gauge({ label, v, suffix = '', good = 'high', hint }: { label: string; v: number; suffix?: string; good?: 'high' | 'low' | 'mid'; hint?: string }) {
   const color = good === 'mid' ? 'var(--gold2)' : (good === 'high' ? v >= 55 : v <= 40) ? 'var(--green)' : (good === 'high' ? v < 35 : v > 60) ? 'var(--red)' : 'var(--gold2)';
   return (
     <div title={hint} style={{ padding: '8px 10px', background: 'var(--bg2)', borderRadius: 8, border: '1px solid var(--line)' }}>
@@ -223,6 +231,68 @@ function TopicsCard() {
         <Stat key={k} label={THEME_BY_ID[k]?.name ?? k} v={Math.round(v)} color="var(--gold2)" />
       ))}
       <p className="tiny dim" style={{ marginTop: 6 }}>Ça bouge avec l'actualité. Parler des sujets du moment rapporte plus ; les journalistes et les débats y reviennent sans cesse.</p>
+    </div>
+  );
+}
+
+/** 2E-13 · le compte à rebours des prochaines échéances. */
+function Countdown() {
+  const { s, pl } = useMe()!;
+  const list = upcoming(s, pl);
+  return (
+    <div className="card">
+      <h3>Les prochaines échéances</h3>
+      {list.map((x, i) => <div key={i} className="li small"><span style={{ flex: 1 }}>{x.label}</span><span className="tiny muted">{fmtDay(s, x.day)}</span><span className="chip gold">J-{x.day - s.day}</span></div>)}
+    </div>
+  );
+}
+/** 2L-01 · les prix du quotidien, en résumé. */
+function PricesMini() {
+  const { s } = useMe()!;
+  const setTab = useGameStore((x) => x.setTab);
+  return (
+    <div className="card">
+      <div className="row"><h3 style={{ margin: 0 }}>Les prix du quotidien</h3><button className="btn sm ghost right" onClick={() => setTab('francais')}>Les Français →</button></div>
+      {prices(s).slice(0, 4).map((x) => <div key={x.id} className="stat"><span className="muted">{x.name}</span><span /><b className="num">{x.v.toFixed(x.v < 10 ? 2 : 0).replace('.', ',')} €</b></div>)}
+    </div>
+  );
+}
+/** 2K-13 / 2B-15 · après la chute : continuer avec ton dauphin, ou changer de vie. */
+function GameOverCard() {
+  const { s, pl } = useMe()!;
+  const dispatch = useGameStore((x) => x.dispatch);
+  const heirs = heirsOf(s, pl);
+  return (
+    <div className="card hl" style={{ marginBottom: 14, borderColor: 'var(--red)' }}>
+      <h3>Ta carrière s'arrête ici : {pl.gameOver!.reason}</h3>
+      <p className="small muted">Mais la partie peut continuer. Comme un nouvel entraîneur reprend le club : choisis ton héritier ou ton héritière politique, ou change de vie.</p>
+      <div className="row wrap" style={{ gap: 6, marginTop: 8 }}>
+        {heirs.map((h) => <button key={h.id} className="btn sm primary" onClick={async () => useGameStore.getState().notify((await dispatch({ t: 'dauphin', polId: h.id })).text)}>Continuer avec {h.name}</button>)}
+        <button className="btn sm" onClick={async () => useGameStore.getState().notify((await dispatch({ t: 'reconversion', media: 'monde' })).text)}>Devenir journaliste politique</button>
+      </div>
+    </div>
+  );
+}
+/** 2B-01 · le tableau de bord du journaliste. */
+function JournalistCard() {
+  const { s, pl } = useMe()!;
+  const j = pl.journalist!;
+  const leads = Object.entries(j.leads).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  return (
+    <div className="grid g2" style={{ marginBottom: 14 }}>
+      <div className="card hl">
+        <h3>Ta rédaction : {s.medias[j.media]?.name ?? 'indépendant·e'}</h3>
+        <Stat label="Audience" v={Math.round(j.audience)} />
+        <Stat label="Confiance du public" v={Math.round(j.trust)} color="var(--green)" />
+        <p className="small" style={{ marginTop: 6 }}>Scoops : <b>{j.scoops}</b>{j.prize ? ` · 🏆 ${j.prize} grand prix` : ''} · Score : <b>{pl.score}</b></p>
+        <p className="tiny muted">Grand prix du journalisme le 15 décembre : il faut plus de 65 de confiance et au moins 3 scoops.</p>
+      </div>
+      <div className="card">
+        <h3>Tes enquêtes en cours</h3>
+        {!leads.length && <p className="small muted">Aucune piste. Va dans l'Agenda : « Enquêter » sur une personnalité.</p>}
+        {leads.map(([id, v]) => <div key={id} style={{ marginBottom: 6 }}><div className="row small"><b>{s.pols[id]?.name}</b><span className="right num">{Math.round(v)}/100</span></div><div className="bar"><i style={{ width: v + '%', background: v >= 60 ? 'var(--green)' : 'var(--gold)' }} /></div></div>)}
+        <p className="tiny dim">À partir de 60, avec une vraie piste, ton scoop tient. En dessous : risque de procès en diffamation.</p>
+      </div>
     </div>
   );
 }

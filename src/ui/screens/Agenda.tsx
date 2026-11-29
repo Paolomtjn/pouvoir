@@ -9,6 +9,8 @@ import { PolPortrait, leanColor } from '../components';
 import { lean } from '../../engine/media';
 import { ideoLabel } from '../../engine/ideology';
 import MeetingGame from '../MeetingGame';
+import { SpeechWriter, PressConference } from '../SpeechGames';
+import { LOBBIES, lobbyRel } from '../../engine/societe';
 import { CLAUSES } from '../../engine/v3';
 
 export default function Agenda() {
@@ -20,7 +22,10 @@ export default function Agenda() {
   const [results, setResults] = useState<{ label: string; text: string; ok: boolean }[]>([]);
   const multi = s.players.length > 1;
   const cand = candidacyOf(s, pol.id);
+  const journo = pl.role === 'journaliste';
   const acts = ACTS.filter((a) => {
+    if (journo) return a.who === 'journaliste' || ['repos', 'dejeuner'].includes(a.id);
+    if (a.who === 'journaliste') return false;
     if (a.who === 'chef' && !chef) return false;
     if (a.who === 'candidat' && chef) return false;
     if (a.target === 'player' && !multi) return false;
@@ -87,7 +92,18 @@ function Target({ a, onRun, onCancel }: { a: ActDef; onRun: (target?: string, ex
   const [theme, setTheme] = useState(THEMES[0].id);
   const [q, setQ] = useState('');
   const [text, setText] = useState('');
+  const [game, setGame] = useState<'speech' | 'press' | null>(null);
   const fr = country.id === '250';
+  if (a.target === 'lobby') {
+    return (
+      <div className="col">
+        <div style={{ maxHeight: 240, overflowY: 'auto' }}>
+          {LOBBIES.map((l) => <div key={l.id} className="li click" onClick={() => onRun(l.id)}><b className="small">{l.name}</b><span className={'tiny right ' + (lobbyRel(s, pl, l.id) < -20 ? 'bad' : 'muted')}>relation {Math.round(lobbyRel(s, pl, l.id))}</span></div>)}
+        </div>
+        <button className="btn sm ghost" onClick={onCancel}>Annuler</button>
+      </div>
+    );
+  }
   if (a.id === 'meeting') return <MeetingTarget onRun={onRun} onCancel={onCancel} />;
   if (a.target === 'media') {
     const list = country.medias.map((id) => s.medias[id]).filter(Boolean);
@@ -127,12 +143,21 @@ function Target({ a, onRun, onCancel }: { a: ActDef; onRun: (target?: string, ex
         {a.target === 'theme' ? (
           <button className="btn sm primary" onClick={() => onRun(theme)}>Travailler ce dossier</button>
         ) : (
-          th.stances.slice().sort((x, y) => lean(x.ideo) - lean(y.ideo)).map((st) => (
+          <>
+          <div className="row wrap" style={{ gap: 6 }}>
+            <button className="btn sm primary" onClick={() => setGame('speech')}>✍️ Écrire mon discours</button>
+            {a.id === 'conf' && <button className="btn sm primary" onClick={() => setGame('press')}>🎤 Conférence en direct</button>}
+          </div>
+          {game === 'speech' && <SpeechWriter s={s} pl={pl} me={pol} onCancel={() => setGame(null)} onDone={(t, st, score) => { setGame(null); onRun(t, { stance: st, score }); }} />}
+          {game === 'press' && <PressConference s={s} pl={pl} me={pol} onCancel={() => setGame(null)} onDone={(t, st, score, rel) => { setGame(null); onRun(t, { stance: st, score, rel }); }} />}
+          <p className="tiny muted">Ou annonce simplement une position :</p>
+          {th.stances.slice().sort((x, y) => lean(x.ideo) - lean(y.ideo)).map((st) => (
             <button key={st.id} className="choice" style={{ padding: '8px 10px', minHeight: 0 }} onClick={() => onRun(theme, st.id)}>
               <span className="dot" style={{ background: leanColor(lean(st.ideo)) }} />
               <div><div className="small t">{st.label}</div><div className="tiny muted">« {st.quote} »</div></div>
             </button>
-          ))
+          ))}
+          </>
         )}
         <button className="btn sm ghost" onClick={onCancel}>Annuler</button>
       </div>

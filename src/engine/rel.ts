@@ -253,9 +253,10 @@ export function relMonthly(s: GameState, pl: Player) {
 }
 
 /** Quand une élection est gagnée ou perdue, le téléphone vibre. */
-export function smsAfterElection(s: GameState, won: boolean) {
+export function smsAfterElection(s: GameState, winnerId: string) {
   for (const pl of s.players) {
     const me = s.pols[pl.polId];
+    const won = winnerId === me.id;
     const allies = Object.values(s.pols).filter((p) => p.alive && !p.playerId && p.countryId === me.countryId && p.notoriete > 50).sort(() => R.next() - 0.5).slice(0, 4);
     for (const p of allies) {
       const v = relOf(s, pl, p.id);

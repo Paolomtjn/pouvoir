@@ -16,7 +16,9 @@ const LEVEL = ['', 'Polémique', 'Polémique sérieuse', 'Mise en examen possibl
 export default function Secrets() {
   const ctx = useMe()!;
   const { s, pl, pol } = ctx;
-  const secrets = pl.secrets ?? [];
+  const all = pl.secrets ?? [];
+  const secrets = all.filter((k) => !k.gris);
+  const gris = all.filter((k) => k.gris);
   const other = s.players.find((p) => p.id !== pl.id);
   const hacked = !!other && (pl.hackUntil ?? 0) >= s.day;
   return (
@@ -68,6 +70,12 @@ export default function Secrets() {
           );
         })}
         {!secrets.length && <p className="muted small">Aucune affaire. Pour l'instant, tu es propre. Les offres illégales arrivent dans ta boîte de réception : à toi de voir.</p>}
+      </div>
+      <div className="card" style={{ marginTop: 14 }}>
+        <h3>Pas illégal, mais… ({gris.length})</h3>
+        <p className="tiny muted" style={{ marginBottom: 8 }}>La zone grise : rien qui t'enverra devant un juge, mais si ça sort, ton image prend un coup.</p>
+        {gris.map((k) => <div key={k.id} className="li small"><span>{k.stage === 'cache' ? '🤐' : '📰'}</span><span style={{ flex: 1 }}>{k.label}</span><span className="tiny muted">{k.stage === 'cache' ? 'personne ne sait' : 'c\'est sorti'} · {fmtDay(s, k.day)}</span></div>)}
+        {!gris.length && <p className="muted small">Rien dans la zone grise.</p>}
       </div>
       <div className="card">
         <h3>Les casseroles de ton passé</h3>

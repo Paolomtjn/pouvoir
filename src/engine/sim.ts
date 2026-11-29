@@ -33,6 +33,7 @@ import { draftPick, traitorCheck, accuse, aiAgainstOther } from './multi2';
 import { addRel, favor, relOf } from './rel';
 import { LAW_BY_ID as LAWS_BY_ID2, lawWithParam as lawWithParam2 } from '../data/laws';
 import { buriedNews } from './rythme';
+import { hoursStep } from './hours';
 import { CITY_DEPT, REGION_CODE, DEPTS } from '../data/departements';
 
 export interface ActResult {
@@ -50,7 +51,7 @@ export function blockers(s: GameState, pl: Player) {
       ((m.choices && m.urgent) ||
         (m.kind === 'debate' && !m.read) ||
         (m.kind === 'election' && !m.read) ||
-        (m.kind === 'nego' && !m.resolved) ||
+        ((m.kind === 'nego' || m.kind === 'hours') && !m.resolved) ||
         (!m.read && m.day === s.day && al?.polls && m.kind === 'poll') ||
         (!m.read && m.day === s.day && al?.unes && m.from === 'Revue de presse') ||
         (!m.read && m.day === s.day && al?.infos && (m.kind === 'info' || m.kind === 'report') && m.from !== 'Revue de presse')),
@@ -507,6 +508,8 @@ function doAction(s: GameState, pl: Player, a: Action): ActResult {
       s.pace = clamp(a.pace, 0.5, 1.6);
       return { ok: true, text: 'Rythme des événements réglé.' };
     }
+    case 'hours':
+      return { ok: true, text: hoursStep(s, pl, a.msgId, a.choice) };
     case 'seen': {
       markSeen(s, pl);
       return { ok: true, text: '' };
@@ -576,9 +579,13 @@ function doAct(s: GameState, pl: Player, act: string, target?: string, extra?: a
     case 'conf':
     case 'allocution': {
       const th = THEME_BY_ID[target ?? 'pouvoir_achat'];
-      const st = th.stances.find((x) => x.id === extra) ?? th.stances[0];
+      const ex = typeof extra === 'object' && extra ? extra : { stance: extra };
+      const st = th.stances.find((x) => x.id === ex.stance) ?? th.stances[0];
       const seg: Record<string, number> = {};
-      const k = (act === 'allocution' ? 2.2 : 1.4) * (1 + staffBonus(pl, 'plume') * 0.25);
+      // 2F-01 / 2F-02 : un discours bien écrit ou une conférence bien menée porte davantage
+      const speech = typeof ex.score === 'number' ? 0.6 + ex.score * 0.8 : 1;
+      if (ex.rel) for (const [mid, d] of Object.entries(ex.rel as Record<string, number>)) pl.flags['rel_' + mid] = (pl.flags['rel_' + mid] ?? 0) + d;
+      const k = (act === 'allocution' ? 2.2 : 1.4) * (1 + staffBonus(pl, 'plume') * 0.25) * speech;
       for (const sg of SEGMENTS) seg[sg.id] = clamp((1 - 2.6 * dist(sg.ideo, st.ideo)) * k, -3, 3);
       nudge(me, { seg, noto: 0.8 });
       currentsReact(s, pl, st.ideo, 0.5);

@@ -100,6 +100,7 @@ export default function Debate() {
         <PhasePicker title="Conclusion : le dernier mot" sub="Ce que les téléspectateurs retiendront en éteignant la télé." items={CLOSINGS} onPick={(id) => { setClosing(id); submit(picks, id); }} />
       )}
       {!result && !waiting && !th && !needClosing && !needOpening && <p className="muted">Les caméras se rallument…</p>}
+      {result && <LiveCurve rounds={result.rounds ?? []} shown={shown} />}
       {result && (
         <div>
           {result.opening && <div className="card fadein" style={{ marginBottom: 10 }}><b>Ouverture</b> <span className="small muted">· {result.opening}</span></div>}
@@ -182,6 +183,32 @@ function RoundPicker({ round, total, themeId, onPick }: { round: number; total: 
           </div>
         </>
       )}
+    </div>
+  );
+}
+
+/** I-14 · la courbe des réactions du public, en direct pendant le débat. */
+function LiveCurve({ rounds, shown }: { rounds: { win: boolean | null }[]; shown: number }) {
+  const pts: number[] = [50];
+  let v = 50;
+  rounds.slice(0, shown).forEach((r, i) => {
+    for (let k = 0; k < 6; k++) {
+      v += (r.win === true ? 2.2 : r.win === false ? -2.2 : 0) + Math.sin(i * 7 + k * 3) * 2.5;
+      v = Math.max(5, Math.min(95, v));
+      pts.push(v);
+    }
+  });
+  const W = 600;
+  const H = 90;
+  const n = Math.max(2, rounds.length * 6 + 1);
+  const path = pts.map((p, i) => `${(i / (n - 1)) * W},${H - (p / 100) * H}`).join(' ');
+  return (
+    <div className="card" style={{ marginBottom: 10, padding: 8 }}>
+      <div className="row tiny muted"><span>La courbe du public en direct</span><span className="right">{Math.round(v)} % d'avis favorables à toi</span></div>
+      <svg viewBox={`0 0 ${W} ${H}`} style={{ width: '100%', height: 70 }} preserveAspectRatio="none">
+        <line x1={0} x2={W} y1={H / 2} y2={H / 2} stroke="#334155" strokeDasharray="4 4" />
+        <polyline points={path} fill="none" stroke={v >= 50 ? '#22c55e' : '#ef4444'} strokeWidth={2.5} />
+      </svg>
     </div>
   );
 }

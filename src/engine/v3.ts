@@ -3,7 +3,8 @@
 // relation avec les médias, petite phrase, chaîne d'événements.
 import type { Choice, GameState, Player, StaffMember, Pact } from './types';
 import type { Ctx, Tpl } from './events';
-import { registerTemplates, schedule, ctxOf, DELIVER_HOOKS, SPECIAL_HOOKS } from './events';
+import { registerTemplates, schedule, ctxOf, DELIVER_HOOKS, SPECIAL_HOOKS, TPL_BY_ID } from './events';
+import { validatePack } from './validate';
 import { Rng, clamp, hashStr } from './rng';
 import { dist } from './ideology';
 import { R, addNews, addPost, candidacyOf, computeShares, dateOf, isHeadOfState, nudge, playerOfPol, pollOf, presShares, sendMsg, uid, weekday, calibrate } from './core';
@@ -275,6 +276,9 @@ registerDataEvents((eventsTome2 as any).events as DataEvent[]);
 /** Applique un pack d'actualité (V-01). Format décrit dans docs/pack-exemple.json. */
 export function applyPack(s: GameState, pack: any): string {
   if (!pack || pack.pouvoirPack !== 1) return 'Ce fichier n\'est pas un pack d\'actualité Pouvoir.';
+  // 2A-50 : le vérificateur signale les erreurs avant d'appliquer le pack
+  const errs = validatePack(pack, new Set(Object.keys(TPL_BY_ID)));
+  if (errs.length) return `Le pack contient ${errs.length} erreur(s), il n'a pas été appliqué : ${errs.slice(0, 3).join(' ; ')}`;
   const done: string[] = [];
   for (const p of pack.politicians ?? []) {
     const pol = s.pols[p.id];

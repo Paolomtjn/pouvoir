@@ -1,6 +1,7 @@
 // Revue de presse du matin (G-33) : les unes des journaux et les titres qui parlent de toi.
 import { useMe } from '../../store';
 import { fmtDay } from '../../engine/core';
+import { PolPortrait } from '../components';
 
 const MAST: Record<string, { font: string; color: string }> = {
   'Le Monde': { font: 'Georgia, serif', color: '#111' },
@@ -30,6 +31,7 @@ export default function Presse() {
             return (
               <div key={u.media} style={{ background: '#f4f1e8', color: '#151515', borderRadius: 8, padding: '14px 16px', minHeight: 170, boxShadow: '0 6px 20px rgba(0,0,0,.35)', border: u.about === pol.id ? '3px solid var(--gold)' : 'none' }}>
                 <div style={{ fontFamily: m.font, color: m.color, fontSize: 24, fontWeight: 900, borderBottom: '2px solid #151515', paddingBottom: 4, marginBottom: 10, letterSpacing: '-.01em' }}>{u.media}</div>
+                {u.about === pol.id && <div style={{ float: 'right', marginLeft: 8, filter: 'grayscale(.6) contrast(1.1)' }}><PolPortrait s={s} p={pol} size={64} /></div>}
                 <div style={{ fontFamily: 'Georgia, serif', fontSize: 18, fontWeight: 700, lineHeight: 1.25 }}>{u.title}</div>
                 <div style={{ fontSize: 11, color: '#555', marginTop: 10 }}>{fmtDay(s, today.day)}</div>
               </div>
@@ -39,6 +41,21 @@ export default function Presse() {
       ) : (
         <p className="muted">Les premières unes arrivent demain matin : appuie sur Continuer.</p>
       )}
+      {(() => {
+        const album = (s.unes ?? []).flatMap((d) => d.items.filter((u) => u.about === pol.id).map((u) => ({ ...u, day: d.day })));
+        if (!album.length) return null;
+        return (
+          <div className="card" style={{ marginBottom: 14 }}>
+            <h3>📚 L'album de tes unes ({album.length})</h3>
+            <div className="row" style={{ gap: 10, overflowX: 'auto', paddingBottom: 6 }}>
+              {album.slice(0, 30).map((u, i) => {
+                const m = MAST[u.media] ?? { font: 'Georgia, serif', color: '#111' };
+                return <div key={i} style={{ background: '#f4f1e8', color: '#151515', borderRadius: 6, padding: '8px 10px', minWidth: 180, maxWidth: 180 }}><div style={{ fontFamily: m.font, color: m.color, fontWeight: 900, fontSize: 14, borderBottom: '1px solid #151515' }}>{u.media}</div><div style={{ fontFamily: 'Georgia, serif', fontSize: 12, fontWeight: 700, marginTop: 4 }}>{u.title}</div><div style={{ fontSize: 10, color: '#555', marginTop: 4 }}>{fmtDay(s, u.day)}</div></div>;
+              })}
+            </div>
+          </div>
+        );
+      })()}
       <div className="grid g2">
         <div className="card">
           <h3>Ce qu'on dit de toi</h3>

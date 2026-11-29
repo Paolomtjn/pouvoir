@@ -12,12 +12,14 @@ import { EQUIPE_TEMPLATES, equipeDaily } from './equipe2';
 import { RYTHME_TEMPLATES, rythmeDaily } from './rythme';
 import { MONDE_TEMPLATES, mondeDaily } from './monde2';
 import { ROLES_TEMPLATES, rolesDaily } from './roles';
+import { hoursDaily } from './hours';
 import { MULTI2_TEMPLATES, multi2Daily, startDraft, setupTraitor, applyHandicap } from './multi2';
 import { makeJournalist } from './roles';
 import type { PlayerSetup } from './world';
 
 registerTemplates([...REL_TEMPLATES, ...VIE_TEMPLATES, ...PARLEMENT_TEMPLATES, ...PARTIS_TEMPLATES, ...SOCIETE_TEMPLATES, ...EQUIPE_TEMPLATES, ...RYTHME_TEMPLATES, ...MONDE_TEMPLATES, ...ROLES_TEMPLATES, ...MULTI2_TEMPLATES]);
 SPECIAL_HOOKS._nego = () => '';
+SPECIAL_HOOKS._hours = () => '';
 
 /** Initialise les nouveautés dans une partie existante (les vieilles sauvegardes restent valables). */
 export function migrateV4(s: GameState) {
@@ -89,6 +91,7 @@ export function dailyV4(s: GameState) {
   tryRun(() => mondeDaily(s));
   tryRun(() => rolesDaily(s));
   tryRun(() => multi2Daily(s));
+  tryRun(() => hoursDaily(s));
   if (s.day % 30 === 15) tryRun(() => societeMonthly(s));
   if (s.day % 30 === 2) tryRun(() => pricesMonthly(s));
   for (const pl of s.players) {
@@ -126,11 +129,5 @@ registerTemplates([
   },
 ]);
 
-/** Statistiques et SMS après les grands moments (appelé par la boucle). */
-export function afterElection(s: GameState, winnerId: string) {
-  for (const pl of s.players) {
-    bump(pl, 'elections');
-    if (pl.polId === winnerId || pl.partyId === winnerId) bump(pl, 'victoires');
-  }
-}
+export { afterElection } from './vie';
 export { isHeadOfState, sendMsg, candidacyOf };

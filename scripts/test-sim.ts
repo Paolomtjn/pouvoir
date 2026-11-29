@@ -10,7 +10,17 @@ import { THEMES } from '../src/data/themes';
 import { LAWS } from '../src/data/laws';
 
 import { staffMarket } from '../src/engine/v3';
+import { DELIVER_HOOKS, TPL_BY_ID } from '../src/engine/events';
+
+// 2R-02 : on compte les événements envoyés pour le rapport d'équilibrage
+const evCount: Record<string, number> = {};
+DELIVER_HOOKS.push((_s, _pl, id) => { evCount[id] = (evCount[id] ?? 0) + 1; });
+const r1All: Record<string, number[]> = {};
+let pmChanges = 0;
 import packExample from '../docs/pack-exemple.json';
+import saveV1 from '../tests/fixtures/save-v1.json';
+import saveV2 from '../tests/fixtures/save-v2.json';
+import saveV3 from '../tests/fixtures/save-v3.json';
 
 // les erreurs attrapées par la boucle de jeu comptent aussi
 let engineErrors = 0;
@@ -91,6 +101,7 @@ for (let i = 0; i < N; i++) {
   const e1 = s.elections.find((e: any) => e.type === 'presidentielle' && e.round === 1);
   const e2 = s.elections.find((e: any) => e.type === 'presidentielle' && e.round === 2);
   check(!!e1, `partie ${i} : pas de premier tour`);
+  if (e1) for (const r of e1.results) (r1All[r.name] ??= []).push(r.pct);
   if (e1) {
     r1max.push(e1.results[0].pct);
     check(e1.results[0].pct < 55, `partie ${i} : ${e1.results[0].name} fait ${e1.results[0].pct} % au 1er tour (trop)`);
@@ -139,6 +150,18 @@ console.log(`Partie à deux : ${duo.pacts?.length ?? 0} pacte(s) proposés (${(d
   console.log('Duel entre joueurs :', r2.text);
 }
 
+// 2R-03 : les sauvegardes des anciennes versions (V1, V2, V3) se chargent et continuent sans erreur
+for (const [name, raw] of [['V1', saveV1], ['V2', saveV2], ['V3', saveV3]] as const) {
+  const old = migrate(JSON.parse(JSON.stringify(raw)) as any);
+  const st = { errors: 0 };
+  const before = engineErrors;
+  play(old, 90, st);
+  errorsTot += st.errors;
+  check(st.errors === 0 && engineErrors === before, `sauvegarde ${name} : ${st.errors + engineErrors - before} erreur(s) après chargement`);
+  check(!!old.fr.topics && !!old.players[0].staffV3 && old.players[0].role === 'politique', `sauvegarde ${name} : migration incomplète`);
+}
+console.log('Anciennes sauvegardes V1, V2, V3 : chargées et jouées 90 jours.');
+
 // Une partie longue : le cycle infini doit relancer une présidentielle en 2032
 const long = migrate(createGame(4242, [{ pseudo: 'B', mode: 'nation', countryId: '276', realLeader: true }]));
 const stL = { errors: 0 };
@@ -157,6 +180,41 @@ console.log(`Score moyen du 1er au 1er tour : ${avg.toFixed(1)} % (min ${Math.mi
 if (process.env.DEBUG) console.log((globalThis as any).__kinds);
 console.log(`Secrets accumulés par le joueur test : ${(secrets / N).toFixed(1)} par partie`);
 console.log(`Présidentielles dans la partie longue : ${pres.join(', ')}`);
+// le rapport lisible (docs/rapport-equilibrage.md)
+{
+  const avg = (a: number[]) => a.reduce((x, y) => x + y, 0) / Math.max(1, a.length);
+  const top = Object.entries(r1All).filter(([, v]) => v.length >= Math.max(2, N / 4)).map(([k, v]) => [k, avg(v)] as const).sort((a, b) => b[1] - a[1]).slice(0, 12);
+  const ev = Object.entries(evCount).sort((a, b) => b[1] - a[1]);
+  const never = Object.values(TPL_BY_ID).filter((t) => t.w > 0 && !t.followup && !evCount[t.id]).map((t) => t.id);
+  const g = long.govs[long.countries['276'] ? '276' : '250'];
+  const lines = [
+    '# Rapport d\'équilibrage automatique',
+    '',
+    `Généré par \`npm run test:sim\` sur ${N} parties de 170 jours, une partie à deux et une partie de 6 ans.`,
+    '',
+    '## Score moyen au 1er tour de la présidentielle 2027',
+    '',
+    ...top.map(([k, v]) => `- ${k} : ${v.toFixed(1)} %`),
+    '',
+    '## Vainqueurs',
+    '',
+    ...Object.entries(winners).sort((a, b) => b[1] - a[1]).map(([k, v]) => `- ${k} : ${v} victoire(s) sur ${N}`),
+    '',
+    '## Les événements les plus fréquents',
+    '',
+    ...ev.slice(0, 15).map(([k, v]) => `- ${k} : ${v} fois`),
+    '',
+    `## Événements jamais vus pendant ces simulations (${never.length})`,
+    '',
+    never.slice(0, 60).join(', ') || 'Aucun.',
+    '',
+    `## Partie longue : ${g?.laws.filter((l: any) => l.status === 'adoptee').length ?? 0} lois adoptées, ${pres.length} présidentielles.`,
+  ];
+  const fs = (process as any).getBuiltinModule?.('node:fs');
+  if (fs) fs.writeFileSync('docs/rapport-equilibrage.md', lines.join('\n') + '\n');
+  console.log(`Rapport d'équilibrage écrit dans docs/rapport-equilibrage.md (${ev.length} événements différents vus, ${never.length} jamais vus).`);
+  void pmChanges;
+}
 if (fails.length) {
   console.log(`\n❌ ${fails.length} problème(s) :\n- ` + fails.slice(0, 15).join('\n- '));
   process.exit(1);

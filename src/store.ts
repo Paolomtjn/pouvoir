@@ -6,7 +6,7 @@ import { makeJournalist } from './engine/roles';
 import { createGame, addPlayer, type PlayerSetup } from './engine/world';
 import { advanceDay, applyAction, blockers, type ActResult } from './engine/sim';
 import { migrate } from './engine/v2';
-import { fmtDay } from './engine/core';
+import { fmtDay, pollOf } from './engine/core';
 import { idbGet, idbSet, idbDel, persistStorage } from './idb';
 import { makeCode, peerHost, peerJoin, wsConnect, type Transport } from './net/transport';
 
@@ -46,6 +46,8 @@ interface Store {
   notify: (t: string) => void;
   showElection: (idx: number) => void;
   closeOverlay: () => void;
+  fastForward: () => void;
+  ffSummary: { from: number; to: number; lines: string[] } | null;
 }
 
 const SAVE_KEY = 'pouvoir_save_v1';
@@ -243,6 +245,41 @@ export const useGame = create<Store>((set, get) => {
       bump();
       broadcast(true);
       return r;
+    },
+    ffSummary: null,
+    // 2E-08 : l'avance rapide intelligente, jusqu'au prochain moment important
+    fastForward: () => {
+      const st = get();
+      const s = st.s;
+      if (!s || (st.role !== 'solo' && st.role !== 'hotseat')) return;
+      stopLoop();
+      set({ running: false });
+      const me = s.players.find((p) => p.id === st.me)!;
+      const pol = s.pols[me.polId];
+      const c = s.countries[me.countryId];
+      const b = { day: s.day, noto: pol.notoriete, symp: pol.sympathie, poll: pollOf(s, pol.id), appr: c.approval, news: s.news.length, el: s.elections.length };
+      const P = s.fr.pres;
+      const key = new Set([P.round1, P.round2, P.parrClose, P.debatT2 ?? -1, ...(P.debates ?? [])]);
+      for (const p of s.players) p.ready = true;
+      for (let i = 0; i < 60; i++) {
+        if (!canRun(s)) break;
+        if (i > 0 && key.has(s.day + 1)) break;
+        advanceDay(s);
+        autoElection();
+        if (get().overlay) break;
+      }
+      const news = s.news.slice(0, Math.max(0, s.news.length - b.news)).filter((n) => n.countryId === me.countryId).slice(0, 5);
+      const lines = [
+        `${s.day - b.day} jours passés.`,
+        `Notoriété ${Math.round(b.noto)} → ${Math.round(pol.notoriete)} · Opinion ${Math.round(b.symp)} → ${Math.round(pol.sympathie)}${b.poll ? ` · Sondage ${b.poll} % → ${pollOf(s, pol.id)} %` : ''}${me.countryId && s.govs[me.countryId] ? ` · Popularité ${Math.round(b.appr)} % → ${Math.round(c.approval)} %` : ''}.`,
+        ...news.map((n) => `📰 ${n.title}`),
+        s.elections.length > b.el ? '🗳️ Une élection a eu lieu.' : '',
+        blockers(s, me).length ? `⚠️ ${blockers(s, me).length} décision(s) t'attendent.` : '',
+      ].filter(Boolean);
+      for (const p of s.players) p.ready = false;
+      set({ ffSummary: { from: b.day, to: s.day, lines } });
+      bump();
+      get().save();
     },
     toggleRun: () => {
       const st = get();

@@ -2,7 +2,8 @@ import { useState, lazy, Suspense } from 'react';
 import { useMe } from '../../store';
 import { useUI } from '../uiState';
 import { Tabs, visible } from '../components';
-import FranceMap from '../FranceMap';
+import MapLayers from '../MapLayers';
+import { deputes, circoLabel } from '../../engine/parlement';
 
 const Hemicycle = lazy(() => import('../three/Hemicycle'));
 
@@ -34,9 +35,10 @@ export default function Parliament() {
       {lastLeg && chamber === country.chambers[0] && (
         <div className="card" style={{ marginTop: 14 }}>
           <h3>{lastLeg.title} — le parti le plus représenté par département</h3>
-          <FranceMap animate={false} map={Object.fromEntries(Object.entries(lastLeg.map!).map(([k, v]) => [k, visible(v)]))} legend={lastLeg.results.slice(0, 8).map((r) => ({ color: visible(r.color), label: r.name }))} />
+          <MapLayers s={ctx.s} pl={ctx.pl} e={lastLeg} animate={false} />
         </div>
       )}
+      {chamber === country.chambers[0] && <Deputes />}
       <div className="card" style={{ marginTop: 14 }}>
         <h3>Groupes</h3>
         <div className="grid g3">
@@ -52,6 +54,29 @@ export default function Parliament() {
           ))}
         </div>
       </div>
+    </div>
+  );
+}
+
+function Deputes() {
+  const ctx = useMe()!;
+  const [q, setQ] = useState('');
+  const [open, setOpen] = useState(false);
+  const list = deputes(ctx.s, ctx.country);
+  const groups = Object.fromEntries(ctx.country.chambers[0].groups.map((g) => [g.id, g]));
+  const shown = list.filter((d) => !q || d.name.toLowerCase().includes(q.toLowerCase()) || circoLabel(d.circo).toLowerCase().includes(q.toLowerCase())).slice(0, 60);
+  return (
+    <div className="card" style={{ marginTop: 14 }}>
+      <div className="row"><h3 style={{ margin: 0 }}>Les députés un par un ({list.length})</h3><button className="btn sm right" onClick={() => setOpen(!open)}>{open ? 'Fermer' : 'Voir la liste'}</button></div>
+      {open && (
+        <>
+          <input className="input" placeholder="Chercher un nom ou un département…" value={q} onChange={(e) => setQ(e.target.value)} style={{ margin: '8px 0' }} />
+          <p className="tiny muted">Les frondeurs votent parfois contre leur groupe. Personnages inventés.</p>
+          <div style={{ maxHeight: 340, overflowY: 'auto' }}>
+            {shown.map((d) => <div key={d.id} className="li small"><span className="dot" style={{ background: groups[d.groupId]?.color }} /><b style={{ width: 190 }} className="ellipsis">{d.name}</b><span className="muted" style={{ flex: 1 }}>{circoLabel(d.circo)}</span><span className="chip">{groups[d.groupId]?.short}</span><span className={'tiny ' + (d.rebel >= 0.3 ? 'bad' : 'muted')} style={{ width: 120, textAlign: 'right' }}>{d.trait}</span></div>)}
+          </div>
+        </>
+      )}
     </div>
   );
 }

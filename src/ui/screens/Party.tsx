@@ -1,3 +1,4 @@
+import { fmtDay } from '../../engine/core';
 import { useGame, useMe } from '../../store';
 import { PROGRAM_MEASURES } from '../../data/backgrounds';
 import { PolPortrait, Stat, money, leanColor, knownRange } from '../components';
@@ -73,6 +74,19 @@ export default function Party() {
           })}
           {!members.length && <p className="muted small">Personne d'autre pour l'instant. Débauche des élus depuis l'Agenda !</p>}
         </div>
+      </div>
+      <div className="card" style={{ marginTop: 14 }}>
+        <h3>Les courants du parti</h3>
+        {!(party.currents ?? []).length && <p className="small muted">Le parti est encore trop petit pour avoir des courants (il en faut à partir de 800 adhérents).</p>}
+        {(party.currents ?? []).map((c) => (
+          <div key={c.id} className="li small">
+            <b style={{ width: 170 }}>{c.name}</b>
+            <span className="muted" style={{ width: 170 }}>{c.leaderId ? s.pols[c.leaderId]?.name : '—'}</span>
+            <span style={{ width: 80 }}>{c.weight} % du parti</span>
+            <div style={{ flex: 1 }}><Stat label="Humeur" v={Math.round(c.mood)} color={c.mood < 30 ? 'var(--red)' : c.mood > 65 ? 'var(--green)' : 'var(--gold2)'} /></div>
+          </div>
+        ))}
+        <p className="tiny dim" style={{ marginTop: 6 }}>Tes lois et tes prises de position plaisent à certains courants et fâchent les autres. Un courant furieux peut faire sécession. {party.congressDay && party.congressDay > s.day ? `Prochain congrès le ${fmtDay(s, party.congressDay)}.` : ''}</p>
       </div>
     </div>
   );

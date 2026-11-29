@@ -225,3 +225,12 @@ export const VIE_TEMPLATES: Tpl[] = [
   },
 ];
 export { presShares };
+
+/** Statistiques après une élection (2K-06). */
+export function afterElection(s: GameState, winnerId: string) {
+  for (const pl of s.players) {
+    bump(pl, 'elections');
+    if (pl.polId === winnerId || pl.partyId === winnerId) bump(pl, 'victoires');
+    if (pl.polId === winnerId && s.fr.pres.r1?.[winnerId] !== undefined && s.fr.pres.r1[winnerId] > 50) unlock(s, pl, 'premier_tour');
+  }
+}

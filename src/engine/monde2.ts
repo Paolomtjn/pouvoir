@@ -53,6 +53,13 @@ function finish(s: GameState, pl: Player, m: any, n: Nego, offer: number, text: 
   m.outcome = `${text} ${out}`;
   return { status: offer >= 0 ? 'deal' : 'fail', text: `${text} ${out}` };
 }
+/** Une négociation laissée sans réponse échoue. */
+export function expireNegos(s: GameState) {
+  for (const pl of s.players) for (const m of pl.inbox) {
+    if (m.kind === 'nego' && !m.resolved && m.expires !== undefined && m.expires <= s.day) finish(s, pl, m, m.ref!.p as Nego, -1, 'Personne n\'a fait d\'offre à temps.');
+    if (m.kind === 'hours' && !m.resolved && m.expires !== undefined && m.expires <= s.day) { m.resolved = 'fini'; m.read = true; m.outcome = 'La journée est passée.'; }
+  }
+}
 /** Ce que rapporte l'accord : gain = 100 − ce que tu as cédé. */
 const NEGO_OUTCOMES: Record<string, (x: Ctx, offer: number, n: Nego) => string> = {
   syndicats: (x, offer) => {
@@ -122,6 +129,7 @@ const EU_TOPICS = [
 ];
 
 export function mondeDaily(s: GameState) {
+  expireNegos(s);
   if (s.day % 30 === 21) warsMonthly(s);
   const d = dateOf(s, s.day);
   // Q-03 : un Conseil européen par trimestre (mars, juin, octobre, décembre)

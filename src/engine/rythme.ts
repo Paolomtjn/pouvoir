@@ -9,6 +9,7 @@ import { R, addNews, nudge, dateOf, dayOf, uid, isHeadOfState, fmtDay } from './
 import { genName } from './names';
 import { DATA_TAGS } from './dataev';
 import { THEMES } from '../data/themes';
+import { aiSuccession } from './roles';
 
 const ch = (id: string, label: string, tag?: string, cost?: number): Choice => ({ id, label, tag, cost });
 const CRISIS_IDS = new Set(['attentat', 'emeutes', 'epidemie', 'catastrophe', 'cyber', 'petrole', 'greve_generale', 'chaine_preavis', 'migrants', 'agri_blocage', 'notation']);
@@ -92,6 +93,7 @@ function yearly(s: GameState) {
     if (s.fr.pres.candidates.some((c) => c.polId === p.id && c.status !== 'retire' && s.day < s.fr.pres.round2)) continue;
     if (R.chance((p.age - 75) / 12)) {
       p.role = 'Retiré·e de la vie politique';
+      aiSuccession(s, p.id);
       p.notoriete = Math.max(10, p.notoriete - 30);
       addNews(s, '250', `${p.name} annonce son retrait de la vie politique`, 'politique');
     }

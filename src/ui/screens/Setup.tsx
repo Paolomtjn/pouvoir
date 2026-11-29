@@ -5,7 +5,7 @@ import type { Avatar, Ideo } from '../../engine/types';
 import { randomAvatar, type PlayerSetup } from '../../engine/world';
 import { Rng, hashStr } from '../../engine/rng';
 import { WORLD, WORLD_PARTIES, EXTRA } from '../../data/world';
-import { FR_PARTIES, FR_POLS, FR_CANDIDATES } from '../../data/france';
+import { FR_MEDIAS, FR_PARTIES, FR_POLS, FR_CANDIDATES } from '../../data/france';
 import { BACKGROUNDS, TRAITS, PROGRAM_MEASURES } from '../../data/backgrounds';
 import { AXES, ideoLabel } from '../../engine/ideology';
 import { Portrait, regimeLabel, leanColor } from '../components';
@@ -62,8 +62,18 @@ export default function Setup({ purpose, onDone, onBack, label }: { purpose: Pur
   const [pColor, setPColor] = useState('#8b5cf6');
   const [slogan, setSlogan] = useState('');
   const [program, setProgram] = useState<string[]>([]);
+  const [role, setRole] = useState<'politique' | 'journaliste'>('politique');
+  const [media, setMedia] = useState('monde');
+  const [difficulty, setDifficulty] = useState('normal');
+  const [random, setRandom] = useState(false);
+  const [draft, setDraft] = useState(true);
+  const [traitor, setTraitor] = useState(false);
+  const [coop, setCoop] = useState(false);
+  const [handicap, setHandicap] = useState<'' | 'p1' | 'p2'>('');
+  const firstPlayer = purpose === 'solo' || purpose === 'host' || (purpose === 'hotseat' && !!label?.startsWith('Joueur 1'));
+  const twoPlayers = purpose === 'host' || purpose === 'hotseat';
 
-  const steps = ['Mode', 'Pays', 'Personnage', ...(who === 'custom' ? ['Création'] : []), ...(mode === 'carriere' && who === 'custom' ? ['Parti'] : []), 'C\'est parti'];
+  const steps = ['Mode', 'Pays', 'Personnage', ...(who === 'custom' ? ['Création'] : []), ...(mode === 'carriere' && who === 'custom' && role === 'politique' ? ['Parti'] : []), 'C\'est parti'];
   const stepName = steps[step];
   const countries = useMemo(() => {
     const ids = [...Object.keys(WORLD).filter((id) => WORLD[id][0] > 0.05), ...Object.keys(EXTRA)];
@@ -93,12 +103,17 @@ export default function Setup({ purpose, onDone, onBack, label }: { purpose: Pur
       else setup.realPolId = realId;
     } else {
       setup.custom = { name: name.trim(), gender, age, background: bg, traits, ideo, avatar };
-      if (mode === 'carriere') {
+      if (mode === 'carriere' && role === 'politique') {
         if (partyMode === 'join' && joinParty) setup.joinParty = joinParty;
         else setup.newParty = { name: pName.trim(), short: pShort.trim().toUpperCase(), color: pColor, slogan: slogan.trim() };
         setup.program = program;
       }
     }
+    if (role === 'journaliste') {
+      setup.role = 'journaliste';
+      setup.media = media;
+    }
+    if (firstPlayer) setup.options = { difficulty, random, ...(twoPlayers ? { draft, traitor, coop, handicap } : {}) };
     onDone(setup);
   };
 
@@ -130,12 +145,17 @@ export default function Setup({ purpose, onDone, onBack, label }: { purpose: Pur
           <label className="lbl">Ton pseudo</label>
           <input className="input" style={{ maxWidth: 360, marginBottom: 22 }} value={pseudo} onChange={(e) => setPseudo(e.target.value)} placeholder="Ex : Paolo" />
           <div className="grid g2">
-            <button className={'pick bigpick' + (mode === 'carriere' ? ' on' : '')} onClick={() => setMode('carriere')}>
+            <button className={'pick bigpick' + (mode === 'carriere' && role === 'politique' ? ' on' : '')} onClick={() => { setMode('carriere'); setRole('politique'); }}>
               <span style={{ fontSize: 34 }}>🗳️</span>
               <h2>Carrière politique</h2>
               <p className="muted">Tu incarnes un·e politique (réel·le ou créé·e). Interviews, réseaux, parti, parrainages, débats, élections : tu dois arriver au pouvoir. Ensuite, tu gouvernes.</p>
             </button>
-            <button className={'pick bigpick' + (mode === 'nation' ? ' on' : '')} onClick={() => setMode('nation')}>
+            <button className={'pick bigpick' + (mode === 'carriere' && role === 'journaliste' ? ' on' : '')} onClick={() => { setMode('carriere'); setRole('journaliste'); setWho('custom'); setCountry('250'); }}>
+              <span style={{ fontSize: 34 }}>📰</span>
+              <h2>Journaliste politique</h2>
+              <p className="muted">Tu enquêtes, tu décroches des interviews, tu sors des scoops. À deux : l'autre fait campagne et toi, tu cherches ses secrets.</p>
+            </button>
+            <button className={'pick bigpick' + (mode === 'nation' ? ' on' : '')} onClick={() => { setMode('nation'); setRole('politique'); }}>
               <span style={{ fontSize: 34 }}>🏛️</span>
               <h2>Chef d'État</h2>
               <p className="muted">Tu diriges directement un pays : gouvernement, Parlement, budget, crises, diplomatie, guerres… et un curseur entre démocratie et dictature.</p>
@@ -337,6 +357,35 @@ export default function Setup({ purpose, onDone, onBack, label }: { purpose: Pur
           <p>Pays : <b>{flag(a2of(country))} {countryName(country)}</b></p>
           <p>Personnage : <b>{who === 'real' ? (mode === 'nation' ? row?.[4] : FR_POLS.find((p) => p.id === realId)?.name) : `${name} (${BACKGROUNDS.find((b) => b.id === bg)?.name})`}</b></p>
           {mode === 'carriere' && who === 'custom' && <p>Parti : <b>{partyMode === 'join' ? parties.find((p) => p.id === joinParty)?.name : `${pName} (${pShort})`}</b></p>}
+          {role === 'journaliste' && (
+            <div style={{ marginTop: 10 }}>
+              <label className="lbl">Ton média</label>
+              <select className="input" value={media} onChange={(e) => setMedia(e.target.value)} style={{ maxWidth: 320 }}>
+                {FR_MEDIAS.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
+              </select>
+            </div>
+          )}
+          {firstPlayer && (
+            <div style={{ marginTop: 14 }}>
+              <label className="lbl">Difficulté</label>
+              <div className="row wrap" style={{ gap: 6 }}>
+                {[['facile', 'Facile'], ['normal', 'Normal'], ['difficile', 'Difficile'], ['realiste', 'Réaliste']].map(([id, l]) => <button key={id} className={'btn sm ' + (difficulty === id ? 'primary' : '')} onClick={() => setDifficulty(id)}>{l}</button>)}
+              </div>
+              <p className="tiny muted">Réaliste : médias plus durs, plus de crises, taux d'emprunt plus élevés, adversaires plus agressifs.</p>
+              <label className="row small" style={{ gap: 8, marginTop: 10, cursor: 'pointer' }}><input type="checkbox" checked={random} onChange={(e) => setRandom(e.target.checked)} /> Mélanger la situation de départ (sondages, personnalités, une crise surprise)</label>
+              {twoPlayers && (
+                <>
+                  <label className="lbl" style={{ marginTop: 12 }}>Options à deux</label>
+                  <label className="row small" style={{ gap: 8, cursor: 'pointer' }}><input type="checkbox" checked={draft} onChange={(e) => setDraft(e.target.checked)} /> Sélection de départ : choisir à tour de rôle conseillers, alliés et régions</label>
+                  <label className="row small" style={{ gap: 8, cursor: 'pointer' }}><input type="checkbox" checked={traitor} onChange={(e) => setTraitor(e.target.checked)} /> Le traître caché : l'un de vous reçoit en secret l'ordre de trahir l'autre</label>
+                  <label className="row small" style={{ gap: 8, cursor: 'pointer' }}><input type="checkbox" checked={coop} onChange={(e) => setCoop(e.target.checked)} /> Coopération : vous êtes dans le même camp contre l'ordinateur</label>
+                  <div className="row small" style={{ gap: 6, marginTop: 6 }}>Handicap pour équilibrer :
+                    {[['', 'Aucun'], ['p1', 'Aider le joueur 1'], ['p2', 'Aider le joueur 2']].map(([id, l]) => <button key={id} className={'btn sm ' + (handicap === id ? 'primary' : '')} onClick={() => setHandicap(id as any)}>{l}</button>)}
+                  </div>
+                </>
+              )}
+            </div>
+          )}
           <p className="muted small" style={{ marginTop: 12 }}>La partie commence le dimanche 29 novembre 2026. Appuie sur « Continuer » en haut à droite pour faire avancer le temps : le jeu s'arrête dès qu'une décision t'attend.</p>
         </div>
       )}

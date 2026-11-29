@@ -274,6 +274,8 @@ export function resolveInterview(s: GameState, pl: Player, mediaId: string, answ
   // I-04 · la petite phrase qui tourne en boucle pendant des jours
   if (bestQuote && media.reach >= 50 && (worst || R.chance(0.3 + (scoreTot === iv.questions.length ? 0.2 : 0)))) {
     pl.pp = { quote: bestQuote, day: s.day, good: !worst };
+    (pl.quotes ??= []).unshift({ day: s.day, text: bestQuote, by: me.name });
+    if (pl.quotes.length > 60) pl.quotes.length = 60;
     nudge(me, { noto: 2 });
   }
   const delta = after - before;

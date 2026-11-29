@@ -1,0 +1,328 @@
+{
+ "_doc": "Les grands jours heure par heure (2E-03) et la cellule de crise en direct (2F-03). {score} et {tendance} sont remplacés par le jeu.",
+ "scenarios": {
+  "soir_election": {
+   "title": "Le jour du vote, heure par heure",
+   "steps": [
+    {
+     "h": "8 h",
+     "t": "Tu votes dans ton bureau, devant les caméras. Quelle image donnes-tu ?",
+     "c": [
+      {
+       "id": "famille",
+       "label": "Venir en famille, souriant·e",
+       "fx": {
+        "symp": 1
+       },
+       "txt": "Une belle photo de famille en une des sites."
+      },
+      {
+       "id": "seul",
+       "label": "Venir seul·e, grave",
+       "fx": {
+        "cred": 1
+       },
+       "txt": "L'image d'un·e responsable concentré·e."
+      }
+     ]
+    },
+    {
+     "h": "12 h",
+     "t": "La participation est en baisse à midi. Ton équipe s'inquiète pour ta base.",
+     "c": [
+      {
+       "id": "appel",
+       "label": "Lancer un appel à voter sur les réseaux",
+       "fx": {
+        "enthusiasm": 3
+       },
+       "txt": "Ton message tourne dans tes réseaux militants."
+      },
+      {
+       "id": "calme",
+       "label": "Ne rien faire, c'est la règle",
+       "fx": {
+        "cred": 0.5
+       },
+       "txt": "Tu respectes la réserve du jour du vote."
+      }
+     ]
+    },
+    {
+     "h": "18 h",
+     "t": "Les premières estimations fuitent sur les réseaux belges et suisses. Elles sont {tendance} pour toi.",
+     "c": [
+      {
+       "id": "commenter",
+       "label": "Commenter les rumeurs",
+       "fx": {
+        "cred": -1
+       },
+       "txt": "On te reproche de commenter avant 20 h."
+      },
+      {
+       "id": "attendre",
+       "label": "Attendre 20 h",
+       "fx": {},
+       "txt": "Tu attends le verdict officiel."
+      }
+     ]
+    },
+    {
+     "h": "20 h",
+     "t": "20 h : tu fais {score} %. Ton discours ?",
+     "c": [
+      {
+       "id": "digne",
+       "label": "Un discours digne et rassembleur",
+       "fx": {
+        "symp": 2,
+        "cred": 1
+       },
+       "txt": "Ton discours est salué, même par tes adversaires."
+      },
+      {
+       "id": "combatif",
+       "label": "Un discours combatif",
+       "fx": {
+        "enthusiasm": 4,
+        "symp": -1
+       },
+       "txt": "Ta salle exulte, les autres grincent."
+      }
+     ]
+    },
+    {
+     "h": "23 h",
+     "t": "Les plateaux de la soirée électorale t'attendent.",
+     "c": [
+      {
+       "id": "plateaux",
+       "label": "Faire tous les plateaux",
+       "fx": {
+        "noto": 2,
+        "fatigue": 10
+       },
+       "txt": "Tu es partout jusqu'à 1 h du matin."
+      },
+      {
+       "id": "repos",
+       "label": "Rentrer dormir",
+       "fx": {
+        "fatigue": -10
+       },
+       "txt": "Tu laisses tes lieutenants parler pour toi."
+      }
+     ]
+    }
+   ]
+  },
+  "jour_debat": {
+   "title": "Le jour du grand débat, heure par heure",
+   "steps": [
+    {
+     "h": "9 h",
+     "t": "Le jour J. Comment prépares-tu la matinée ?",
+     "c": [
+      {
+       "id": "fiches",
+       "label": "Réviser les fiches",
+       "fx": {
+        "stats": {
+         "competence": 1
+        }
+       },
+       "txt": "Tu connais tes chiffres par cœur."
+      },
+      {
+       "id": "sport",
+       "label": "Faire du sport pour te vider la tête",
+       "fx": {
+        "fatigue": -10
+       },
+       "txt": "Tu arrives frais/fraîche."
+      }
+     ]
+    },
+    {
+     "h": "15 h",
+     "t": "Dernière répétition avec ton équipe. Un conseiller joue ton adversaire.",
+     "c": [
+      {
+       "id": "dur",
+       "label": "Répétition très dure",
+       "fx": {
+        "debatePrep": 1
+       },
+       "txt": "Tu es prêt·e à tout."
+      },
+      {
+       "id": "leger",
+       "label": "Répétition légère",
+       "fx": {},
+       "txt": "Tu gardes de l'énergie."
+      }
+     ]
+    },
+    {
+     "h": "19 h",
+     "t": "La tenue du débat : les commentateurs en parleront demain.",
+     "c": [
+      {
+       "id": "sobre",
+       "label": "Costume ou tailleur sombre, cravate ou foulard discret",
+       "fx": {
+        "cred": 1
+       },
+       "txt": "Sobre et présidentiel·le."
+      },
+      {
+       "id": "couleur",
+       "label": "Une touche de couleur qui se remarque",
+       "fx": {
+        "noto": 1.5,
+        "seg": {
+         "jeunes": 0.5
+        }
+       },
+       "txt": "On ne parlera que de ça demain matin."
+      },
+      {
+       "id": "decontracte",
+       "label": "Sans cravate, plus décontracté",
+       "fx": {
+        "symp": 1,
+        "cred": -0.5
+       },
+       "txt": "Accessible, mais certains trouvent ça léger."
+      }
+     ]
+    },
+    {
+     "h": "20 h 30",
+     "t": "Dans la loge, ton adversaire passe dans le couloir.",
+     "c": [
+      {
+       "id": "saluer",
+       "label": "Le/la saluer chaleureusement",
+       "fx": {
+        "symp": 0.5
+       },
+       "txt": "Une poignée de main filmée, classe."
+      },
+      {
+       "id": "ignorer",
+       "label": "L'ignorer",
+       "fx": {
+        "noto": 0.5
+       },
+       "txt": "La tension monte avant même le début."
+      }
+     ]
+    }
+   ]
+  },
+  "cellule_crise": {
+   "title": "La cellule de crise, heure par heure",
+   "steps": [
+    {
+     "h": "22 h",
+     "t": "Salle de crise. Premières informations, encore floues : il y aurait plusieurs victimes. Les chaînes info s'emballent.",
+     "c": [
+      {
+       "id": "parler",
+       "label": "Parler tout de suite aux Français",
+       "fx": {
+        "approval": 1,
+        "cred": -0.5
+       },
+       "txt": "Tu es là, mais tu ne sais pas encore tout."
+      },
+      {
+       "id": "attendre",
+       "label": "Attendre des informations confirmées",
+       "fx": {
+        "cred": 1
+       },
+       "txt": "Tu prends le temps de vérifier."
+      }
+     ]
+    },
+    {
+     "h": "23 h",
+     "t": "Une rumeur affirme qu'un deuxième site est visé. Rien n'est confirmé.",
+     "c": [
+      {
+       "id": "evacuer",
+       "label": "Faire évacuer le quartier par précaution",
+       "fx": {
+        "approval": -0.5,
+        "stability": -0.5
+       },
+       "txt": "C'était une fausse alerte. Panique inutile, mais personne ne te le reprochera vraiment."
+      },
+      {
+       "id": "verifier",
+       "label": "Faire vérifier avant d'agir",
+       "fx": {
+        "cred": 1
+       },
+       "txt": "Bonne décision : la rumeur était fausse."
+      }
+     ]
+    },
+    {
+     "h": "1 h",
+     "t": "Le bilan se précise. Te rends-tu sur place ?",
+     "c": [
+      {
+       "id": "surplace",
+       "label": "Aller sur place avec les secours",
+       "fx": {
+        "symp": 2,
+        "fatigue": 10
+       },
+       "txt": "Ta présence est saluée par les secouristes."
+      },
+      {
+       "id": "defense",
+       "label": "Réunir le Conseil de défense",
+       "fx": {
+        "cred": 1.5
+       },
+       "txt": "Tu coordonnes l'État."
+      }
+     ]
+    },
+    {
+     "h": "8 h",
+     "t": "Allocution du matin. Quel ton ?",
+     "c": [
+      {
+       "id": "unite",
+       "label": "L'unité nationale",
+       "fx": {
+        "approval": 3,
+        "symp": 2
+       },
+       "txt": "Le pays se rassemble derrière toi."
+      },
+      {
+       "id": "fermete",
+       "label": "La fermeté et des mesures fortes",
+       "fx": {
+        "approval": 2,
+        "seg": {
+         "retraites": 1.5,
+         "jeunes": -0.5
+        },
+        "democracy": -0.5
+       },
+       "txt": "Tu annonces des mesures fortes."
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

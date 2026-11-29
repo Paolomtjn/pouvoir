@@ -1,0 +1,71 @@
+{
+ "_doc": "Six foyers types inventés pour montrer l'effet des impôts (2A-31). revenu et conso par mois ; ir, fonciere, succession : impôt payé par an au barème actuel ; is : bénéfice de l'entreprise par an.",
+ "foyers": [
+  {
+   "id": "nadia",
+   "name": "Nadia",
+   "desc": "infirmière à Lille, locataire",
+   "revenu": 2400,
+   "conso": 1700,
+   "ir": 1100,
+   "fonciere": 0,
+   "is": 0,
+   "succession": 0
+  },
+  {
+   "id": "gerard",
+   "name": "Gérard",
+   "desc": "retraité en Corrèze, propriétaire",
+   "revenu": 1500,
+   "conso": 1100,
+   "ir": 350,
+   "fonciere": 900,
+   "is": 0,
+   "succession": 900
+  },
+  {
+   "id": "claire",
+   "name": "Claire",
+   "desc": "cadre à Paris, propriétaire",
+   "revenu": 6000,
+   "conso": 3200,
+   "ir": 9000,
+   "fonciere": 1400,
+   "is": 0,
+   "succession": 2500
+  },
+  {
+   "id": "yann",
+   "name": "Yann",
+   "desc": "artisan plombier en Bretagne",
+   "revenu": 2800,
+   "conso": 1900,
+   "ir": 2200,
+   "fonciere": 700,
+   "is": 42000,
+   "succession": 300
+  },
+  {
+   "id": "karim",
+   "name": "Karim",
+   "desc": "au chômage à Marseille",
+   "revenu": 950,
+   "conso": 900,
+   "ir": 0,
+   "fonciere": 0,
+   "is": 0,
+   "succession": 0
+  },
+  {
+   "id": "martin",
+   "name": "Les Martin",
+   "desc": "couple avec deux enfants près de Nantes",
+   "revenu": 3900,
+   "conso": 3000,
+   "ir": 1900,
+   "fonciere": 1200,
+   "is": 0,
+   "succession": 400
+  }
+ ]
+}

@@ -1,0 +1,37 @@
+{
+ "_doc": "Le tutoriel (T-01).",
+ "steps": [
+  {
+   "tab": "accueil",
+   "t": "Bienvenue ! Je suis ton conseiller. Ici, l'accueil : ton image (notoriété, opinion, crédibilité) et les sondages."
+  },
+  {
+   "tab": "inbox",
+   "t": "Ta boîte de réception : les décisions arrivent ici. Tant que tu n'as pas répondu à un message urgent, le temps s'arrête."
+  },
+  {
+   "tab": "agenda",
+   "t": "L'agenda : chaque semaine, tu as des créneaux pour agir. Un meeting coûte 2 créneaux, une interview 1."
+  },
+  {
+   "tab": "medias",
+   "t": "Les médias : donne une interview, choisis tes réponses. Elles plaisent à certains électeurs et en fâchent d'autres."
+  },
+  {
+   "tab": "campagne",
+   "t": "La présidentielle : il te faut 500 parrainages. Choisis aussi ta stratégie de campagne."
+  },
+  {
+   "tab": "equipe",
+   "t": "Ton équipe : recrute de bons conseillers. Chaque lundi, ils te proposent une action gratuite."
+  },
+  {
+   "tab": "reseau",
+   "t": "Ton réseau : attaquer quelqu'un crée un ennemi qui se vengera. Déjeuner avec quelqu'un crée un allié."
+  },
+  {
+   "tab": "accueil",
+   "t": "C'est parti ! Appuie sur « Continuer » pour faire avancer le temps. Bonne campagne."
+  }
+ ]
+}

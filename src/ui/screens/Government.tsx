@@ -7,6 +7,9 @@ import { lean } from '../../engine/media';
 import { majorityParties, campSeats, voteChamber, can493, dealBonus, TAX_BASE, TAX_LINES, taxEffects } from '../../engine/politics';
 import { cohabPM } from '../../engine/core';
 import type { Taxes } from '../../engine/types';
+import foyersJson from '../../data/json/foyers.json';
+import { BUDGET_PORTFOLIO, debtCharge } from '../../engine/parlement';
+import { SEGMENTS } from '../../data/france';
 import { indicators } from '../../engine/v2';
 import { dist } from '../../engine/ideology';
 import type { Budget } from '../../engine/types';
@@ -245,6 +248,50 @@ function LawPrep({ lawId, busy, onClose, onVote }: { lawId: string; busy: boolea
           {f(fx.tension, ' tension sociale') && <span className="chip">{f(fx.tension, ' tension sociale')}</span>}
         </div>
         {(fx.growth || fx.unemployment) && <p className="tiny dim">Les effets sur la croissance et l'emploi n'arrivent qu'en partie tout de suite : le reste se fait sentir 1 à 3 ans plus tard.</p>}
+        {fx.seg && (
+          <>
+            <div className="sep" />
+            <h3>Qui gagne, qui perd ?</h3>
+            {SEGMENTS.map((sg) => {
+              const val = (fx.seg as any)[sg.id] ?? 0;
+              return (
+                <div key={sg.id} className="row small" style={{ gap: 8, marginBottom: 3 }}>
+                  <span style={{ width: 190 }} className="ellipsis">{sg.name}</span>
+                  <div style={{ flex: 1, display: 'flex', alignItems: 'center' }}>
+                    <div style={{ width: '50%', display: 'flex', justifyContent: 'flex-end' }}>{val < 0 && <div style={{ width: `${Math.min(100, -val * 6)}%`, height: 10, background: 'var(--red)', borderRadius: '4px 0 0 4px' }} />}</div>
+                    <div style={{ width: 2, height: 14, background: 'var(--line2)' }} />
+                    <div style={{ width: '50%' }}>{val > 0 && <div style={{ width: `${Math.min(100, val * 6)}%`, height: 10, background: 'var(--green)', borderRadius: '0 4px 4px 0' }} />}</div>
+                  </div>
+                  <b className={'num ' + (val > 0 ? 'good' : val < 0 ? 'bad' : 'muted')} style={{ width: 40, textAlign: 'right' }}>{val > 0 ? '+' : ''}{val}</b>
+                </div>
+              );
+            })}
+          </>
+        )}
+        {ch && v && base.param && (() => {
+          // L-02 / 2A-34 : les groupes réclament de bouger le curseur pour donner leur accord
+          const opp = ch.groups.filter((gr) => gr.seats > 15 && gr.id !== 'vac' && v.byGroup[gr.id] !== 'pour').slice(0, 3);
+          if (!opp.length) return null;
+          const P = base.param!;
+          const toward = (frac: number) => Math.round((param! + (P.neutral - param!) * frac) / P.step) * P.step;
+          return (
+            <>
+              <div className="sep" />
+              <h3>Les amendements des groupes</h3>
+              {opp.map((gr, i) => {
+                const val = Math.min(P.max, Math.max(P.min, toward(0.25 + i * 0.15)));
+                if (val === param) return null;
+                return (
+                  <div key={gr.id} className="li small">
+                    <span className="dot" style={{ background: gr.color }} />
+                    <span style={{ flex: 1 }}><b>{gr.short}</b> votera plus volontiers si tu passes à <b>{String(val).replace('.', ',')}{P.unit}</b>.</span>
+                    <button className="btn sm" onClick={() => { setParam(val); setDeals({ ...deals, [gr.id]: 'amendement' }); }}>Accepter l'amendement</button>
+                  </div>
+                );
+              })}
+            </>
+          );
+        })()}
         {ch && v && (
           <>
             <div className="sep" />
@@ -330,7 +377,7 @@ function BudgetView() {
         <h3>Dépenses</h3>
         {BUDGET_LINES.map(([k, label]) => (
           <div key={k} style={{ marginBottom: 10 }}>
-            <div className="row small"><span>{label}</span><b className="right num">{b[k] > 0 ? '+' : ''}{b[k]}</b></div>
+            <div className="row small"><span>{label}{BUDGET_PORTFOLIO[k] && g.ministers.find((m) => m.portfolio === BUDGET_PORTFOLIO[k]) ? <span className="tiny muted"> · {s.pols[g.ministers.find((m) => m.portfolio === BUDGET_PORTFOLIO[k])!.polId]?.name}{b[k] <= -3 ? ' 😠' : ''}</span> : null}</span><b className="right num">{b[k] > 0 ? '+' : ''}{b[k]}</b></div>
             <input type="range" min={-5} max={5} value={b[k]} onChange={(e) => setB({ ...b, [k]: +e.target.value })} />
           </div>
         ))}
@@ -355,7 +402,22 @@ function BudgetView() {
           <div><div className="tiny muted">Popularité</div><b className="num">{sg(approvalFx, 2)} pt / mois</b></div>
         </div>
         <p className="small muted" style={{ marginTop: 10 }}>Situation actuelle : déficit {country.deficit.toFixed(1)} %, dette {Math.round(country.debt)} % du PIB. Au-delà de 120 % de dette, les agences de notation s'énervent. Toucher aux impôts fait aussi bouger ton image : la TVA pèse sur les petits revenus, la CSG sur les retraités, l'IR sur les classes moyennes et aisées.</p>
+        <div className="grid g3" style={{ gap: 8, marginTop: 10 }}>
+          <div><div className="tiny muted">Taux d'emprunt à 10 ans</div><b className={'num ' + ((s.rates?.[country.id] ?? 3.4) > 4.5 ? 'bad' : '')}>{(s.rates?.[country.id] ?? 3.4).toFixed(2).replace('.', ',')} %</b></div>
+          <div><div className="tiny muted">Charge de la dette</div><b className="num">{debtCharge(s, country.id).toFixed(1).replace('.', ',')} pt de PIB</b></div>
+          <div><div className="tiny muted">Dette</div><b className="num">{Math.round(country.debt)} % du PIB</b></div>
+        </div>
+        <p className="tiny dim">Plus la dette et le déficit montent, plus les prêteurs demandent des intérêts. Au-delà de 5 %, la charge de la dette mange tout le budget.</p>
         <button className="btn primary" style={{ marginTop: 10 }} onClick={async () => useGame.getState().notify((await dispatch({ t: 'budget', budget: { ...b, taxes: t } })).text)}>Valider le budget</button>
+      </div>
+      <div className="card" style={{ gridColumn: '1 / -1' }}>
+        <h3>Ce que ça change pour les Français types</h3>
+        {((foyersJson as any).foyers as any[]).map((f) => {
+          const d = { tva: t.tva - TAX_BASE.tva, ir: t.ir - TAX_BASE.ir, is: t.is - TAX_BASE.is, csg: t.csg - TAX_BASE.csg, fonciere: t.fonciere, succession: t.succession };
+          const euros = Math.round(f.conso * 12 * 0.55 * (d.tva / 100) + f.ir * (d.ir / 100) + f.revenu * 12 * (d.csg / 100) + f.fonciere * (d.fonciere / 100) + f.succession * (d.succession / 100) + f.is * (d.is / 100) * 0.5);
+          return <div key={f.id} className="li small"><b style={{ width: 120 }}>{f.name}</b><span className="muted" style={{ flex: 1 }}>{f.desc}</span><b className={euros > 0 ? 'bad' : euros < 0 ? 'good' : 'muted'}>{euros > 0 ? '+' : ''}{euros.toLocaleString('fr-FR')} € par an</b></div>;
+        })}
+        <p className="tiny dim">Personnages inventés. Un chiffre positif veut dire qu'ils paieront plus.</p>
       </div>
     </div>
   );

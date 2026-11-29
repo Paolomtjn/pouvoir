@@ -16,6 +16,8 @@ import { legislatives577, investitureMessage, deptMap } from './legislatives';
 import { dateOf } from './core';
 import { AI_PROFILES, DEFAULT_PROFILE } from '../data/ai';
 import { offerSupports, topics } from './v3';
+import { smsAfterElection } from './rel';
+import { afterElection } from './vie';
 
 export function mods(g: Government) {
   if (!g.mods) g.mods = { growth: 0, unemployment: 0, deficit: 0, tension: 30 };
@@ -188,6 +190,10 @@ function aiCampaignMoment(s: GameState) {
     if (R.chance(0.25)) addNews(s, '250', `La vidéo de ${short} sur ${theme.name.toLowerCase()} cartonne sur ${plat}`, 'campagne', plat);
   } else if (roll < 0.45) {
     addNews(s, '250', `${short} sur ${media} : « ${stance.quote} »`, 'campagne', media);
+    if (R.chance(0.3)) {
+      (s.quotesAll ??= []).unshift({ day: s.day, text: stance.quote, by: p.name });
+      if (s.quotesAll.length > 80) s.quotesAll.length = 80;
+    }
     c.momentum += R.normal(0.008, 0.02);
     if (R.chance(0.5)) addPost(s, p.name, handle(p.name), 'x', `${stance.quote}. ${R.pick(['Je ne lâcherai rien.', 'Les Français méritent mieux.', 'C\'est ça, le changement.', 'Rendez-vous en avril.', '#Présidentielle2027'])}`, (p.notoriete * 120) * (0.5 + R.next()), s.parties[c.partyId]?.color);
   } else if (roll < 0.7) {
@@ -427,6 +433,8 @@ function round2(s: GameState) {
   P.r2 = { [a]: Math.round(r.a * 100) / 100, [b]: Math.round(r.b * 100) / 100 };
   P.phase = 'fini';
   const colorOf = (id: string) => s.parties[P.candidates.find((c) => c.polId === id)!.partyId]?.color ?? '#888';
+  smsAfterElection(s, winner);
+  afterElection(s, winner);
   s.elections.push({ day: s.day, countryId: '250', type: 'presidentielle', title: `Présidentielle ${P.year ?? 2027} — second tour`, round: 2, results: [a, b].map((id) => ({ id, name: s.pols[id].name, color: colorOf(id), pct: P.r2![id] })).sort((x, y) => y.pct - x.pct), turnout: Math.round(r.turnout * 10) / 10, winner, map: deptMap(s, { [a]: r.a, [b]: r.b }, (id) => P.candidates.find((c) => c.polId === id)!.partyId, colorOf) });
   const idx = s.elections.length - 1;
   addNews(s, '250', `${s.pols[winner].name} est élu·e président·e de la République avec ${P.r2[winner].toFixed(1)} %`, 'election', 'France 2', 'neu');

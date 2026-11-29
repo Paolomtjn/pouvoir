@@ -17,6 +17,13 @@ import ElectionNight from './ElectionNight';
 import Presse from './Presse';
 import Secrets from './Secrets';
 import Team from './Team';
+import Reseau from './Reseau';
+import Groupes from './Groupes';
+import Francais from './Francais';
+import Histoire from './Histoire';
+import { Previously, FirstVisit, Tutorial, PendingDecisions, DraftOverlay, FFSummary } from '../Overlays';
+import { seasonOf } from '../../engine/rythme';
+import { ceremony } from '../../engine/multi2';
 import { listSlots, saveToSlot, loadSlot, deleteSlot, exportSave, importSave, shareSave, type SlotMeta } from '../../store';
 import { soundOn, setSoundOn } from '../sound';
 import { useEffect, useState } from 'react';
@@ -69,7 +76,11 @@ export default function Game() {
     { id: 'sondages', ico: '📊', label: 'Sondages', show: fr },
     { id: 'campagne', ico: '🗳️', label: 'Présidentielle 2027', show: fr },
     { id: 'parti', ico: '🏳️', label: 'Mon parti', show: !!party },
-    { id: 'equipe', ico: '👥', label: 'Mon équipe' },
+    { id: 'equipe', ico: '👥', label: 'Mon équipe', show: pl.role !== 'journaliste' },
+    { id: 'reseau', ico: '🕸️', label: 'Mon réseau', badge: (pl.sms ?? []).filter((m) => m.day >= s.day - 2).length },
+    { id: 'groupes', ico: '🤝', label: 'Groupes et la rue', show: pl.role !== 'journaliste' },
+    { id: 'francais', ico: '🧑‍🤝‍🧑', label: 'Les Français' },
+    { id: 'histoire', ico: '📖', label: 'Mon histoire' },
     { id: 'gouv', ico: '🏛️', label: 'Gouvernement', show: chef },
     { id: 'parlement', ico: '🪑', label: 'Parlement' },
     { id: 'monde', ico: '🌍', label: 'Monde' },
@@ -127,9 +138,12 @@ export default function Game() {
             <span>{other.pseudo}</span>
           </div>
         )}
+        <span className="chip hide-md" title={seasonOf(s).desc}>{seasonOf(s).name}</span>
+        <PendingDecisions />
         {role !== 'client' && (
           <button className="btn sm ghost" title="Vitesse" onClick={() => setSpeed(speed > 100 ? 45 : 140)}>{speed > 100 ? '1×' : '3×'}</button>
         )}
+        {(role === 'solo' || role === 'hotseat') && !myBlock.length && <button className="btn sm ghost" title="Avancer jusqu'au prochain moment important" onClick={() => useGame.getState().fastForward()}>⏩</button>}
         <button className={'btn continue ' + (isRunning ? 'running' : 'primary')} onClick={action}>{label}</button>
       </div>
       <div className="sidebar">
@@ -143,6 +157,7 @@ export default function Game() {
       </div>
       <div className={'main' + (full ? ' full' : '')}>
         <Suspense fallback={<div className="muted">Chargement…</div>}>
+          <FirstVisit tab={tab} />
           {tab === 'accueil' && <Dashboard />}
           {tab === 'inbox' && <Inbox />}
           {tab === 'agenda' && <Agenda />}
@@ -160,10 +175,18 @@ export default function Game() {
           {tab === 'presse' && <Presse />}
           {tab === 'secrets' && <Secrets />}
           {tab === 'equipe' && <Team />}
+          {tab === 'reseau' && <Reseau />}
+          {tab === 'groupes' && <Groupes />}
+          {tab === 'francais' && <Francais />}
+          {tab === 'histoire' && <Histoire />}
           {tab === 'options' && <Options />}
         </Suspense>
       </div>
       {overlay?.kind === 'election' && <ElectionNight idx={overlay.idx} />}
+      <Previously />
+      <Tutorial />
+      <DraftOverlay />
+      <FFSummary />
       {handoff && (() => {
         const nxt = s.players.find((p) => p.id === handoff)!;
         const np = s.pols[nxt.polId];
@@ -242,6 +265,16 @@ function Options() {
           <label className="btn">📦 Importer un pack<input type="file" accept="application/json,.json" style={{ display: 'none' }} onChange={async (e) => { const f = e.target.files?.[0]; if (!f) return; try { const pack = JSON.parse(await f.text()); notify((await dispatch({ t: 'pack', pack })).text); } catch { notify('Fichier invalide.'); } }} /></label>
         </div>
       )}
+      {role !== 'client' && (
+        <div className="card" style={{ marginTop: 14 }}>
+          <h3>Le rythme des événements</h3>
+          <p className="tiny muted" style={{ marginBottom: 8 }}>Difficulté : {ctx.s.difficulty ?? 'normal'}. Tu peux demander plus ou moins de décisions.</p>
+          <div className="row wrap">
+            {[[0.6, 'Je veux souffler'], [1, 'Normal'], [1.4, 'Plus de décisions']].map(([v, l]) => <button key={String(v)} className={'btn sm ' + ((ctx.s.pace ?? 1) === v ? 'primary' : '')} onClick={() => dispatch({ t: 'pace', pace: v as number })}>{l}</button>)}
+          </div>
+        </div>
+      )}
+      {ctx.s.players.length > 1 && <Ceremony />}
       <div className="card" style={{ marginTop: 14 }}>
         <h3>Joueurs</h3>
         {ctx.s.players.map((p) => (
@@ -252,6 +285,18 @@ function Options() {
           </div>
         ))}
       </div>
+    </div>
+  );
+}
+
+/** 2P-10 : la cérémonie de fin d'une partie à deux. */
+function Ceremony() {
+  const ctx = useMe()!;
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="card" style={{ marginTop: 14 }}>
+      <div className="row"><h3 style={{ margin: 0 }}>La cérémonie des prix</h3><button className="btn sm right" onClick={() => setOpen(!open)}>{open ? 'Fermer' : 'Ouvrir l\'enveloppe'}</button></div>
+      {open && ceremony(ctx.s).map((c) => <div key={c.prix} className="li small"><b style={{ width: 210 }}>🏅 {c.prix}</b><span>{c.gagnant}</span><span className="tiny muted right">{c.detail}</span></div>)}
     </div>
   );
 }

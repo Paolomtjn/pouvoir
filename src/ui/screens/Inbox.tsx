@@ -1,3 +1,5 @@
+import { hoursStepOf } from '../../engine/hours';
+import { NEGO_TACTICS } from '../../engine/monde2';
 import { useEffect, useState } from 'react';
 import { useGame, useMe } from '../../store';
 import { fmtDay } from '../../engine/core';
@@ -64,6 +66,8 @@ export default function Inbox() {
             {m.kind === 'debate' && !m.resolved && (
               <button className="btn primary lg" style={{ marginTop: 18 }} onClick={() => setTab('debat')}>📺 Aller sur le plateau</button>
             )}
+            {m.kind === 'nego' && !m.resolved && <NegoPanel msgId={m.id} />}
+            {m.kind === 'hours' && !m.resolved && <HoursPanel msgId={m.id} />}
             {m.choices && !m.resolved && (
               <div style={{ marginTop: 22 }}>
                 {m.choices.map((c) => (
@@ -82,7 +86,7 @@ export default function Inbox() {
             )}
             {m.outcome && (
               <div className="outcome fadein">
-                <div className="tiny gold" style={{ textTransform: 'uppercase', letterSpacing: '.08em', marginBottom: 4 }}>Décision : {m.choices?.find((c) => c.id === m.resolved)?.label}</div>
+                <div className="tiny gold" style={{ textTransform: 'uppercase', letterSpacing: '.08em', marginBottom: 4 }}>{m.kind === 'hours' ? 'Ta journée' : m.kind === 'nego' ? (m.resolved === 'accord' ? 'Accord' : 'Échec') : `Décision : ${m.choices?.find((c) => c.id === m.resolved)?.label}`}</div>
                 <p>{m.outcome}</p>
               </div>
             )}
@@ -91,6 +95,55 @@ export default function Inbox() {
           <p className="muted center" style={{ marginTop: 80 }}>Sélectionne un message.</p>
         )}
       </div>
+    </div>
+  );
+}
+
+/** 2F-04 · la négociation : offre, tactique, contre-offre, ligne rouge cachée. */
+function NegoPanel({ msgId }: { msgId: string }) {
+  const ctx = useMe()!;
+  const dispatch = useGame((x) => x.dispatch);
+  const m = ctx.pl.inbox.find((x) => x.id === msgId)!;
+  const n = m.ref!.p as any;
+  const [offer, setOffer] = useState(Math.max(10, (n.last ?? 0) + 10));
+  const [tactic, setTactic] = useState('compromis');
+  const [log, setLog] = useState<string[]>([]);
+  const go = async () => {
+    const r = await dispatch({ t: 'nego', msgId, offer, tactic });
+    setLog((l) => [...l, r.text]);
+  };
+  return (
+    <div className="card hl" style={{ marginTop: 18 }}>
+      <div className="row small"><span>Ce que tu concèdes</span><b className="right num gold">{offer}/100</b></div>
+      <input type="range" min={0} max={100} value={offer} onChange={(e) => setOffer(+e.target.value)} />
+      <div className="row tiny muted" style={{ justifyContent: 'space-between' }}><span>Rien du tout</span><span>Leur dernière demande : {n.theirs}/100</span><span>Tout</span></div>
+      <div className="grid g2" style={{ marginTop: 10 }}>
+        {NEGO_TACTICS.map((t) => <button key={t.id} className={'choice' + (tactic === t.id ? ' on' : '')} onClick={() => setTactic(t.id)}><div><div className="t small">{t.label}</div><div className="tiny muted">{t.desc}</div></div></button>)}
+      </div>
+      <p className="tiny muted">Patience de l'autre camp : {n.patience} tour(s). Tours joués : {n.rounds}.</p>
+      <button className="btn primary" style={{ marginTop: 8 }} onClick={go}>Faire cette offre</button>
+      {log.map((l, i) => <p key={i} className="small" style={{ marginTop: 6 }}>• {l}</p>)}
+    </div>
+  );
+}
+
+/** 2E-03 / 2F-03 · la journée heure par heure. */
+function HoursPanel({ msgId }: { msgId: string }) {
+  const ctx = useMe()!;
+  const dispatch = useGame((x) => x.dispatch);
+  const m = ctx.pl.inbox.find((x) => x.id === msgId)!;
+  const st = hoursStepOf(m);
+  const log = (m.ref?.p?.log ?? []) as string[];
+  return (
+    <div className="card hl" style={{ marginTop: 18 }}>
+      {log.map((l, i) => <p key={i} className="tiny muted" style={{ marginBottom: 4 }}>✔ {l}</p>)}
+      {st && (
+        <>
+          <div className="countdown" style={{ fontSize: 34, margin: '6px 0' }}>{st.h}</div>
+          <p style={{ marginBottom: 10 }}>{st.t}</p>
+          {st.c.map((c) => <button key={c.id} className="choice" onClick={() => dispatch({ t: 'hours', msgId, choice: c.id })}><div className="t">{c.label}</div></button>)}
+        </>
+      )}
     </div>
   );
 }
