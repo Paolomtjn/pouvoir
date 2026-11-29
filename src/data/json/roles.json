@@ -1,0 +1,599 @@
+{
+ "_doc": "Les nouveaux rôles (2B). Chaque rôle a ses jauges (kpis) et ses actions (acts), jouées dans l'Agenda.",
+ "roles": [
+  {
+   "id": "directeur",
+   "emoji": "🎯",
+   "name": "Directeur·rice de campagne",
+   "desc": "Tu ne te présentes pas : tu fais élire un candidat géré par l'ordinateur, qui n'écoute pas toujours tes conseils.",
+   "target": "candidat",
+   "kpis": [
+    {
+     "k": "poll",
+     "name": "Sondage du candidat"
+    },
+    {
+     "k": "confiance",
+     "name": "Confiance du candidat en toi"
+    },
+    {
+     "k": "budget",
+     "name": "Budget de campagne (M€)"
+    }
+   ],
+   "acts": [
+    {
+     "id": "dir_meeting",
+     "label": "Organiser un grand meeting",
+     "cost": 1,
+     "target": null,
+     "desc": "S'il t'écoute, la dynamique monte."
+    },
+    {
+     "id": "dir_ligne",
+     "label": "Imposer un thème de campagne",
+     "cost": 1,
+     "target": "theme",
+     "desc": "Le candidat martèle ce thème… s'il est d'accord."
+    },
+    {
+     "id": "dir_debat",
+     "label": "Préparer le candidat au débat",
+     "cost": 1,
+     "target": null,
+     "desc": "Il sera plus solide au prochain débat."
+    },
+    {
+     "id": "dir_recadrer",
+     "label": "Recadrer le candidat",
+     "cost": 1,
+     "target": null,
+     "desc": "Moins de gaffes pendant un mois, mais il t'en veut un peu."
+    },
+    {
+     "id": "dir_fonds",
+     "label": "Organiser une levée de fonds",
+     "cost": 1,
+     "target": null,
+     "desc": "Le budget de campagne remonte."
+    }
+   ]
+  },
+  {
+   "id": "conseiller_ombre",
+   "emoji": "🕶️",
+   "name": "Conseiller·ère de l'ombre",
+   "desc": "Un communicant qui travaille pour plusieurs clients en même temps, parfois rivaux. Gare aux conflits d'intérêts.",
+   "target": null,
+   "kpis": [
+    {
+     "k": "honoraires",
+     "name": "Honoraires gagnés (M€)"
+    },
+    {
+     "k": "reputation",
+     "name": "Réputation"
+    },
+    {
+     "k": "risque",
+     "name": "Risque de conflit d'intérêts"
+    }
+   ],
+   "acts": [
+    {
+     "id": "co_mission",
+     "label": "Une mission pour un client",
+     "cost": 1,
+     "target": "pol",
+     "desc": "Ton client brille, tu encaisses."
+    },
+    {
+     "id": "co_client",
+     "label": "Signer un nouveau client",
+     "cost": 1,
+     "target": "pol",
+     "desc": "Plus de clients, plus d'argent… et plus de risques."
+    },
+    {
+     "id": "co_lacher",
+     "label": "Laisser tomber un client",
+     "cost": 0,
+     "target": "pol",
+     "desc": "Moins de risques, moins d'argent."
+    },
+    {
+     "id": "co_fuite",
+     "label": "Faire fuiter une info d'un client à un autre",
+     "cost": 1,
+     "target": "pol",
+     "desc": "Très efficace, très dangereux."
+    }
+   ]
+  },
+  {
+   "id": "syndicaliste",
+   "emoji": "✊",
+   "name": "Chef·fe syndical·e",
+   "desc": "Mobiliser, négocier, tenir tes troupes, choisir entre la rue et la table des négociations.",
+   "target": "union",
+   "kpis": [
+    {
+     "k": "mobilisation",
+     "name": "Mobilisation"
+    },
+    {
+     "k": "credibilite",
+     "name": "Crédibilité auprès des salariés"
+    },
+    {
+     "k": "acquis",
+     "name": "Acquis obtenus"
+    },
+    {
+     "k": "adherents",
+     "name": "Adhérents (milliers)"
+    }
+   ],
+   "acts": [
+    {
+     "id": "sy_manif",
+     "label": "Appeler à manifester",
+     "cost": 1,
+     "target": null,
+     "desc": "La rue se remplit. Gare aux débordements."
+    },
+    {
+     "id": "sy_greve",
+     "label": "Lancer une grève",
+     "cost": 2,
+     "target": null,
+     "desc": "Un rapport de force maximal, mais les grévistes perdent des journées de salaire."
+    },
+    {
+     "id": "sy_negocier",
+     "label": "Négocier avec le gouvernement",
+     "cost": 1,
+     "target": null,
+     "desc": "Une vraie négociation, avec une ligne rouge cachée en face."
+    },
+    {
+     "id": "sy_unite",
+     "label": "Chercher l'unité syndicale",
+     "cost": 1,
+     "target": null,
+     "desc": "Avec les autres syndicats, tout pèse plus lourd."
+    },
+    {
+     "id": "sy_tenir",
+     "label": "Tenir tes troupes",
+     "cost": 1,
+     "target": null,
+     "desc": "Éviter que la base se radicalise."
+    }
+   ]
+  },
+  {
+   "id": "patron_presse",
+   "emoji": "🗞️",
+   "name": "Patron·ne de presse",
+   "desc": "Diriger un média : choisir la ligne, les unes, les journalistes, l'équilibre entre audience et crédibilité.",
+   "target": "media",
+   "kpis": [
+    {
+     "k": "audience",
+     "name": "Audience"
+    },
+    {
+     "k": "credibilite",
+     "name": "Crédibilité"
+    },
+    {
+     "k": "finances",
+     "name": "Finances (M€)"
+    },
+    {
+     "k": "influence",
+     "name": "Influence"
+    }
+   ],
+   "acts": [
+    {
+     "id": "pp_une_scandale",
+     "label": "Une : le scandale",
+     "cost": 1,
+     "target": "pol",
+     "desc": "L'audience explose, la crédibilité s'abîme."
+    },
+    {
+     "id": "pp_une_fond",
+     "label": "Une : une grande enquête de fond",
+     "cost": 1,
+     "target": null,
+     "desc": "Moins d'audience, plus de crédibilité."
+    },
+    {
+     "id": "pp_une_people",
+     "label": "Une : la vie privée des politiques",
+     "cost": 1,
+     "target": null,
+     "desc": "Ça se vend bien, mais ça abîme ton image."
+    },
+    {
+     "id": "pp_recruter",
+     "label": "Recruter un grand journaliste",
+     "cost": 1,
+     "target": null,
+     "desc": "Cher, mais la crédibilité monte."
+    },
+    {
+     "id": "pp_pub",
+     "label": "Vendre plus de publicité",
+     "cost": 1,
+     "target": null,
+     "desc": "Les finances respirent, la crédibilité baisse."
+    }
+   ]
+  },
+  {
+   "id": "lobbyiste",
+   "emoji": "💼",
+   "name": "Lobbyiste",
+   "desc": "Défendre un secteur en influençant les lois, sans jamais être élu·e.",
+   "target": "sector",
+   "kpis": [
+    {
+     "k": "victoires",
+     "name": "Lois gagnées"
+    },
+    {
+     "k": "reseau",
+     "name": "Réseau"
+    },
+    {
+     "k": "discretion",
+     "name": "Discrétion"
+    },
+    {
+     "k": "budget",
+     "name": "Budget de ton client (M€)"
+    }
+   ],
+   "acts": [
+    {
+     "id": "lo_dejeuner",
+     "label": "Déjeuner avec un responsable",
+     "cost": 1,
+     "target": "pol",
+     "desc": "Une relation de plus, un service à rendre plus tard."
+    },
+    {
+     "id": "lo_etude",
+     "label": "Financer une étude",
+     "cost": 1,
+     "target": null,
+     "desc": "Le sujet de ton secteur monte dans l'opinion."
+    },
+    {
+     "id": "lo_pousser",
+     "label": "Pousser une loi",
+     "cost": 1,
+     "target": "law",
+     "desc": "Le gouvernement pourrait la mettre à l'agenda."
+    },
+    {
+     "id": "lo_bloquer",
+     "label": "Bloquer une loi",
+     "cost": 1,
+     "target": "law",
+     "desc": "Le gouvernement pourrait la ranger dans un tiroir."
+    },
+    {
+     "id": "lo_pantoufle",
+     "label": "Recruter un ancien ministre",
+     "cost": 1,
+     "target": null,
+     "desc": "Un réseau immédiat… et des soupçons."
+    }
+   ]
+  },
+  {
+   "id": "juge",
+   "emoji": "⚖️",
+   "name": "Juge d'instruction",
+   "desc": "Enquêter sur les puissants malgré les pressions : perquisitions, mises en examen, fuites.",
+   "target": null,
+   "kpis": [
+    {
+     "k": "independance",
+     "name": "Indépendance"
+    },
+    {
+     "k": "pression",
+     "name": "Pressions subies"
+    },
+    {
+     "k": "mises",
+     "name": "Mises en examen"
+    }
+   ],
+   "acts": [
+    {
+     "id": "ju_ouvrir",
+     "label": "Ouvrir une information judiciaire",
+     "cost": 1,
+     "target": "pol",
+     "desc": "Le début d'un dossier."
+    },
+    {
+     "id": "ju_perquisition",
+     "label": "Perquisitionner",
+     "cost": 1,
+     "target": "pol",
+     "desc": "Des preuves… et beaucoup de bruit."
+    },
+    {
+     "id": "ju_auditionner",
+     "label": "Auditionner des témoins",
+     "cost": 1,
+     "target": "pol",
+     "desc": "Le dossier avance doucement."
+    },
+    {
+     "id": "ju_mise_en_examen",
+     "label": "Mettre en examen",
+     "cost": 1,
+     "target": "pol",
+     "desc": "Il faut un dossier solide, sinon tout s'effondre."
+    },
+    {
+     "id": "ju_resister",
+     "label": "Résister aux pressions",
+     "cost": 1,
+     "target": null,
+     "desc": "Tu fais savoir que tu ne lâcheras rien."
+    }
+   ]
+  },
+  {
+   "id": "elu_local",
+   "emoji": "🏙️",
+   "name": "Maire de grande ville ou président·e de région",
+   "desc": "Un mode complet à l'échelle locale : budget, transports, élections, rivalité avec l'État.",
+   "target": "territoire",
+   "kpis": [
+    {
+     "k": "satisfaction",
+     "name": "Satisfaction des habitants"
+    },
+    {
+     "k": "transports",
+     "name": "Transports"
+    },
+    {
+     "k": "budget",
+     "name": "Budget (M€)"
+    },
+    {
+     "k": "relEtat",
+     "name": "Relations avec l'État"
+    }
+   ],
+   "acts": [
+    {
+     "id": "el_transport",
+     "label": "Investir dans les transports",
+     "cost": 1,
+     "target": null,
+     "desc": "Des années de travaux, puis des habitants contents."
+    },
+    {
+     "id": "el_projet",
+     "label": "Lancer un grand projet local",
+     "cost": 1,
+     "target": null,
+     "desc": "École, piscine, éco-quartier : ça se voit."
+    },
+    {
+     "id": "el_impots",
+     "label": "Augmenter les impôts locaux",
+     "cost": 1,
+     "target": null,
+     "desc": "Le budget respire, les habitants grognent."
+    },
+    {
+     "id": "el_securite",
+     "label": "Renforcer la sécurité",
+     "cost": 1,
+     "target": null,
+     "desc": "Rassure les uns, inquiète les autres."
+    },
+    {
+     "id": "el_etat",
+     "label": "Bras de fer avec l'État",
+     "cost": 1,
+     "target": null,
+     "desc": "Réclamer de l'argent à Paris. Ça peut marcher… ou fâcher."
+    }
+   ]
+  },
+  {
+   "id": "mouvement",
+   "emoji": "📣",
+   "name": "Leader d'un mouvement citoyen",
+   "desc": "Partir d'une colère sur les réseaux et la transformer en parti avant qu'elle s'essouffle.",
+   "target": null,
+   "kpis": [
+    {
+     "k": "elan",
+     "name": "Élan"
+    },
+    {
+     "k": "membres",
+     "name": "Membres (milliers)"
+    },
+    {
+     "k": "organisation",
+     "name": "Organisation"
+    },
+    {
+     "k": "image",
+     "name": "Image"
+    }
+   ],
+   "acts": [
+    {
+     "id": "mv_rassemblement",
+     "label": "Organiser un grand rassemblement",
+     "cost": 1,
+     "target": null,
+     "desc": "L'élan monte, les membres affluent."
+    },
+    {
+     "id": "mv_reseaux",
+     "label": "Lancer une campagne sur les réseaux",
+     "cost": 1,
+     "target": null,
+     "desc": "Une vidéo peut tout changer."
+    },
+    {
+     "id": "mv_structurer",
+     "label": "Structurer le mouvement",
+     "cost": 1,
+     "target": null,
+     "desc": "Moins d'enthousiasme, plus de solidité."
+    },
+    {
+     "id": "mv_porte_parole",
+     "label": "Passer dans les médias",
+     "cost": 1,
+     "target": null,
+     "desc": "Ton image compte pour durer."
+    },
+    {
+     "id": "mv_parti",
+     "label": "Transformer le mouvement en parti",
+     "cost": 0,
+     "target": null,
+     "desc": "Il faut au moins 60 d'organisation et 30 000 membres."
+    }
+   ]
+  },
+  {
+   "id": "prefet",
+   "emoji": "🎖️",
+   "name": "Préfet·e",
+   "desc": "Gérer les crises d'un département, appliquer les ordres de Paris même quand ils sont mauvais.",
+   "target": "dept",
+   "kpis": [
+    {
+     "k": "ordre",
+     "name": "Ordre public"
+    },
+    {
+     "k": "confParis",
+     "name": "Confiance de Paris"
+    },
+    {
+     "k": "confElus",
+     "name": "Confiance des élus locaux"
+    },
+    {
+     "k": "crises",
+     "name": "Crises gérées"
+    }
+   ],
+   "acts": [
+    {
+     "id": "pf_elus",
+     "label": "Réunir les élus du département",
+     "cost": 1,
+     "target": null,
+     "desc": "Les maires se sentent écoutés."
+    },
+    {
+     "id": "pf_securite",
+     "label": "Renforcer le maintien de l'ordre",
+     "cost": 1,
+     "target": null,
+     "desc": "L'ordre revient, les élus tiquent."
+    },
+    {
+     "id": "pf_appliquer",
+     "label": "Appliquer les consignes de Paris",
+     "cost": 1,
+     "target": null,
+     "desc": "Le ministre est content, les élus moins."
+    },
+    {
+     "id": "pf_adapter",
+     "label": "Adapter les consignes au terrain",
+     "cost": 1,
+     "target": null,
+     "desc": "Les élus apprécient, Paris surveille."
+    },
+    {
+     "id": "pf_terrain",
+     "label": "Aller sur le terrain",
+     "cost": 1,
+     "target": null,
+     "desc": "Ta présence rassure."
+    }
+   ]
+  },
+  {
+   "id": "commission",
+   "emoji": "🇪🇺",
+   "name": "Président·e de la Commission européenne",
+   "desc": "Négocier avec 27 pays, gérer les crises européennes, survivre au Parlement européen.",
+   "target": null,
+   "kpis": [
+    {
+     "k": "etats",
+     "name": "Soutien des États"
+    },
+    {
+     "k": "parlement",
+     "name": "Soutien du Parlement européen"
+    },
+    {
+     "k": "popularite",
+     "name": "Popularité en Europe"
+    },
+    {
+     "k": "crises",
+     "name": "Crises réglées"
+    }
+   ],
+   "acts": [
+    {
+     "id": "ce_directive",
+     "label": "Proposer une directive",
+     "cost": 1,
+     "target": "theme",
+     "desc": "Le Parlement européen doit la voter."
+    },
+    {
+     "id": "ce_negocier",
+     "label": "Négocier avec les 27",
+     "cost": 1,
+     "target": null,
+     "desc": "Une nuit de négociation, avec une ligne rouge cachée."
+    },
+    {
+     "id": "ce_discours",
+     "label": "Discours sur l'état de l'Union",
+     "cost": 1,
+     "target": null,
+     "desc": "Tu fixes le cap devant les eurodéputés."
+    },
+    {
+     "id": "ce_crise",
+     "label": "Gérer une crise européenne",
+     "cost": 1,
+     "target": null,
+     "desc": "Énergie, migrations, défense : les crises s'enchaînent."
+    }
+   ]
+  }
+ ]
+}

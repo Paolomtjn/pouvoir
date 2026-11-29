@@ -57,6 +57,16 @@ Le terminal affiche une adresse du style `http://192.168.x.x:8787`. Ouvre-la sur
 - **Monde** : globe 3D, ~180 pays avec leurs dirigeants au 29/11/2026, élections, coups d'État, conflits en cours.
 - **À deux** : téléphone rouge (chat), pacte écrit (le jeu repère les trahisons), cohabitation, débat entre les deux joueurs, financement secret, opérations de déstabilisation, objectifs secrets.
 
+### Nouveautés de la V4.1 (les 16 dernières idées du tome 2 : 419 sur 419)
+
+- **10 nouveaux métiers** (« Un autre métier » à la création, ou en cours de carrière) : directeur·rice de campagne, conseiller·ère de l'ombre, chef·fe syndical·e, patron·ne de presse, lobbyiste, juge d'instruction, maire de grande ville ou président·e de région, leader d'un mouvement citoyen, préfet·e, président·e de la Commission européenne. Chacun a ses jauges, ses actions dans l'Agenda et ses événements (`json/roles.json`, `json/events-roles.json`).
+- **Le prologue** : une année dans ton ancien métier avant d'entrer en politique, avec des choix qui façonnent ton personnage (`json/prologues.json`).
+- **Le style d'époque** : interface « Années 80 » ou « Années 2000 » (onglet Partie › Confort).
+- **La simulation dans un fil séparé** : l'avance rapide tourne dans un web worker, l'écran reste fluide.
+- **Les vraies communes** : les 5 564 communes de plus de 2 000 habitants (faits divers, partielles, meetings partout en France).
+- **Anglais et espagnol** : menus et écrans traduits (`json/i18n.json`) ; les événements restent en français pour l'instant.
+- **Des sauvegardes plus légères** : compactage et compression (environ 8 fois moins de place), et en multi l'hôte n'envoie que ce qui a changé.
+
 ### Nouveautés de la V4 (le tome 2 des idées : 403 sur 419, et 30 du tome 1)
 
 - **Ton réseau** : relations, rancunes, faveurs, SMS des personnalités, ripostes des IA, parrain de carrière.
@@ -93,7 +103,8 @@ Tout est dans `src/data/` et peut être modifié à la main :
 - `json/laws.json` : lois (avec leurs réglages « à la carte »)
 - `json/balance.json` : les chiffres d'équilibrage
 - `json/ai-profiles.json` : la personnalité de campagne des candidats gérés par l'ordinateur
-- `json/events.json` : des événements écrits en données (format décrit dans le fichier) ; on en ajoute sans toucher au code
+- `json/events.json`, `json/events-tome2.json`, `json/events-roles.json` : des événements écrits en données (format décrit dans le fichier) ; on en ajoute sans toucher au code
+- `json/roles.json` : les métiers jouables (jauges et actions) ; `json/prologues.json` : le prologue ; `json/i18n.json` : les traductions ; `json/communes.json` : les communes
 - `departements.ts` : les 96 départements, leurs circonscriptions et leur couleur politique
 - `france.ts` : partis, politiques, sondages, Assemblée, Sénat, gouvernement, médias, dates
 - `world.ts` : pays, dirigeants, partis étrangers
@@ -105,3 +116,5 @@ Les autres événements aléatoires sont dans `src/engine/events.ts`, `tentation
 ## Sources des données (au 29/11/2026)
 
 Wikipédia (présidentielle 2027, gouvernement Lecornu II, Assemblée, Sénat, municipales 2026, dirigeants mondiaux, élections 2026-2027, conflits en cours), moyennes de sondages publiées fin novembre 2026 (L'Hémicycle, OpinionWay, Ifop, Odoxa), presse internationale (Burnham, midterms US, Lula, Israël, Ukraine, Ormuz). À vérifier : le nom exact du groupe « UNT » au Sénat.
+
+Liste des communes (2R-06) : API Découpage administratif (geo.api.gouv.fr), données INSEE, licence ouverte Etalab 2.0 — les 5 564 communes de plus de 2 000 habitants, dans `src/data/json/communes.json`.

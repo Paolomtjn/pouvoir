@@ -21,7 +21,8 @@ import Reseau from './Reseau';
 import Groupes from './Groupes';
 import Francais from './Francais';
 import Histoire from './Histoire';
-import { Previously, FirstVisit, Tutorial, PendingDecisions, DraftOverlay, FFSummary } from '../Overlays';
+import { Previously, FirstVisit, Tutorial, PendingDecisions, DraftOverlay, FFSummary, PrologueOverlay } from '../Overlays';
+import { LANGS, currentLang, setLang } from '../../i18n';
 import { seasonOf } from '../../engine/rythme';
 import { ceremony } from '../../engine/multi2';
 import { idbGet } from '../../idb';
@@ -40,6 +41,7 @@ export default function Game() {
   const tab = useGame((x) => x.tab);
   const setTab = useGame((x) => x.setTab);
   const running = useGame((x) => x.running);
+  const ffBusy = useGame((x) => !!(x as any).ffBusy);
   const toggleRun = useGame((x) => x.toggleRun);
   const role = useGame((x) => x.role);
   const overlay = useGame((x) => x.overlay);
@@ -80,9 +82,9 @@ export default function Game() {
     { id: 'sondages', ico: '📊', label: 'Sondages', show: fr },
     { id: 'campagne', ico: '🗳️', label: 'Présidentielle 2027', show: fr },
     { id: 'parti', ico: '🏳️', label: 'Mon parti', show: !!party },
-    { id: 'equipe', ico: '👥', label: 'Mon équipe', show: pl.role !== 'journaliste' },
+    { id: 'equipe', ico: '👥', label: 'Mon équipe', show: (pl.role ?? 'politique') === 'politique' },
     { id: 'reseau', ico: '🕸️', label: 'Mon réseau', badge: (pl.sms ?? []).filter((m) => m.day >= s.day - 2).length },
-    { id: 'groupes', ico: '🤝', label: 'Groupes et la rue', show: pl.role !== 'journaliste' },
+    { id: 'groupes', ico: '🤝', label: 'Groupes et la rue', show: !['journaliste', 'juge', 'commission', 'prefet'].includes(pl.role ?? 'politique') },
     { id: 'francais', ico: '🧑‍🤝‍🧑', label: 'Les Français' },
     { id: 'histoire', ico: '📖', label: 'Mon histoire' },
     { id: 'gouv', ico: '🏛️', label: 'Gouvernement', show: chef },
@@ -147,8 +149,8 @@ export default function Game() {
         {role !== 'client' && (
           <button className="btn sm ghost" title="Vitesse" onClick={() => setSpeed(speed > 100 ? 45 : 140)}>{speed > 100 ? '1×' : '3×'}</button>
         )}
-        {(role === 'solo' || role === 'hotseat') && !myBlock.length && <button className="btn sm ghost" title="Avancer jusqu'au prochain moment important" onClick={() => useGame.getState().fastForward()}>⏩</button>}
-        {(role === 'solo' || role === 'hotseat') && !myBlock.length && <button className="btn sm ghost hide-md" title="Session courte : jouer une semaine puis sauvegarder" onClick={() => useGame.getState().fastForward(7)}>7 j</button>}
+        {(role === 'solo' || role === 'hotseat') && !myBlock.length && <button className="btn sm ghost" disabled={ffBusy} title="Avancer jusqu'au prochain moment important" onClick={() => useGame.getState().fastForward()}>{ffBusy ? '⏳' : '⏩'}</button>}
+        {(role === 'solo' || role === 'hotseat') && !myBlock.length && <button className="btn sm ghost hide-md" title="Session courte : jouer une semaine puis sauvegarder" disabled={ffBusy} onClick={() => useGame.getState().fastForward(7)}>7 j</button>}
         <button className={'btn continue ' + (isRunning ? 'running' : 'primary')} onClick={action}>{label}</button>
       </div>
       <div className="sidebar">
@@ -191,6 +193,7 @@ export default function Game() {
       <Previously />
       <Tutorial />
       <DraftOverlay />
+      <PrologueOverlay />
       <FFSummary />
       {handoff && (() => {
         const nxt = s.players.find((p) => p.id === handoff)!;
@@ -315,6 +318,7 @@ function Comfort() {
   const focus = useGame((x) => x.focus);
   const undoSnap = useGame((x) => x.undoSnap);
   const [noanim, setNoanim] = useState(!!localStorage.getItem('pouvoir_noanim'));
+  const [epoque, setEpoque] = useState(localStorage.getItem('pouvoir_style') ?? '');
   const [points, setPoints] = useState<{ day: number; json: string }[]>([]);
   useEffect(() => {
     idbGet<{ day: number; json: string }[]>('retours').then((l) => setPoints(l ?? []));
@@ -327,6 +331,16 @@ function Comfort() {
         <button className={'btn sm ' + (noanim ? 'primary' : '')} onClick={() => { const v = !noanim; setNoanim(v); if (v) { localStorage.setItem('pouvoir_noanim', '1'); document.body.classList.add('noanim'); } else { localStorage.removeItem('pouvoir_noanim'); document.body.classList.remove('noanim'); } }}>{noanim ? 'Animations coupées' : 'Couper les animations'}</button>
         <button className={'btn sm ' + (focus ? 'primary' : '')} onClick={() => useGame.setState({ focus: !focus })}>{focus ? 'Mode concentration activé' : 'Mode concentration'}</button>
         {undoSnap && <button className="btn sm" onClick={() => useGame.getState().undo()}>↩️ Annuler la dernière décision</button>}
+      </div>
+      <div className="row wrap" style={{ gap: 6, marginTop: 8 }}>
+        <span className="small muted">Langue :</span>
+        {LANGS.map((l) => <button key={l.id} className={'btn sm ' + (currentLang() === l.id ? 'primary' : '')} onClick={() => { if (currentLang() !== l.id) { useGame.getState().save(); setLang(l.id); } }}>{l.label}</button>)}
+      </div>
+      <div className="row wrap" style={{ gap: 6, marginTop: 8 }}>
+        <span className="small muted">Style d'époque :</span>
+        {([['', 'Moderne'], ['80', 'Années 80'], ['2000', 'Années 2000']] as const).map(([id, l]) => (
+          <button key={id} className={'btn sm ' + (epoque === id ? 'primary' : '')} onClick={() => { document.body.classList.remove('style-80', 'style-2000'); if (id) { document.body.classList.add('style-' + id); localStorage.setItem('pouvoir_style', id); } else localStorage.removeItem('pouvoir_style'); setEpoque(id); }}>{l}</button>
+        ))}
       </div>
       {ctx.s.difficulty === 'facile' && <p className="tiny muted" style={{ marginTop: 6 }}>En mode facile, tu peux annuler ta dernière décision.</p>}
       {points.length > 0 && (

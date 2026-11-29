@@ -1,7 +1,7 @@
 // Création d'une partie : le monde au 29/11/2026 + les joueurs.
 import countriesLib from 'i18n-iso-countries';
 import frLocale from 'i18n-iso-countries/langs/fr.json';
-import type { Avatar, Chamber, Country, GameState, Government, Ideo, Media, Party, Player, Politician, Stats } from './types';
+import type { Avatar, Chamber, Country, GameState, Government, Ideo, Media, Party, Player, Politician, RoleId, Stats } from './types';
 import { Rng, clamp, hashStr } from './rng';
 import { I } from './ideology';
 import { R, calibrate, dayOf, saveRng, sendMsg, useRng, uid, publishPoll } from './core';
@@ -37,7 +37,9 @@ export interface PlayerSetup {
   joinParty?: string; // rejoindre un parti existant
   newParty?: NewParty; // ou créer son parti
   program?: string[];
-  role?: 'politique' | 'journaliste'; // 2B-01
+  role?: RoleId; // 2B-01, 2B-03 à 2B-14
+  roleTarget?: string; // candidat, syndicat, média, secteur, territoire, département…
+  prologue?: boolean; // 2B-16 : jouer d'abord une année dans ton ancien métier
   media?: string; // pour un·e journaliste
   options?: GameState['gameOptions']; // W-15, W-16, 2P-01, 2P-02, 2P-03, 2P-08
 }

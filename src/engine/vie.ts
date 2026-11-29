@@ -6,7 +6,8 @@ import type { Tpl } from './events';
 import { clamp, hashStr, Rng } from './rng';
 import { R, candidacyOf, isHeadOfState, pollOf, sendMsg, fmtDay, presShares, dateOf } from './core';
 import { genName } from './names';
-import { SEGMENTS, FR_CITIES } from '../data/france';
+import { SEGMENTS } from '../data/france';
+import { pickCommune } from './communes';
 import personasJson from '../data/json/personas.json';
 import achJson from '../data/json/achievements.json';
 
@@ -55,7 +56,7 @@ export function microTrottoir(s: GameState, pl: Player, about: string, seg: Reco
   const lines = picks.map((sg) => {
     const v = (seg[sg.id] ?? 0) + R.normal(0, 1.2);
     const g = R.chance(0.5) ? 'F' : 'H';
-    const who = `${genName(R, g, fr ? 'France' : s.countries[pl.countryId].region).split(' ')[0]}, ${R.int(19, 82)} ans, ${sg.name.toLowerCase().replace(/s$/, '').replace('étudiants et jeune', 'étudiant·e').replace('chômeurs et précaire', 'sans emploi')}${fr ? `, ${R.pick(FR_CITIES)}` : ''}`;
+    const who = `${genName(R, g, fr ? 'France' : s.countries[pl.countryId].region).split(' ')[0]}, ${R.int(19, 82)} ans, ${sg.name.toLowerCase().replace(/s$/, '').replace('étudiants et jeune', 'étudiant·e').replace('chômeurs et précaire', 'sans emploi')}${fr ? `, ${pickCommune(R).nom}` : ''}`;
     const txt = v > 0.8 ? R.pick(['C\'est une bonne chose, enfin.', 'Je suis plutôt pour, ça va aider.', 'Pour une fois, je dis bravo.', 'Il était temps !']) : v < -0.8 ? R.pick(['N\'importe quoi. Ils ne vivent pas comme nous.', 'Encore une mauvaise nouvelle pour nous.', 'Je suis contre, et je ne suis pas la seule.', 'Ça me met en colère.']) : R.pick(['Je ne sais pas trop, on verra.', 'Bof, ça ne changera pas grand-chose.', 'J\'attends de voir.', 'Je n\'ai pas suivi, désolé.']);
     return `🎤 ${who} : « ${txt} »`;
   });

@@ -11,6 +11,12 @@ import { LAWS } from '../src/data/laws';
 
 import { staffMarket } from '../src/engine/v3';
 import { DELIVER_HOOKS, TPL_BY_ID } from '../src/engine/events';
+import { ROLES, ROLE_BY_ID } from '../src/engine/roles2';
+import { applySetupOptions } from '../src/engine/v4';
+import { compactState } from '../src/engine/compact';
+import { diffState, snapOf, applyDelta } from '../src/saveCodec';
+import { prologueScenes } from '../src/engine/prologue';
+const roleActs: Record<string, Set<string>> = {};
 
 // 2R-02 : on compte les événements envoyés pour le rapport d'équilibrage
 const evCount: Record<string, number> = {};
@@ -46,6 +52,19 @@ function play(s: any, days: number, stats: { errors: number }) {
           if (!m.resolved && m.choices) applyAction(s, pl.id, { t: 'choose', msgId: m.id, choice: pick(m.choices as any[]).id });
           if (!m.read) applyAction(s, pl.id, { t: 'read', msgId: m.id });
           if (m.kind === 'debate' && !m.resolved) applyAction(s, pl.id, { t: 'debate', rivalId: m.ref.p.rivals.join(','), picks: [0, 1, 2].map(() => ({ stance: pick(THEMES).stances[0].id, tactic: pick(['attaque', 'chiffres', 'emotion', 'projet']) })), themes: [] });
+        }
+        // 2B : un métier joue ses propres actions
+        if (pl.roleState && pl.role !== 'politique' && pl.role !== 'journaliste') {
+          for (const m of pl.inbox) if (m.kind === 'nego' && !m.resolved) applyAction(s, pl.id, { t: 'nego', msgId: m.id, offer: Math.round(30 + rnd() * 60), tactic: pick(['compromis', 'ecoute', 'menace', 'bluff']) });
+          const rd = ROLE_BY_ID[pl.role];
+          for (let k = 0; k < 2 && rd; k++) {
+            const a = pick(rd.acts);
+            const cands = s.fr.pres.candidates.filter((c: any) => c.status !== 'retire').map((c: any) => c.polId);
+            const target = a.target === 'pol' ? (pl.roleState.clients?.length && rnd() < 0.6 ? pick(pl.roleState.clients) : Object.keys(pl.roleState.cases ?? {}).length && rnd() < 0.6 ? pick(Object.keys(pl.roleState.cases)) : pick(cands)) : a.target === 'theme' ? pick(THEMES).id : a.target === 'law' ? pick(LAWS).id : undefined;
+            const r = applyAction(s, pl.id, { t: 'role', act: a.id, target });
+            if (r.ok) (roleActs[pl.role] ??= new Set()).add(a.id);
+          }
+          continue;
         }
         if (rnd() < 0.5) {
           const chef = isHeadOfState(s, pl);
@@ -150,6 +169,70 @@ console.log(`Partie à deux : ${duo.pacts?.length ?? 0} pacte(s) proposés (${(d
   console.log('Duel entre joueurs :', r2.text);
 }
 
+// 2B-03 à 2B-14 : chaque nouveau métier joue 300 jours sans erreur, avec des jauges dans les limites
+{
+  const out: string[] = [];
+  for (const r of ROLES) {
+    const setups: any[] = [{ pseudo: 'R', mode: 'carriere', countryId: '250', custom: { name: 'Camille Essai', gender: 'F', age: 41, background: 'avocat', traits: ['tribun'], ideo: { eco: 0, auth: 0, souv: 0, soc: 0, env: 20 }, avatar: { skin: 1, hair: 2, hairColor: 1, face: 0, glasses: false, beard: false, suit: 1 } }, role: r.id, roleTarget: r.id === 'elu_local' ? 'ville:Nantes' : r.id === 'prefet' ? '33' : undefined }];
+    const g = migrate(createGame(5000 + out.length, setups));
+    applySetupOptions(g, setups);
+    const pl = g.players[0];
+    check(pl.role === r.id && !!pl.roleState, `métier ${r.id} : pas initialisé`);
+    const st = { errors: 0 };
+    const before = engineErrors;
+    play(g, 300, st);
+    errorsTot += st.errors;
+    check(st.errors === 0 && engineErrors === before, `métier ${r.id} : ${st.errors + engineErrors - before} erreur(s)`);
+    const k = g.players[0].roleState?.k ?? {};
+    for (const [kk, v] of Object.entries(k)) check(typeof v === 'number' && Number.isFinite(v) && v >= 0, `métier ${r.id} : jauge ${kk} invalide (${v})`);
+    const played = roleActs[r.id]?.size ?? 0;
+    out.push(`${r.emoji} ${r.id} → ${g.players[0].role} · score ${g.players[0].score} · ${played}/${r.acts.length} actions jouées · ${Object.entries(k).map(([a, b]) => `${a} ${Math.round(b as number)}`).join(', ')}`);
+  }
+  console.log('Les nouveaux métiers (300 jours chacun) :\n  ' + out.join('\n  '));
+}
+
+// 2B-16 : le prologue se joue jusqu'au bout et modifie le personnage
+{
+  const setups: any[] = [{ pseudo: 'P', mode: 'carriere', countryId: '250', custom: { name: 'Sacha Prologue', gender: 'H', age: 33, background: 'agriculteur', traits: ['integre'], ideo: { eco: 0, auth: 0, souv: 0, soc: 0, env: 0 }, avatar: { skin: 1, hair: 2, hairColor: 1, face: 0, glasses: false, beard: false, suit: 1 } }, newParty: { name: 'Terre', short: 'TER', color: '#16a34a', slogan: 'x' }, prologue: true }];
+  const g = migrate(createGame(6100, setups));
+  applySetupOptions(g, setups);
+  const pl = g.players[0];
+  const before = JSON.stringify(g.pols[pl.polId].stats) + g.pols[pl.polId].notoriete;
+  const n = prologueScenes(g, pl).length;
+  for (let i = 0; i < n; i++) applyAction(g, pl.id, { t: 'prologue', choice: prologueScenes(g, pl)[pl.prologue!.step].choices[i % 2].id });
+  check(!!pl.prologue?.done && pl.prologue.log.length === n, 'prologue : pas terminé');
+  check(JSON.stringify(g.pols[pl.polId].stats) + g.pols[pl.polId].notoriete !== before, 'prologue : aucun effet sur le personnage');
+  check(g.day === 0, 'prologue : le temps ne doit pas avancer');
+  console.log(`Prologue : ${n} scènes jouées (${pl.prologue!.log[0]}…).`);
+}
+
+// 2R-09 : envois partiels en multijoueur et compactage des sauvegardes
+{
+  const host = migrate(createGame(6200, [{ pseudo: 'A', mode: 'carriere', countryId: '250', realPolId: 'bardella' }, { pseudo: 'B', mode: 'carriere', countryId: '250', realPolId: 'attal' }] as any));
+  let client = JSON.parse(JSON.stringify(host));
+  const snap = snapOf(host);
+  let fullBytes = 0;
+  let deltaBytes = 0;
+  const stC = { errors: 0 };
+  for (let k = 0; k < 30; k++) {
+    play(host, 3, stC);
+    const d = diffState(host, snap);
+    deltaBytes += JSON.stringify(d).length;
+    fullBytes += JSON.stringify(host).length;
+    client = applyDelta(client, JSON.parse(JSON.stringify(d)));
+  }
+  check(JSON.stringify(client) === JSON.stringify(host), 'multijoueur : l\'état reconstruit par les envois partiels diffère de celui de l\'hôte');
+  play(host, 400, stC);
+  const sizeBefore = JSON.stringify(host).length;
+  compactState(host);
+  const sizeAfter = JSON.stringify(host).length;
+  const stK = { errors: 0 };
+  play(host, 60, stK);
+  errorsTot += stC.errors + stK.errors;
+  check(stK.errors === 0, 'compactage : erreurs après compactage');
+  console.log(`Envois partiels : ${Math.round((1 - deltaBytes / fullBytes) * 100)} % de données en moins qu'un état complet à chaque fois. Compactage après 490 jours : ${Math.round(sizeBefore / 1024)} Ko → ${Math.round(sizeAfter / 1024)} Ko.`);
+}
+
 // 2R-03 : les sauvegardes des anciennes versions (V1, V2, V3) se chargent et continuent sans erreur
 for (const [name, raw] of [['V1', saveV1], ['V2', saveV2], ['V3', saveV3]] as const) {
   const old = migrate(JSON.parse(JSON.stringify(raw)) as any);
@@ -165,7 +248,10 @@ console.log('Anciennes sauvegardes V1, V2, V3 : chargées et jouées 90 jours.')
 // Une partie longue : le cycle infini doit relancer une présidentielle en 2032
 const long = migrate(createGame(4242, [{ pseudo: 'B', mode: 'nation', countryId: '276', realLeader: true }]));
 const stL = { errors: 0 };
-play(long, 365 * 6, stL);
+for (let y = 0; y < 12; y++) {
+  play(long, 365 / 2, stL);
+  compactState(long); // comme à chaque sauvegarde (2R-09)
+}
 errorsTot += stL.errors;
 const pres = long.elections.filter((e: any) => e.type === 'presidentielle' && e.round === 1).map((e: any) => fmtDay(long, e.day));
 check(pres.length >= 2, `cycle infini : seulement ${pres.length} présidentielle(s) en 6 ans (${pres.join(', ')})`);

@@ -355,7 +355,9 @@ export interface Player {
   pp?: { quote: string; day: number; good: boolean };
   snap?: { day: number; seg: Record<string, number>; total: number; approval: number };
   // ---------- V4 (tome 2) ----------
-  role?: 'politique' | 'journaliste';
+  role?: RoleId;
+  /** 2B-03 à 2B-14 : l'état du métier (jauges, clients, dossiers, loi poussée…) */
+  roleState?: { id: RoleId; target?: string; label?: string; k: Record<string, number>; since: number; clients?: string[]; cases?: Record<string, number>; push?: string; block?: string };
   mentorId?: string; // parrain de carrière (2D-13)
   rel?: Record<string, number>; // relation avec chaque personnalité, de −100 à +100 (2D-01)
   relLog?: { day: number; polId: string; d: number; why: string }[];
@@ -372,7 +374,11 @@ export interface Player {
   meetingWeek?: number; // réunion d'équipe du lundi (2A-16)
   quotes?: { day: number; text: string; by: string }[]; // musée des petites phrases (2A-42)
   stats2?: Record<string, number>; // statistiques de carrière (2K-06)
+  prologue?: { step: number; log: string[]; done?: boolean }; // 2B-16
 }
+
+/** Les métiers jouables (2B). */
+export type RoleId = 'politique' | 'journaliste' | 'directeur' | 'conseiller_ombre' | 'syndicaliste' | 'patron_presse' | 'lobbyiste' | 'juge' | 'elu_local' | 'mouvement' | 'prefet' | 'commission';
 
 export interface Pact {
   id: string;
@@ -530,7 +536,9 @@ export type Action =
   | { t: 'nego'; msgId: string; offer: number; tactic: string }
   | { t: 'draft'; pick: string }
   | { t: 'dauphin'; polId: string }
-  | { t: 'reconversion'; media: string }
+  | { t: 'reconversion'; media: string; role?: RoleId; target?: string }
+  | { t: 'role'; act: string; target?: string }
+  | { t: 'prologue'; choice: string }
   | { t: 'pace'; pace: number }
   | { t: 'seen' }
   | { t: 'hours'; msgId: string; choice: string }

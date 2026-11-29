@@ -1,8 +1,11 @@
 import { createRoot } from 'react-dom/client';
 import App from './App';
 import './styles.css';
+import { startTranslator } from './i18n';
 
 createRoot(document.getElementById('root')!).render(<App />);
+// 2R-08 : l'interface en anglais ou en espagnol si le joueur l'a choisi
+startTranslator();
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   navigator.serviceWorker
@@ -20,3 +23,6 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
 }
 // 2Q-09 : couper les animations
 if (localStorage.getItem('pouvoir_noanim')) document.body.classList.add('noanim');
+// 2Q-08 : le style d'époque choisi par le joueur
+const epoque = localStorage.getItem('pouvoir_style');
+if (epoque) document.body.classList.add('style-' + epoque);

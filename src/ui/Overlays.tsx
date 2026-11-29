@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useGame, useMe } from '../store';
 import { previously } from '../engine/vie';
 import { blockers } from '../engine/sim';
+import { prologueScenes } from '../engine/prologue';
 import { fmtDay } from '../engine/core';
 import { useUI } from './uiState';
 import aideJson from '../data/json/aide.json';
@@ -128,6 +129,45 @@ export function DraftOverlay() {
             </button>
           ))}
         </div>
+      </div>
+    </div>
+  );
+}
+
+/** 2B-16 · le prologue : une année dans ton ancien métier, avant d'entrer en politique. */
+export function PrologueOverlay() {
+  const ctx = useMe();
+  const dispatch = useGame((x) => x.dispatch);
+  const [res, setRes] = useState<string | null>(null);
+  if (!ctx) return null;
+  const pr = ctx.pl.prologue;
+  if (!pr || (pr.done && !res)) return null;
+  const scenes = prologueScenes(ctx.s, ctx.pl);
+  const sc = scenes[Math.min(pr.step, scenes.length - 1)];
+  const choose = async (id: string) => setRes((await dispatch({ t: 'prologue', choice: id })).text);
+  return (
+    <div className="overlay">
+      <div className="card" style={{ width: 'min(640px, 96vw)', maxHeight: '88vh', overflowY: 'auto' }}>
+        <div className="row">
+          <div className="tiny gold" style={{ textTransform: 'uppercase', letterSpacing: '.2em' }}>Prologue · ta vie d'avant · {Math.min(pr.step + (res ? 0 : 1), scenes.length)}/{scenes.length}</div>
+          {!pr.done && <button className="btn sm ghost right" onClick={() => choose('_skip')}>Passer le prologue</button>}
+        </div>
+        {res ? (
+          <>
+            <h2 style={{ margin: '8px 0' }}>{pr.done ? 'Ta nouvelle vie commence' : 'Ce que ça a changé'}</h2>
+            <p style={{ marginBottom: 10 }}>{res}</p>
+            {pr.done && pr.log.length > 0 && <div className="tiny muted" style={{ marginBottom: 10 }}>{pr.log.map((l) => <div key={l}>• {l}</div>)}</div>}
+            <button className="btn primary" onClick={() => setRes(null)}>{pr.done ? 'Entrer en politique →' : 'Suite →'}</button>
+          </>
+        ) : (
+          <>
+            <h2 style={{ margin: '8px 0' }}>{sc.title}</h2>
+            <p style={{ marginBottom: 12 }}>{sc.text}</p>
+            <div className="col">
+              {sc.choices.map((c) => <button key={c.id} className="choice" onClick={() => choose(c.id)}><div className="t small">{c.label}</div></button>)}
+            </div>
+          </>
+        )}
       </div>
     </div>
   );

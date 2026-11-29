@@ -5,7 +5,8 @@ import { clamp } from './rng';
 import { dist } from './ideology';
 import { R, addNews, candidacyOf, fmtDay, isHeadOfState, logPl, nudge, playerOfPol, pollOf, sendMsg, uid, dayOf, moveIdeo, dateOf } from './core';
 import { outfitFit, fitText } from './style';
-import { FR_CITIES, FR_DATES, FR_REGIONS, SEGMENTS } from '../data/france';
+import { FR_DATES, FR_REGIONS, SEGMENTS } from '../data/france';
+import { pickCommune } from './communes';
 import { THEME_BY_ID } from '../data/themes';
 import { genName } from './names';
 
@@ -98,7 +99,7 @@ function rivals(x: Ctx): Politician[] {
   return Object.values(x.s.pols).filter((p) => p.countryId === x.c.id && p.id !== x.me.id && p.partyId && p.partyId !== x.me.partyId && p.notoriete > 40);
 }
 function city(x: Ctx) {
-  return x.c.id === '250' ? R.pick(FR_CITIES) : `la capitale de ${x.c.name}`;
+  return x.c.id === '250' ? pickCommune(R).nom : `la capitale de ${x.c.name}`;
 }
 function region(x: Ctx) {
   return x.c.id === '250' ? R.pick(FR_REGIONS) : `le nord du pays`;

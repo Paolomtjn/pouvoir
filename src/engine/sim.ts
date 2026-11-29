@@ -29,6 +29,9 @@ import { lobbiesOnLaw, lobbiesOnTaxes, consult } from './societe';
 import { observe, denounce } from './equipe2';
 import { negoStep, openNego } from './monde2';
 import { journalistAct, JOURNALIST_ACTS, passToHeir, makeJournalist } from './roles';
+import { makeRole, roleAct } from './roles2';
+import { prologueStep } from './prologue';
+import { communeByName } from './communes';
 import { draftPick, traitorCheck, accuse, aiAgainstOther } from './multi2';
 import { addRel, favor, relOf } from './rel';
 import { LAW_BY_ID as LAWS_BY_ID2, lawWithParam as lawWithParam2 } from '../data/laws';
@@ -195,6 +198,8 @@ function playerElections(s: GameState) {
 
 function checkObjectives(s: GameState) {
   for (const pl of s.players) {
+    // le score d'un·e journaliste ou d'un autre métier est calculé par son module (roles.ts, roles2.ts)
+    if (pl.role && pl.role !== 'politique') continue;
     const me = s.pols[pl.polId];
     const c = s.countries[pl.countryId];
     const party = pl.partyId ? s.parties[pl.partyId] : null;
@@ -529,10 +534,15 @@ function doAction(s: GameState, pl: Player, a: Action): ActResult {
       return { ok: true, text: passToHeir(s, pl, heir) };
     }
     case 'reconversion': {
-      makeJournalist(s, pl, a.media);
       pl.gameOver = undefined;
+      if (a.role && a.role !== 'journaliste' && a.role !== 'politique') return { ok: true, text: 'Nouvelle vie : ' + makeRole(s, pl, a.role, a.target) };
+      makeJournalist(s, pl, a.media);
       return { ok: true, text: 'Nouvelle vie : te voilà journaliste politique.' };
     }
+    case 'role':
+      return roleAct(s, pl, a.act, a.target);
+    case 'prologue':
+      return { ok: true, text: prologueStep(s, pl, a.choice) };
     case 'pace': {
       s.pace = clamp(a.pace, 0.5, 1.6);
       return { ok: true, text: 'Rythme des événements réglé.' };
@@ -585,7 +595,8 @@ function doAct(s: GameState, pl: Player, act: string, target?: string, extra?: a
   switch (act) {
     case 'meeting': {
       const city = target ?? 'Lyon';
-      if (CITY_DEPT[city]) (pl.visits ??= {})[CITY_DEPT[city]] = (pl.visits[CITY_DEPT[city]] ?? 0) + 2;
+      const cityDept = CITY_DEPT[city] ?? communeByName(city)?.dept; // 2R-06 : toutes les vraies communes
+      if (cityDept) (pl.visits ??= {})[cityDept] = (pl.visits[cityDept] ?? 0) + 2;
       const crowd = Math.round((300 + me.notoriete * 60 + (cand ? pollOf(s, me.id) * 300 : 0)) * R.range(0.6, 1.4));
       const score = typeof extra?.score === 'number' ? clamp(extra.score, 0, 1) : null;
       const good = score !== null ? score >= 0.55 || R.chance(score * 0.4) : R.chance(0.35 + me.stats.charisme / 200 + staffBonus(pl, 'plume') * 0.08);

@@ -1,0 +1,1599 @@
+{
+ "_doc": "Le prologue (2B-16) : une année dans ton ancien métier, avant d'entrer en politique le 29 novembre 2026. Trois scènes par métier d'origine, puis deux scènes communes. Les effets utilisent le même vocabulaire que les événements. Tout est fictif.",
+ "byBackground": {
+  "avocat": [
+   {
+    "title": "Hiver 2025 · Le client gênant",
+    "text": "Un riche homme d'affaires, poursuivi pour fraude fiscale, veut que tu le défendes. Les honoraires sont énormes.",
+    "choices": [
+     {
+      "id": "oui",
+      "label": "Accepter le dossier",
+      "text": "Tu gagnes le procès et beaucoup d'argent. Mais ta photo à ses côtés restera dans les archives.",
+      "effects": {
+       "money": 0.2,
+       "stats": {
+        "eloquence": 3
+       },
+       "cred": -2
+      }
+     },
+     {
+      "id": "non",
+      "label": "Refuser",
+      "text": "Tu refuses. Tes confrères te trouvent naïf·ve, tes amis fiers de toi.",
+      "effects": {
+       "stats": {
+        "integrite": 4
+       }
+      }
+     }
+    ]
+   },
+   {
+    "title": "Printemps 2026 · Le procès médiatique",
+    "text": "Tu défends une infirmière licenciée pour avoir dénoncé des maltraitances. Les caméras sont là.",
+    "choices": [
+     {
+      "id": "plaider",
+      "label": "Plaider avec émotion",
+      "text": "Ta plaidoirie passe au journal de 20 h. Les gens retiennent ton nom.",
+      "effects": {
+       "noto": 6,
+       "symp": 4,
+       "stats": {
+        "charisme": 2
+       }
+      }
+     },
+     {
+      "id": "technique",
+      "label": "Rester technique et précis·e",
+      "text": "Tu gagnes sur un point de droit. Peu de bruit, beaucoup de respect.",
+      "effects": {
+       "cred": 4,
+       "stats": {
+        "competence": 3
+       }
+      }
+     }
+    ]
+   },
+   {
+    "title": "Été 2026 · Le cabinet",
+    "text": "Ton cabinet te propose de devenir associé·e. Une vie confortable… loin de la politique.",
+    "choices": [
+     {
+      "id": "accepter",
+      "label": "Devenir associé·e quelques mois",
+      "text": "Tu mets de l'argent de côté et tu élargis ton réseau d'affaires.",
+      "effects": {
+       "money": 0.3,
+       "stats": {
+        "reseau": 4
+       }
+      }
+     },
+     {
+      "id": "partir",
+      "label": "Partir pour t'engager",
+      "text": "Tu claques la porte. Tes anciens associés ne te le pardonneront pas tout de suite.",
+      "effects": {
+       "symp": 2,
+       "stats": {
+        "integrite": 2
+       }
+      }
+     }
+    ]
+   }
+  ],
+  "ouvrier": [
+   {
+    "title": "Hiver 2025 · Le plan social",
+    "text": "Ton usine annonce 300 licenciements. Tes collègues te regardent : tu prends la parole ?",
+    "choices": [
+     {
+      "id": "parler",
+      "label": "Prendre la parole devant les caméras",
+      "text": "Ton coup de gueule tourne sur les réseaux. On t'appelle « la voix de l'usine ».",
+      "effects": {
+       "noto": 8,
+       "symp": 4,
+       "seg": {
+        "ouvriers": 3
+       }
+      }
+     },
+     {
+      "id": "discret",
+      "label": "Organiser la riposte en coulisses",
+      "text": "Tu montes un collectif solide. Les médias ne te connaissent pas, mais tes collègues te font confiance.",
+      "effects": {
+       "stats": {
+        "reseau": 4,
+        "competence": 2
+       }
+      }
+     }
+    ]
+   },
+   {
+    "title": "Printemps 2026 · L'occupation",
+    "text": "Les salariés occupent l'usine. La direction propose une prime à ceux qui partent tout de suite.",
+    "choices": [
+     {
+      "id": "rester",
+      "label": "Rester avec les grévistes",
+      "text": "Six semaines d'occupation : tu en sors épuisé·e mais respecté·e.",
+      "effects": {
+       "symp": 4,
+       "fatigue": 15,
+       "seg": {
+        "ouvriers": 2,
+        "employes": 1
+       }
+      }
+     },
+     {
+      "id": "prime",
+      "label": "Négocier une meilleure prime pour tous",
+      "text": "Tu arraches 20 % de plus pour tout le monde. On te reproche d'avoir « lâché » l'usine.",
+      "effects": {
+       "cred": 3,
+       "stats": {
+        "competence": 2
+       }
+      }
+     }
+    ]
+   },
+   {
+    "title": "Été 2026 · Le ministre",
+    "text": "Un ministre vient sur le site pour les caméras. Tu as trente secondes face à lui.",
+    "choices": [
+     {
+      "id": "interpeller",
+      "label": "L'interpeller sèchement",
+      "text": "La vidéo fait des millions de vues. Tu deviens un symbole.",
+      "effects": {
+       "noto": 7,
+       "stats": {
+        "charisme": 3
+       },
+       "cred": -1
+      }
+     },
+     {
+      "id": "proposer",
+      "label": "Lui présenter un plan de reprise",
+      "text": "Il est surpris par ton sérieux. Les journalistes le notent.",
+      "effects": {
+       "cred": 5,
+       "stats": {
+        "competence": 2
+       }
+      }
+     }
+    ]
+   }
+  ],
+  "militaire": [
+   {
+    "title": "Hiver 2025 · L'opération",
+    "text": "Ton régiment est envoyé en mission à l'étranger. Une décision difficile t'attend sur le terrain.",
+    "choices": [
+     {
+      "id": "prudence",
+      "label": "Protéger tes hommes avant tout",
+      "text": "Aucune perte. Tes soldats te vouent un respect total.",
+      "effects": {
+       "stats": {
+        "loyaute": 4,
+        "charisme": 2
+       }
+      }
+     },
+     {
+      "id": "audace",
+      "label": "Prendre un risque pour réussir la mission",
+      "text": "La mission est un succès éclatant. Tu reçois une décoration.",
+      "effects": {
+       "noto": 4,
+       "cred": 4
+      }
+     }
+    ]
+   },
+   {
+    "title": "Printemps 2026 · Le livre",
+    "text": "Un éditeur te propose d'écrire sur l'état de l'armée française.",
+    "choices": [
+     {
+      "id": "critique",
+      "label": "Écrire un livre critique",
+      "text": "Le livre fait du bruit. L'état-major te le reproche, le public t'écoute.",
+      "effects": {
+       "noto": 7,
+       "cred": 3,
+       "stats": {
+        "integrite": 2
+       }
+      }
+     },
+     {
+      "id": "reserve",
+      "label": "Respecter le devoir de réserve",
+      "text": "Tu refuses. Ta hiérarchie apprécie ta discipline.",
+      "effects": {
+       "stats": {
+        "loyaute": 3,
+        "reseau": 3
+       }
+      }
+     }
+    ]
+   },
+   {
+    "title": "Été 2026 · La quille",
+    "text": "Tu quittes l'armée. Plusieurs entreprises de défense veulent te recruter.",
+    "choices": [
+     {
+      "id": "prive",
+      "label": "Passer quelques mois dans le privé",
+      "text": "Un bon salaire et un carnet d'adresses d'industriels.",
+      "effects": {
+       "money": 0.3,
+       "stats": {
+        "reseau": 3
+       }
+      }
+     },
+     {
+      "id": "terrain",
+      "label": "Faire le tour des associations d'anciens combattants",
+      "text": "Tu tisses un réseau fidèle dans toute la France.",
+      "effects": {
+       "symp": 3,
+       "seg": {
+        "retraites": 2
+       }
+      }
+     }
+    ]
+   }
+  ],
+  "influenceur": [
+   {
+    "title": "Hiver 2025 · La vidéo polémique",
+    "text": "Ta vidéo sur le prix des courses explose. Des politiques la reprennent.",
+    "choices": [
+     {
+      "id": "assumer",
+      "label": "Faire une suite encore plus engagée",
+      "text": "Tes abonnés doublent. Les médias commencent à t'inviter.",
+      "effects": {
+       "noto": 8,
+       "seg": {
+        "jeunes": 3
+       }
+      }
+     },
+     {
+      "id": "pedago",
+      "label": "Faire une vidéo pédagogique avec des chiffres",
+      "text": "Moins de vues, mais des journalistes saluent ton sérieux.",
+      "effects": {
+       "cred": 5,
+       "stats": {
+        "competence": 3
+       }
+      }
+     }
+    ]
+   },
+   {
+    "title": "Printemps 2026 · Le partenariat douteux",
+    "text": "Une marque de paris en ligne t'offre un énorme contrat publicitaire.",
+    "choices": [
+     {
+      "id": "oui",
+      "label": "Signer",
+      "text": "L'argent tombe. Mais des vidéos ressortiront un jour…",
+      "effects": {
+       "money": 0.3,
+       "cred": -3
+      }
+     },
+     {
+      "id": "non",
+      "label": "Refuser publiquement",
+      "text": "Ton refus fait le buzz : on salue ton intégrité.",
+      "effects": {
+       "symp": 4,
+       "stats": {
+        "integrite": 4
+       }
+      }
+     }
+    ]
+   },
+   {
+    "title": "Été 2026 · Le débat",
+    "text": "Une chaîne d'info t'invite à débattre avec un député chevronné.",
+    "choices": [
+     {
+      "id": "preparer",
+      "label": "Bosser le sujet pendant une semaine",
+      "text": "Tu tiens tête au député. On découvre que tu sais de quoi tu parles.",
+      "effects": {
+       "cred": 6,
+       "stats": {
+        "competence": 2
+       }
+      }
+     },
+     {
+      "id": "impro",
+      "label": "Y aller à l'instinct",
+      "text": "Une punchline devient virale, mais une erreur de chiffre aussi.",
+      "effects": {
+       "noto": 5,
+       "cred": -2,
+       "stats": {
+        "eloquence": 2
+       }
+      }
+     }
+    ]
+   }
+  ],
+  "enseignant": [
+   {
+    "title": "Hiver 2025 · La classe surchargée",
+    "text": "Tu as 34 élèves dont plusieurs en grande difficulté. Ta direction ne répond pas.",
+    "choices": [
+     {
+      "id": "tribune",
+      "label": "Écrire une tribune dans un journal",
+      "text": "Ta tribune est partagée par des milliers d'enseignants.",
+      "effects": {
+       "noto": 5,
+       "seg": {
+        "intermediaires": 3
+       }
+      }
+     },
+     {
+      "id": "projet",
+      "label": "Monter un projet d'aide aux devoirs",
+      "text": "Les parents te remercient. Ton projet est copié dans d'autres écoles.",
+      "effects": {
+       "symp": 4,
+       "stats": {
+        "competence": 2
+       }
+      }
+     }
+    ]
+   },
+   {
+    "title": "Printemps 2026 · Le parent en colère",
+    "text": "Un parent d'élève te menace sur les réseaux après une mauvaise note.",
+    "choices": [
+     {
+      "id": "porter",
+      "label": "Porter plainte et en parler",
+      "text": "Ton témoignage touche le pays : tu deviens une voix des profs.",
+      "effects": {
+       "noto": 5,
+       "symp": 3
+      }
+     },
+     {
+      "id": "dialogue",
+      "label": "Le recevoir calmement",
+      "text": "Le parent s'excuse. Tu apprends à désamorcer les conflits.",
+      "effects": {
+       "stats": {
+        "charisme": 3
+       }
+      }
+     }
+    ]
+   },
+   {
+    "title": "Été 2026 · La réforme",
+    "text": "Le ministère lance une énième réforme. Tes collègues veulent faire grève.",
+    "choices": [
+     {
+      "id": "greve",
+      "label": "Mener la grève dans ton académie",
+      "text": "Tu prends goût à la mobilisation… et aux micros.",
+      "effects": {
+       "noto": 3,
+       "stats": {
+        "eloquence": 3
+       },
+       "seg": {
+        "intermediaires": 2
+       }
+      }
+     },
+     {
+      "id": "expert",
+      "label": "Écrire une contre-proposition",
+      "text": "Ton texte est lu jusqu'au ministère.",
+      "effects": {
+       "cred": 5,
+       "stats": {
+        "competence": 3
+       }
+      }
+     }
+    ]
+   }
+  ],
+  "medecin": [
+   {
+    "title": "Hiver 2025 · Les urgences débordent",
+    "text": "Ton service d'urgences est saturé. Des patients attendent dix heures sur des brancards.",
+    "choices": [
+     {
+      "id": "alerter",
+      "label": "Alerter les médias",
+      "text": "Ton témoignage bouleverse la France. Ta direction te le reproche.",
+      "effects": {
+       "noto": 7,
+       "symp": 4
+      }
+     },
+     {
+      "id": "organiser",
+      "label": "Réorganiser le service avec l'équipe",
+      "text": "Le temps d'attente baisse de moitié. Tes collègues t'admirent.",
+      "effects": {
+       "cred": 4,
+       "stats": {
+        "competence": 3
+       }
+      }
+     }
+    ]
+   },
+   {
+    "title": "Printemps 2026 · Le désert médical",
+    "text": "Un village de ton département n'a plus de médecin. Le maire t'appelle au secours.",
+    "choices": [
+     {
+      "id": "aller",
+      "label": "Y consulter deux jours par semaine",
+      "text": "Les habitants t'adorent. Ta vie de famille souffre.",
+      "effects": {
+       "symp": 5,
+       "fatigue": 10,
+       "seg": {
+        "agriculteurs": 2,
+        "retraites": 2
+       }
+      }
+     },
+     {
+      "id": "plan",
+      "label": "Monter une maison de santé",
+      "text": "Le projet aboutit avec des jeunes médecins. Les élus locaux te remarquent.",
+      "effects": {
+       "stats": {
+        "reseau": 4
+       },
+       "cred": 2
+      }
+     }
+    ]
+   },
+   {
+    "title": "Été 2026 · Le labo",
+    "text": "Un laboratoire te propose d'être payé·e pour donner des conférences.",
+    "choices": [
+     {
+      "id": "oui",
+      "label": "Accepter",
+      "text": "Tu gagnes bien ta vie… et ce lien sera public un jour.",
+      "effects": {
+       "money": 0.2,
+       "cred": -2
+      }
+     },
+     {
+      "id": "non",
+      "label": "Refuser",
+      "text": "Ton indépendance est totale.",
+      "effects": {
+       "stats": {
+        "integrite": 4
+       }
+      }
+     }
+    ]
+   }
+  ],
+  "entrepreneur": [
+   {
+    "title": "Hiver 2025 · La levée de fonds",
+    "text": "Ta start-up a besoin d'argent. Un fonds étranger propose beaucoup, contre la majorité du capital.",
+    "choices": [
+     {
+      "id": "accepter",
+      "label": "Accepter",
+      "text": "Ta boîte grossit vite. Mais tu n'es plus vraiment le patron.",
+      "effects": {
+       "money": 0.5,
+       "stats": {
+        "reseau": 2
+       }
+      }
+     },
+     {
+      "id": "banque",
+      "label": "Chercher des investisseurs français",
+      "text": "Plus lent, mais tu restes maître chez toi. On parle de toi comme d'un patron patriote.",
+      "effects": {
+       "symp": 3,
+       "seg": {
+        "artisans": 2
+       }
+      }
+     }
+    ]
+   },
+   {
+    "title": "Printemps 2026 · La crise",
+    "text": "Tes ventes chutent. Il faut réduire les coûts.",
+    "choices": [
+     {
+      "id": "licencier",
+      "label": "Licencier 20 personnes",
+      "text": "L'entreprise est sauvée. Une vidéo d'un salarié en larmes circule.",
+      "effects": {
+       "money": 0.2,
+       "symp": -3
+      }
+     },
+     {
+      "id": "salaires",
+      "label": "Baisser ton propre salaire et tenir",
+      "text": "Personne n'est licencié. Les syndicats saluent ton geste.",
+      "effects": {
+       "symp": 4,
+       "stats": {
+        "integrite": 3
+       }
+      }
+     }
+    ]
+   },
+   {
+    "title": "Été 2026 · Le Medef",
+    "text": "On te propose de présider une fédération patronale régionale.",
+    "choices": [
+     {
+      "id": "oui",
+      "label": "Accepter",
+      "text": "Tu deviens un visage du patronat local, avec un grand réseau.",
+      "effects": {
+       "stats": {
+        "reseau": 5
+       },
+       "seg": {
+        "cadres": 2,
+        "artisans": 2
+       }
+      }
+     },
+     {
+      "id": "non",
+      "label": "Rester dans ta boîte",
+      "text": "Tu gardes ton image de patron de terrain.",
+      "effects": {
+       "cred": 2
+      }
+     }
+    ]
+   }
+  ],
+  "enarque": [
+   {
+    "title": "Hiver 2025 · Le cabinet ministériel",
+    "text": "Tu es conseiller·ère d'un ministre. Il te demande de « présenter les chiffres sous un meilleur jour ».",
+    "choices": [
+     {
+      "id": "arranger",
+      "label": "Arranger les chiffres",
+      "text": "Le ministre est content. Toi, moins.",
+      "effects": {
+       "stats": {
+        "reseau": 4,
+        "integrite": -3
+       }
+      }
+     },
+     {
+      "id": "refuser",
+      "label": "Présenter les vrais chiffres",
+      "text": "Le ministre te met au placard, mais l'administration te respecte.",
+      "effects": {
+       "cred": 4,
+       "stats": {
+        "integrite": 3
+       }
+      }
+     }
+    ]
+   },
+   {
+    "title": "Printemps 2026 · La note",
+    "text": "Tu écris une note sur une réforme qui fuite dans la presse.",
+    "choices": [
+     {
+      "id": "assumer",
+      "label": "Assumer d'en être l'auteur·e",
+      "text": "On découvre ton nom et tes idées.",
+      "effects": {
+       "noto": 5,
+       "cred": 3
+      }
+     },
+     {
+      "id": "silence",
+      "label": "Te taire",
+      "text": "La tempête passe. Tu restes un rouage discret de l'État.",
+      "effects": {
+       "stats": {
+        "competence": 3
+       }
+      }
+     }
+    ]
+   },
+   {
+    "title": "Été 2026 · Le pantouflage",
+    "text": "Une grande banque te propose de tripler ton salaire.",
+    "choices": [
+     {
+      "id": "banque",
+      "label": "Partir quelques mois dans la banque",
+      "text": "Un beau salaire et un réseau d'affaires… et une étiquette.",
+      "effects": {
+       "money": 0.4,
+       "stats": {
+        "reseau": 3
+       },
+       "cred": -2
+      }
+     },
+     {
+      "id": "terrain",
+      "label": "Partir en préfecture, sur le terrain",
+      "text": "Tu découvres la France loin de Paris.",
+      "effects": {
+       "symp": 3,
+       "seg": {
+        "retraites": 1,
+        "agriculteurs": 1
+       }
+      }
+     }
+    ]
+   }
+  ],
+  "agriculteur": [
+   {
+    "title": "Hiver 2025 · La sécheresse",
+    "text": "La récolte s'annonce catastrophique. Tes voisins sont désespérés.",
+    "choices": [
+     {
+      "id": "collectif",
+      "label": "Organiser l'entraide entre fermes",
+      "text": "Votre coopérative tient le coup. On vient te demander conseil.",
+      "effects": {
+       "stats": {
+        "reseau": 4
+       },
+       "symp": 3
+      }
+     },
+     {
+      "id": "bloquer",
+      "label": "Bloquer la préfecture avec ton tracteur",
+      "text": "Les images font le tour du pays. L'État débloque une aide.",
+      "effects": {
+       "noto": 6,
+       "seg": {
+        "agriculteurs": 3
+       }
+      }
+     }
+    ]
+   },
+   {
+    "title": "Printemps 2026 · Le traité",
+    "text": "Un traité commercial menace tes prix. Une manifestation se prépare à Bruxelles.",
+    "choices": [
+     {
+      "id": "bruxelles",
+      "label": "Y aller",
+      "text": "Tu prends la parole devant le Parlement européen. On te remarque.",
+      "effects": {
+       "noto": 5,
+       "stats": {
+        "eloquence": 3
+       }
+      }
+     },
+     {
+      "id": "ferme",
+      "label": "Rester à la ferme",
+      "text": "Tu passes un printemps dur mais ta ferme tourne.",
+      "effects": {
+       "money": 0.1,
+       "cred": 1
+      }
+     }
+    ]
+   },
+   {
+    "title": "Été 2026 · La conversion",
+    "text": "Tu hésites à passer ta ferme en bio.",
+    "choices": [
+     {
+      "id": "bio",
+      "label": "Passer en bio",
+      "text": "Des débuts difficiles, mais ton exemple séduit les jeunes.",
+      "effects": {
+       "seg": {
+        "jeunes": 2,
+        "cadres": 1
+       }
+      }
+     },
+     {
+      "id": "garder",
+      "label": "Garder ton modèle",
+      "text": "Tes voisins te voient comme l'un des leurs.",
+      "effects": {
+       "seg": {
+        "agriculteurs": 2
+       }
+      }
+     }
+    ]
+   }
+  ],
+  "journaliste": [
+   {
+    "title": "Hiver 2025 · Le scoop",
+    "text": "Tu tiens un scoop sur un ministre, mais ta rédaction hésite à le publier.",
+    "choices": [
+     {
+      "id": "publier",
+      "label": "Insister pour publier",
+      "text": "Le scoop fait tomber le ministre. Tu deviens célèbre… et détesté·e par une partie de la classe politique.",
+      "effects": {
+       "noto": 7,
+       "cred": 3
+      }
+     },
+     {
+      "id": "attendre",
+      "label": "Vérifier encore",
+      "text": "Un concurrent publie avant toi. Tu gardes ta réputation de rigueur.",
+      "effects": {
+       "cred": 4
+      }
+     }
+    ]
+   },
+   {
+    "title": "Printemps 2026 · La chaîne d'info",
+    "text": "Une chaîne d'info te propose une émission de débat quotidienne.",
+    "choices": [
+     {
+      "id": "oui",
+      "label": "Accepter",
+      "text": "Ton visage devient familier. Tu apprends les codes de la télé.",
+      "effects": {
+       "noto": 6,
+       "stats": {
+        "eloquence": 3
+       }
+      }
+     },
+     {
+      "id": "non",
+      "label": "Rester en presse écrite",
+      "text": "Moins connu·e, plus respecté·e.",
+      "effects": {
+       "cred": 3,
+       "stats": {
+        "competence": 2
+       }
+      }
+     }
+    ]
+   },
+   {
+    "title": "Été 2026 · Le livre",
+    "text": "Tu écris un livre sur les coulisses du pouvoir.",
+    "choices": [
+     {
+      "id": "tout",
+      "label": "Tout raconter",
+      "text": "Best-seller ! Mais la moitié de tes sources ne te parlent plus.",
+      "effects": {
+       "noto": 5,
+       "money": 0.2,
+       "stats": {
+        "reseau": -3
+       }
+      }
+     },
+     {
+      "id": "elegant",
+      "label": "Rester élégant·e",
+      "text": "Un livre salué, un réseau intact.",
+      "effects": {
+       "stats": {
+        "reseau": 3
+       }
+      }
+     }
+    ]
+   }
+  ],
+  "syndicaliste": [
+   {
+    "title": "Hiver 2025 · La grande grève",
+    "text": "Ta fédération appelle à la grève reconductible. Tu es en première ligne.",
+    "choices": [
+     {
+      "id": "dur",
+      "label": "Tenir jusqu'au bout",
+      "text": "Vous obtenez une victoire partielle. Ta base t'adore.",
+      "effects": {
+       "seg": {
+        "ouvriers": 2,
+        "employes": 2
+       },
+       "symp": 2
+      }
+     },
+     {
+      "id": "accord",
+      "label": "Signer un compromis",
+      "text": "Les salariés gagnent un peu ; certains te traitent de « traître ».",
+      "effects": {
+       "cred": 4
+      }
+     }
+    ]
+   },
+   {
+    "title": "Printemps 2026 · Le plateau télé",
+    "text": "Tu es face à un ministre en direct.",
+    "choices": [
+     {
+      "id": "chiffres",
+      "label": "Le contrer avec des chiffres",
+      "text": "Tu marques des points : même tes adversaires le reconnaissent.",
+      "effects": {
+       "cred": 5,
+       "stats": {
+        "competence": 2
+       }
+      }
+     },
+     {
+      "id": "colere",
+      "label": "Porter la colère",
+      "text": "Ta tirade est reprise partout.",
+      "effects": {
+       "noto": 6,
+       "stats": {
+        "eloquence": 2
+       }
+      }
+     }
+    ]
+   },
+   {
+    "title": "Été 2026 · Le congrès",
+    "text": "Le congrès de ton syndicat t'élit à sa direction… ou pas.",
+    "choices": [
+     {
+      "id": "candidat",
+      "label": "Te présenter",
+      "text": "Tu es élu·e. Un vrai réseau national.",
+      "effects": {
+       "stats": {
+        "reseau": 5
+       }
+      }
+     },
+     {
+      "id": "partir",
+      "label": "Partir vers la politique",
+      "text": "Tu quittes le syndicat en bons termes.",
+      "effects": {
+       "symp": 2
+      }
+     }
+    ]
+   }
+  ],
+  "sportif": [
+   {
+    "title": "Hiver 2025 · La blessure",
+    "text": "Une blessure grave met ta carrière en pause.",
+    "choices": [
+     {
+      "id": "rebond",
+      "label": "Te battre pour revenir",
+      "text": "Ton retour est un symbole de courage.",
+      "effects": {
+       "symp": 6,
+       "stats": {
+        "charisme": 2
+       }
+      }
+     },
+     {
+      "id": "reconversion",
+      "label": "Préparer ta reconversion",
+      "text": "Tu reprends des études. Ça surprend.",
+      "effects": {
+       "cred": 4,
+       "stats": {
+        "competence": 4
+       }
+      }
+     }
+    ]
+   },
+   {
+    "title": "Printemps 2026 · Le dopage",
+    "text": "Un coéquipier est soupçonné de dopage. Les journalistes te demandent ce que tu sais.",
+    "choices": [
+     {
+      "id": "franc",
+      "label": "Dire ce que tu sais",
+      "text": "Ton honnêteté est saluée. Certains anciens coéquipiers ne te parlent plus.",
+      "effects": {
+       "cred": 4,
+       "stats": {
+        "integrite": 3
+       }
+      }
+     },
+     {
+      "id": "silence",
+      "label": "Refuser de commenter",
+      "text": "L'affaire passe. Le doute reste.",
+      "effects": {
+       "stats": {
+        "loyaute": 3
+       }
+      }
+     }
+    ]
+   },
+   {
+    "title": "Été 2026 · L'association",
+    "text": "Tu crées une association de sport dans les quartiers.",
+    "choices": [
+     {
+      "id": "grand",
+      "label": "En faire une grande fondation",
+      "text": "Des partenaires, des médias, une vraie image.",
+      "effects": {
+       "noto": 4,
+       "symp": 4
+      }
+     },
+     {
+      "id": "local",
+      "label": "Rester local et concret",
+      "text": "Les habitants te connaissent et t'apprécient.",
+      "effects": {
+       "seg": {
+        "jeunes": 3,
+        "precaires": 2
+       }
+      }
+     }
+    ]
+   }
+  ],
+  "artiste": [
+   {
+    "title": "Hiver 2025 · La chanson engagée",
+    "text": "Ta nouvelle chanson parle de la colère sociale. Les radios hésitent à la passer.",
+    "choices": [
+     {
+      "id": "sortir",
+      "label": "La sortir quand même",
+      "text": "Elle devient un hymne dans les manifestations.",
+      "effects": {
+       "noto": 6,
+       "seg": {
+        "jeunes": 3
+       }
+      }
+     },
+     {
+      "id": "adoucir",
+      "label": "L'adoucir",
+      "text": "Un tube consensuel. Tu passes partout.",
+      "effects": {
+       "symp": 4
+      }
+     }
+    ]
+   },
+   {
+    "title": "Printemps 2026 · La cérémonie",
+    "text": "Tu reçois un prix à la télévision. Tu as une minute de discours.",
+    "choices": [
+     {
+      "id": "politique",
+      "label": "Faire un discours politique",
+      "text": "Le discours divise la salle et fait parler toute la semaine.",
+      "effects": {
+       "noto": 6,
+       "cred": -1,
+       "stats": {
+        "eloquence": 2
+       }
+      }
+     },
+     {
+      "id": "merci",
+      "label": "Remercier simplement",
+      "text": "Une belle soirée, rien de plus.",
+      "effects": {
+       "symp": 2
+      }
+     }
+    ]
+   },
+   {
+    "title": "Été 2026 · La tournée",
+    "text": "Ta tournée passe par des petites villes oubliées.",
+    "choices": [
+     {
+      "id": "rencontres",
+      "label": "Rencontrer les habitants après chaque concert",
+      "text": "Tu découvres la France des ronds-points. Ça te change.",
+      "effects": {
+       "seg": {
+        "employes": 2,
+        "ouvriers": 2
+       },
+       "stats": {
+        "charisme": 2
+       }
+      }
+     },
+     {
+      "id": "star",
+      "label": "Rester dans ta bulle",
+      "text": "La tournée rapporte beaucoup.",
+      "effects": {
+       "money": 0.3
+      }
+     }
+    ]
+   }
+  ],
+  "policier": [
+   {
+    "title": "Hiver 2025 · L'intervention",
+    "text": "Une interpellation tourne mal et une vidéo circule.",
+    "choices": [
+     {
+      "id": "defendre",
+      "label": "Défendre tes collègues",
+      "text": "Les syndicats de police te soutiennent. Une partie du public te critique.",
+      "effects": {
+       "seg": {
+        "retraites": 2,
+        "artisans": 1
+       },
+       "symp": -1
+      }
+     },
+     {
+      "id": "enquete",
+      "label": "Demander une enquête interne",
+      "text": "Tes collègues t'en veulent, le public salue ton courage.",
+      "effects": {
+       "cred": 4,
+       "stats": {
+        "integrite": 3
+       }
+      }
+     }
+    ]
+   },
+   {
+    "title": "Printemps 2026 · Le réseau",
+    "text": "Tu démantèles un réseau de trafic dans ta ville.",
+    "choices": [
+     {
+      "id": "presse",
+      "label": "Faire une conférence de presse",
+      "text": "Ton visage devient connu dans ta région.",
+      "effects": {
+       "noto": 5,
+       "cred": 3
+      }
+     },
+     {
+      "id": "discret",
+      "label": "Laisser le préfet parler",
+      "text": "Le préfet te doit un service.",
+      "effects": {
+       "stats": {
+        "reseau": 4
+       }
+      }
+     }
+    ]
+   },
+   {
+    "title": "Été 2026 · La démission",
+    "text": "Tu ne supportes plus le manque de moyens.",
+    "choices": [
+     {
+      "id": "livre",
+      "label": "Écrire un livre-choc",
+      "text": "Le livre fait du bruit : tu deviens une voix sur la sécurité.",
+      "effects": {
+       "noto": 6,
+       "stats": {
+        "eloquence": 2
+       }
+      }
+     },
+     {
+      "id": "discret",
+      "label": "Partir sans bruit",
+      "text": "Tu gardes de bons contacts dans la maison.",
+      "effects": {
+       "stats": {
+        "reseau": 3,
+        "loyaute": 2
+       }
+      }
+     }
+    ]
+   }
+  ],
+  "ingenieur": [
+   {
+    "title": "Hiver 2025 · L'IA",
+    "text": "Ton entreprise développe une IA qui va supprimer des milliers d'emplois.",
+    "choices": [
+     {
+      "id": "alerter",
+      "label": "Lancer l'alerte",
+      "text": "Ton témoignage fait la une. Tu es licencié·e, mais respecté·e.",
+      "effects": {
+       "noto": 6,
+       "cred": 3,
+       "stats": {
+        "integrite": 3
+       }
+      }
+     },
+     {
+      "id": "ameliorer",
+      "label": "Proposer d'accompagner les salariés",
+      "text": "Ton plan est adopté. On parle d'une IA « à la française ».",
+      "effects": {
+       "cred": 4,
+       "stats": {
+        "competence": 3
+       }
+      }
+     }
+    ]
+   },
+   {
+    "title": "Printemps 2026 · L'usine",
+    "text": "Tu dois choisir où construire une nouvelle usine : en France ou à l'étranger.",
+    "choices": [
+     {
+      "id": "france",
+      "label": "Te battre pour la France",
+      "text": "L'usine ouvre dans une ville sinistrée. Le maire te remercie.",
+      "effects": {
+       "symp": 4,
+       "seg": {
+        "ouvriers": 2
+       }
+      }
+     },
+     {
+      "id": "etranger",
+      "label": "Choisir le moins cher",
+      "text": "Le projet est rentable. Ça te sera reproché.",
+      "effects": {
+       "money": 0.2,
+       "symp": -2
+      }
+     }
+    ]
+   },
+   {
+    "title": "Été 2026 · La conférence",
+    "text": "Tu es invité·e à parler de l'avenir de la tech devant 2 000 personnes.",
+    "choices": [
+     {
+      "id": "vision",
+      "label": "Partager une grande vision",
+      "text": "Ta conférence est vue un million de fois.",
+      "effects": {
+       "noto": 5,
+       "stats": {
+        "charisme": 3
+       }
+      }
+     },
+     {
+      "id": "technique",
+      "label": "Rester technique",
+      "text": "Les experts saluent ta précision.",
+      "effects": {
+       "cred": 3,
+       "stats": {
+        "competence": 2
+       }
+      }
+     }
+    ]
+   }
+  ],
+  "associatif": [
+   {
+    "title": "Hiver 2025 · Le campement",
+    "text": "Un campement de sans-abri va être évacué en plein hiver.",
+    "choices": [
+     {
+      "id": "bloquer",
+      "label": "Organiser une chaîne humaine",
+      "text": "Les images font le tour des médias. L'évacuation est reportée.",
+      "effects": {
+       "noto": 5,
+       "symp": 3
+      }
+     },
+     {
+      "id": "negocier",
+      "label": "Négocier des places d'hébergement",
+      "text": "Tout le monde est relogé. Le préfet retient ton nom.",
+      "effects": {
+       "cred": 4,
+       "stats": {
+        "reseau": 3
+       }
+      }
+     }
+    ]
+   },
+   {
+    "title": "Printemps 2026 · La subvention",
+    "text": "La mairie propose une grosse subvention… si ton association soutient le maire aux élections.",
+    "choices": [
+     {
+      "id": "refuser",
+      "label": "Refuser",
+      "text": "Ton association reste indépendante, mais plus pauvre.",
+      "effects": {
+       "stats": {
+        "integrite": 4
+       }
+      }
+     },
+     {
+      "id": "accepter",
+      "label": "Accepter sans rien dire",
+      "text": "L'argent permet d'aider plus de monde. Un jour, ça se saura.",
+      "effects": {
+       "money": 0.1,
+       "stats": {
+        "integrite": -3,
+        "reseau": 3
+       }
+      }
+     }
+    ]
+   },
+   {
+    "title": "Été 2026 · La marche",
+    "text": "Tu organises une grande marche pour le climat et le logement.",
+    "choices": [
+     {
+      "id": "grande",
+      "label": "Viser Paris",
+      "text": "50 000 personnes. Tu prends la parole place de la République.",
+      "effects": {
+       "noto": 6,
+       "seg": {
+        "jeunes": 3
+       }
+      }
+     },
+     {
+      "id": "partout",
+      "label": "Une marche dans chaque ville",
+      "text": "Moins spectaculaire, mais tu crées un réseau partout en France.",
+      "effects": {
+       "stats": {
+        "reseau": 4
+       }
+      }
+     }
+    ]
+   }
+  ],
+  "heritier": [
+   {
+    "title": "Hiver 2025 · L'ombre du parent",
+    "text": "Les journalistes te comparent sans cesse à ton père ou ta mère, figure politique connue.",
+    "choices": [
+     {
+      "id": "assumer",
+      "label": "Assumer l'héritage",
+      "text": "Les fidèles de ta famille te suivent.",
+      "effects": {
+       "stats": {
+        "reseau": 4
+       },
+       "cred": -1
+      }
+     },
+     {
+      "id": "rompre",
+      "label": "T'en démarquer publiquement",
+      "text": "On découvre une personnalité à part entière.",
+      "effects": {
+       "cred": 4,
+       "symp": 2
+      }
+     }
+    ]
+   },
+   {
+    "title": "Printemps 2026 · Le dossier familial",
+    "text": "Une vieille affaire de ta famille ressort dans la presse.",
+    "choices": [
+     {
+      "id": "transparence",
+      "label": "Tout mettre sur la table",
+      "text": "Ta transparence surprend agréablement.",
+      "effects": {
+       "cred": 4,
+       "stats": {
+        "integrite": 3
+       }
+      }
+     },
+     {
+      "id": "defendre",
+      "label": "Défendre ta famille",
+      "text": "Les fidèles t'admirent, les autres soupçonnent.",
+      "effects": {
+       "stats": {
+        "loyaute": 4
+       },
+       "symp": -2
+      }
+     }
+    ]
+   },
+   {
+    "title": "Été 2026 · Les fidèles",
+    "text": "Les anciens collaborateurs de ta famille te proposent leurs services.",
+    "choices": [
+     {
+      "id": "prendre",
+      "label": "Les prendre avec toi",
+      "text": "Une équipe expérimentée, immédiatement.",
+      "effects": {
+       "stats": {
+        "reseau": 4,
+        "competence": 2
+       }
+      }
+     },
+     {
+      "id": "neuf",
+      "label": "Recruter des visages neufs",
+      "text": "Une équipe jeune et motivée, mais inexpérimentée.",
+      "effects": {
+       "seg": {
+        "jeunes": 2
+       },
+       "symp": 2
+      }
+     }
+    ]
+   }
+  ],
+  "militant": [
+   {
+    "title": "Hiver 2025 · La permanence",
+    "text": "Tu tiens la permanence du parti. Un retraité vient se plaindre de tout.",
+    "choices": [
+     {
+      "id": "ecouter",
+      "label": "L'écouter une heure",
+      "text": "Il revient la semaine suivante avec dix voisins.",
+      "effects": {
+       "symp": 3,
+       "seg": {
+        "retraites": 2
+       }
+      }
+     },
+     {
+      "id": "expedier",
+      "label": "L'expédier poliment",
+      "text": "Tu gagnes du temps pour préparer le congrès.",
+      "effects": {
+       "stats": {
+        "competence": 2
+       }
+      }
+     }
+    ]
+   },
+   {
+    "title": "Printemps 2026 · Le congrès",
+    "text": "Deux courants s'affrontent. Les deux veulent ton soutien.",
+    "choices": [
+     {
+      "id": "gagnant",
+      "label": "Soutenir le favori",
+      "text": "Ton courant gagne : tu montes dans l'appareil.",
+      "effects": {
+       "stats": {
+        "reseau": 5
+       }
+      }
+     },
+     {
+      "id": "conviction",
+      "label": "Soutenir tes idées, même minoritaires",
+      "text": "Tu perds, mais on respecte ta cohérence.",
+      "effects": {
+       "cred": 3,
+       "stats": {
+        "integrite": 3
+       }
+      }
+     }
+    ]
+   },
+   {
+    "title": "Été 2026 · Le tract",
+    "text": "Tu écris le tract de rentrée du parti. Il faut frapper fort.",
+    "choices": [
+     {
+      "id": "choc",
+      "label": "Un slogan choc",
+      "text": "Ton slogan est repris nationalement.",
+      "effects": {
+       "noto": 4,
+       "stats": {
+        "eloquence": 3
+       }
+      }
+     },
+     {
+      "id": "fond",
+      "label": "Des propositions concrètes",
+      "text": "Le tract sérieux plaît aux cadres du parti.",
+      "effects": {
+       "cred": 3,
+       "stats": {
+        "competence": 2
+       }
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "generic": [
+  {
+   "title": "Automne 2026 · Le déclic",
+   "text": "Un soir de novembre, devant les infos, tu te dis que tu ne peux plus regarder sans rien faire. Qu'est-ce qui te pousse vraiment ?",
+   "choices": [
+    {
+     "id": "colere",
+     "label": "La colère : ça ne peut plus durer",
+     "text": "Tu te lances pour renverser la table. Les gens en colère se reconnaissent en toi.",
+     "effects": {
+      "symp": 2,
+      "seg": {
+       "ouvriers": 1,
+       "precaires": 2
+      },
+      "stats": {
+       "charisme": 2
+      }
+     }
+    },
+    {
+     "id": "ambition",
+     "label": "L'ambition : tu sais que tu peux le faire",
+     "text": "Tu te lances pour gagner. Ça se voit : certains t'admirent, d'autres se méfient.",
+     "effects": {
+      "noto": 2,
+      "stats": {
+       "reseau": 2
+      }
+     }
+    },
+    {
+     "id": "vocation",
+     "label": "Le service : être utile",
+     "text": "Tu te lances pour servir. Ta sincérité touche.",
+     "effects": {
+      "cred": 3,
+      "stats": {
+       "integrite": 2
+      }
+     }
+    }
+   ]
+  },
+  {
+   "title": "29 novembre 2026 · Le grand saut",
+   "text": "Le moment est venu d'annoncer ton entrée en politique. Comment ?",
+   "choices": [
+    {
+     "id": "tribune",
+     "label": "Une tribune dans un grand journal",
+     "text": "Ton texte est commenté par les éditorialistes. Une entrée sérieuse.",
+     "effects": {
+      "cred": 4
+     }
+    },
+    {
+     "id": "video",
+     "label": "Une vidéo sur les réseaux",
+     "text": "Des millions de vues en une nuit : la France découvre ton visage.",
+     "effects": {
+      "noto": 6,
+      "seg": {
+       "jeunes": 2
+      }
+     }
+    },
+    {
+     "id": "reunion",
+     "label": "Une réunion publique dans ta ville",
+     "text": "Une salle comble, des gens qui te connaissent. Un départ ancré sur le terrain.",
+     "effects": {
+      "symp": 4,
+      "stats": {
+       "reseau": 2
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

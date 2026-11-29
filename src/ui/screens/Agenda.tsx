@@ -13,6 +13,8 @@ import { SpeechWriter, PressConference } from '../SpeechGames';
 import { LOBBIES, lobbyRel } from '../../engine/societe';
 import { CHANTIERS } from '../../engine/extras';
 import { CLAUSES } from '../../engine/v3';
+import { ROLE_BY_ID } from '../../engine/roles2';
+import { searchCommunes } from '../../engine/communes';
 
 export default function Agenda() {
   const ctx = useMe()!;
@@ -24,7 +26,10 @@ export default function Agenda() {
   const multi = s.players.length > 1;
   const cand = candidacyOf(s, pol.id);
   const journo = pl.role === 'journaliste';
-  const acts = ACTS.filter((a) => {
+  // 2B-03 à 2B-14 : un autre métier a ses propres actions (roles.json), plus le repos
+  const roleDef = pl.role && pl.role !== 'politique' && pl.role !== 'journaliste' ? ROLE_BY_ID[pl.role] : undefined;
+  const roleActs: ActDef[] = roleDef ? roleDef.acts.map((x) => ({ id: x.id, label: x.label, cost: x.cost, who: 'any', desc: x.desc, target: x.target ?? undefined, role: true }) as ActDef) : [];
+  const acts = roleDef ? [...roleActs, ...ACTS.filter((a) => a.id === 'repos')] : ACTS.filter((a) => {
     if (journo) return a.who === 'journaliste' || ['repos', 'dejeuner'].includes(a.id);
     if (a.who === 'journaliste') return false;
     if (a.who === 'chef' && !chef) return false;
@@ -37,7 +42,7 @@ export default function Agenda() {
   });
 
   const run = async (a: ActDef, target?: string, extra?: any) => {
-    const r = await dispatch({ t: 'act', act: a.id, target, extra });
+    const r = await dispatch((a as any).role ? { t: 'role', act: a.id, target } : { t: 'act', act: a.id, target, extra });
     setResults((x) => [{ label: a.label, text: r.text, ok: r.ok }, ...x].slice(0, 12));
     if (!r.ok) useGame.getState().notify(r.text);
     setOpen(null);
@@ -48,7 +53,7 @@ export default function Agenda() {
       <div className="page-title">
         <div>
           <h1>Agenda</h1>
-          <div className="sub">Il te reste <b className="gold">{pl.creneaux}</b> créneau{pl.creneaux > 1 ? 'x' : ''} cette semaine. Ils se rechargent chaque lundi.</div>
+          <div className="sub">{roleDef ? <>{roleDef.emoji} {roleDef.name} · </> : null}Il te reste <b className="gold">{pl.creneaux}</b> créneau{pl.creneaux > 1 ? 'x' : ''} cette semaine. Ils se rechargent chaque lundi.</div>
         </div>
       </div>
       {results.length > 0 && (
@@ -151,7 +156,7 @@ function Target({ a, onRun, onCancel }: { a: ActDef; onRun: (target?: string, ex
           {THEMES.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
         </select>
         {a.target === 'theme' ? (
-          <button className="btn sm primary" onClick={() => onRun(theme)}>Travailler ce dossier</button>
+          <button className="btn sm primary" onClick={() => onRun(theme)}>{(a as any).role ? 'Valider' : 'Travailler ce dossier'}</button>
         ) : (
           <>
           <div className="row wrap" style={{ gap: 6 }}>
@@ -182,6 +187,13 @@ function Target({ a, onRun, onCancel }: { a: ActDef; onRun: (target?: string, ex
     }
     if (a.id === 'debaucher') pool = pool.filter((p) => p.partyId !== pl.partyId);
     if (a.id === 'retirer') pool = s.fr.pres.candidates.filter((c) => c.status !== 'retire' && c.polId !== pol.id).map((c) => s.pols[c.polId]);
+    if ((a as any).role) {
+      // les métiers peuvent viser l'autre joueur ; certains n'agissent que sur leurs clients ou leurs dossiers
+      pool = Object.values(s.pols).filter((p) => p.countryId === '250' && p.alive && p.id !== pol.id);
+      if (['co_mission', 'co_lacher', 'co_fuite'].includes(a.id)) pool = (pl.roleState?.clients ?? []).map((id) => s.pols[id]).filter(Boolean);
+      if (['ju_perquisition', 'ju_auditionner', 'ju_mise_en_examen'].includes(a.id)) pool = Object.keys(pl.roleState?.cases ?? {}).map((id) => s.pols[id]).filter(Boolean);
+      if (!pool.length) return <div className="col"><p className="small muted">{a.id.startsWith('co_') ? 'Tu n\'as pas encore de client : commence par « Signer un nouveau client ».' : 'Aucun dossier ouvert : commence par « Ouvrir une information judiciaire ».'}</p><button className="btn sm ghost" onClick={onCancel}>Annuler</button></div>;
+    }
     pool = pool.filter((p) => !q || p.name.toLowerCase().includes(q.toLowerCase())).sort((x, y) => y.notoriete - x.notoriete).slice(0, 40);
     return (
       <div className="col">
@@ -225,7 +237,7 @@ function Target({ a, onRun, onCancel }: { a: ActDef; onRun: (target?: string, ex
     return (
       <div className="col">
         <select className="input" defaultValue="" onChange={(e) => onRun(e.target.value)}>
-          <option value="" disabled>Quelle loi soumettre au peuple ?</option>
+          <option value="" disabled>{(a as any).role ? 'Quelle loi ?' : 'Quelle loi soumettre au peuple ?'}</option>
           {LAWS.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
         </select>
         <button className="btn sm ghost" onClick={onCancel}>Annuler</button>
@@ -249,14 +261,23 @@ function MeetingTarget({ onRun, onCancel }: { onRun: (target?: string, extra?: a
   const ctx = useMe()!;
   const [city, setCity] = useState<string | null>(null);
   const [play, setPlay] = useState(false);
+  const [q, setQ] = useState('');
   const fr = ctx.country.id === '250';
   const list = fr ? FR_CITIES : ['la capitale', 'le nord', 'le sud', 'l\'est', 'l\'ouest', 'une zone rurale'];
+  const found = fr ? searchCommunes(q, 12) : [];
   return (
     <div className="col">
-      <select className="input" onChange={(e) => setCity(e.target.value)} defaultValue="">
-        <option value="" disabled>Dans quelle ville ?</option>
+      <select className="input" onChange={(e) => setCity(e.target.value)} value={city && list.includes(city) ? city : ''}>
+        <option value="" disabled>Dans quelle grande ville ?</option>
         {list.map((c) => <option key={c} value={c}>{c}</option>)}
       </select>
+      {fr && <input className="input" placeholder="…ou cherche n'importe quelle commune (plus de 2 000 habitants)" value={q} onChange={(e) => setQ(e.target.value)} />}
+      {found.length > 0 && (
+        <div style={{ maxHeight: 180, overflowY: 'auto' }}>
+          {found.map((c) => <div key={c.insee} className={'li click' + (city === c.nom ? ' on' : '')} onClick={() => { setCity(c.nom); setQ(''); }}><b className="small">{c.nom}</b><span className="tiny muted right">{c.dept} · {c.pop.toLocaleString('fr-FR')} hab.</span></div>)}
+        </div>
+      )}
+      {city && !list.includes(city) && <p className="small">Meeting à <b>{city}</b></p>}
       {city && (
         <div className="row" style={{ gap: 6 }}>
           <button className="btn sm primary" style={{ flex: 1 }} onClick={() => setPlay(true)}>Monter sur scène</button>

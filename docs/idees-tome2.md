@@ -248,33 +248,33 @@ Aujourd'hui, on joue un politique ou un chef d'État. Et si on pouvait jouer d'a
   - Tu enquêtes, tu décroches des interviews, tu sors des scoops. Ton score : l'audience, la confiance du public, et pourquoi pas un grand prix de journalisme.
 - [x] **2B-02 · Le duel candidat contre journaliste** — ★★★ indispensable · taille gros
   - À deux : un joueur fait campagne, l'autre est journaliste et enquête sur ses secrets. Le candidat doit cacher, le journaliste doit trouver.
-- [ ] **2B-03 · Directeur·rice de campagne** — ★★ très bien · taille gros
+- [x] **2B-03 · Directeur·rice de campagne** — ★★ très bien · taille gros
   - Tu ne te présentes pas : tu fais élire un candidat géré par l'ordinateur, qui n'écoute pas toujours tes conseils.
-- [ ] **2B-04 · Conseiller·ère de l'ombre** — ★★ très bien · taille moyen
+- [x] **2B-04 · Conseiller·ère de l'ombre** — ★★ très bien · taille moyen
   - Un communicant qui travaille pour plusieurs clients en même temps, parfois rivaux. Gare aux conflits d'intérêts.
-- [ ] **2B-05 · Chef·fe syndical·e** — ★★ très bien · taille gros
+- [x] **2B-05 · Chef·fe syndical·e** — ★★ très bien · taille gros
   - Mobiliser, négocier, tenir ses troupes, choisir entre la rue et la table des négociations.
-- [ ] **2B-06 · Patron·ne de presse** — ★★ très bien · taille gros
+- [x] **2B-06 · Patron·ne de presse** — ★★ très bien · taille gros
   - Diriger un média : choisir la ligne, les unes, les journalistes, l'équilibre entre audience et crédibilité.
-- [ ] **2B-07 · Lobbyiste** — ★ bonus · taille moyen
+- [x] **2B-07 · Lobbyiste** — ★ bonus · taille moyen
   - Défendre un secteur (l'énergie, l'agriculture, la tech) en influençant les lois sans jamais être élu·e.
-- [ ] **2B-08 · Juge d'instruction** — ★ bonus · taille moyen
+- [x] **2B-08 · Juge d'instruction** — ★ bonus · taille moyen
   - Enquêter sur les puissants malgré les pressions : perquisitions, mises en examen, fuites.
 - [x] **2B-09 · Chef·fe de l'opposition** — ★★ très bien · taille moyen
   - Un mode taillé pour l'opposition : faire tomber le gouvernement, préparer l'alternance, garder son camp uni.
 - [x] **2B-10 · Premier ministre sous un président IA** — ★★ très bien · taille moyen
   - Gouverner au quotidien pour un président géré par l'ordinateur, qui peut te sacrifier à tout moment.
-- [ ] **2B-11 · Président·e de grande région ou maire de grande ville** — ★ bonus · taille gros
+- [x] **2B-11 · Président·e de grande région ou maire de grande ville** — ★ bonus · taille gros
   - Un mode complet à l'échelle locale : budget, transports, élections, rivalité avec l'État.
-- [ ] **2B-12 · Leader d'un mouvement citoyen** — ★★ très bien · taille moyen
+- [x] **2B-12 · Leader d'un mouvement citoyen** — ★★ très bien · taille moyen
   - Partir d'un mouvement de colère sur les réseaux et tenter de le transformer en parti avant qu'il s'essouffle.
-- [ ] **2B-13 · Préfet·e** — un jour peut-être · taille moyen
+- [x] **2B-13 · Préfet·e** — un jour peut-être · taille moyen
   - Gérer les crises d'un département, appliquer les ordres de Paris même quand ils sont mauvais.
-- [ ] **2B-14 · Président·e de la Commission européenne** — un jour peut-être · taille gros
+- [x] **2B-14 · Président·e de la Commission européenne** — un jour peut-être · taille gros
   - Négocier avec 27 pays, gérer les crises européennes, survivre au Parlement européen.
 - [x] **2B-15 · Changer de rôle en cours de carrière** — ★★ très bien · taille gros
   - Un·e journaliste qui se lance en politique, un·e politique battu·e qui devient chroniqueur·se : continuer la même partie dans un autre rôle.
-- [ ] **2B-16 · Le métier d'avant devient jouable** — ★ bonus · taille gros
+- [x] **2B-16 · Le métier d'avant devient jouable** — ★ bonus · taille gros
   - Un prologue d'un an où tu joues ton métier d'avant (syndicaliste, chef d'entreprise, influenceur) avant d'entrer en politique.
 
 
@@ -996,7 +996,7 @@ Des petites améliorations qui rendent les longues parties plus agréables, surt
   - En mode facile seulement : revenir sur un choix fait par erreur.
 - [x] **2Q-07 · Les points de retour** — ★★ très bien · taille petit
   - Le jeu garde des sauvegardes automatiques des dernières semaines pour revenir en arrière après une catastrophe.
-- [ ] **2Q-08 · Le style d'époque** — un jour peut-être · taille moyen
+- [x] **2Q-08 · Le style d'époque** — un jour peut-être · taille moyen
   - Pour les futurs scénarios historiques, une interface aux couleurs de l'époque (années 80, années 2000).
 - [x] **2Q-09 · La vitesse des animations** — ★ bonus · taille petit
   - Accélérer ou couper les animations quand on veut aller vite.
@@ -1010,7 +1010,7 @@ Des petites améliorations qui rendent les longues parties plus agréables, surt
 
 Des chantiers invisibles qui rendent le jeu plus solide, plus rapide et plus facile à enrichir.
 
-- [ ] **2R-01 · La simulation dans un fil séparé** — ★★ très bien · taille moyen
+- [x] **2R-01 · La simulation dans un fil séparé** — ★★ très bien · taille moyen
   - Faire tourner les calculs de la simulation à part pour que l'écran reste fluide quand le temps avance vite.
 - [x] **2R-02 · Le rapport d'équilibrage automatique** — ★★★ indispensable · taille moyen
   - Après les tests de parties simulées, un rapport lisible : scores moyens de chaque parti, durée moyenne des gouvernements, événements trop fréquents.
@@ -1020,13 +1020,13 @@ Des chantiers invisibles qui rendent le jeu plus solide, plus rapide et plus fac
   - Le jeu compte localement les choix les plus faits, sans rien envoyer, pour repérer les options que personne ne prend.
 - [x] **2R-05 · Une console de test** — ★★ très bien · taille petit
   - Dans le mode débogage, taper une commande pour déclencher un événement, changer une jauge, sauter à une date.
-- [ ] **2R-06 · La liste réelle des communes** — ★★ très bien · taille moyen
+- [x] **2R-06 · La liste réelle des communes** — ★★ très bien · taille moyen
   - Utiliser la liste officielle des communes pour générer des maires, des déplacements et des faits divers dans de vrais lieux.
 - [x] **2R-07 · Des noms crédibles** — ★★ très bien · taille petit
   - Un générateur de noms et de parcours pour les nouvelles figures politiques, sans jamais tomber sur une vraie personne par hasard.
-- [ ] **2R-08 · Le jeu en anglais et en espagnol** — ★ bonus · taille gros
+- [x] **2R-08 · Le jeu en anglais et en espagnol** — ★ bonus · taille gros
   - Préparer les textes pour qu'on puisse traduire le jeu, puis proposer une version anglaise et espagnole.
-- [ ] **2R-09 · Des sauvegardes plus légères** — ★ bonus · taille moyen
+- [x] **2R-09 · Des sauvegardes plus légères** — ★ bonus · taille moyen
   - Ne garder que ce qui a changé pour que les sauvegardes et le multi restent rapides en fin de longue partie.
 - [x] **2R-10 · Le validateur de contenu** — ★★★ indispensable · taille petit
   - Un outil qui vérifie les fichiers de données (événements, lois, packs) et signale les erreurs avant de lancer le jeu.

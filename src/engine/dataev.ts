@@ -7,7 +7,7 @@ import { clamp } from './rng';
 import { R, addNews, candidacyOf, dateOf, nudge, uid, logPl, pollOf } from './core';
 import { genName } from './names';
 import { BALANCE } from '../data/balance';
-import { FR_CITIES } from '../data/france';
+import { pickCommune, habitants } from './communes';
 import { DEPTS } from '../data/departements';
 
 export interface DataChoice {
@@ -38,6 +38,7 @@ export interface DataEvent {
     minNoto?: number; maxNoto?: number; hasParty?: boolean; candidate?: boolean; campaign?: boolean;
     minTension?: number; minApproval?: number; maxApproval?: number; minDemocracy?: number; maxDemocracy?: number;
     flag?: string; notFlag?: string; mandate?: 'maire' | 'local' | 'depute'; minDebt?: number; minOil?: number;
+    /** réservé à un métier (2B) */ role?: string; minKpi?: Record<string, number>; maxKpi?: Record<string, number>;
   };
   from: string;
   role?: string;
@@ -61,18 +62,24 @@ function placeholders(x: Ctx): Record<string, any> {
   const rivalId = rivals.length ? R.pick(rivals).polId : Object.values(x.s.pols).find((p) => p.countryId === x.c.id && p.id !== x.me.id && p.notoriete > 50)?.id;
   const home = DEPTS.find((d) => d.code === x.pl.home);
   const others = Object.values(x.s.countries).filter((c) => c.id !== x.c.id && c.pop > 5);
+  // 2R-06 : de vraies communes, souvent près de chez toi
+  const commune = fr ? pickCommune(R, home && R.chance(0.4) ? { dept: home.code } : {}) : null;
   return {
     nom: genName(R, R.chance(0.5) ? 'H' : 'F', fr ? 'France' : x.c.region),
     nom2: genName(R, R.chance(0.5) ? 'H' : 'F', fr ? 'France' : x.c.region),
     rival: rivalId ? x.s.pols[rivalId].name : 'un adversaire',
     rivalId: rivalId ?? '',
-    ville: fr ? R.pick(FR_CITIES) : 'la capitale',
+    ville: commune ? commune.nom : 'la capitale',
+    commune: commune ? `${commune.nom} (${commune.dept})` : 'la capitale',
+    habitants: commune ? habitants(commune.pop) : '',
     dept: home ? home.name : fr ? R.pick(DEPTS).name : 'une province',
     media: R.pick(fr ? ['Le Monde', 'Le Figaro', 'BFMTV', 'France 2', 'Le Parisien', 'Mediapart', 'Libération', 'TF1', 'CNews', 'franceinfo'] : ['la télévision nationale', 'la presse']),
     pays: R.pick(others)?.name ?? 'un pays voisin',
     parti: x.party?.name ?? 'ton camp',
     montant: R.pick([0.3, 0.5, 0.8, 1.2]),
     moi: x.me.name,
+    cible: x.pl.roleState?.label ?? '',
+    client: x.pl.roleState?.clients?.length ? x.s.pols[R.pick(x.pl.roleState.clients)]?.name ?? 'ton client' : 'ton client',
     rang: R.pick(['dans le top 5 des mieux habillés', 'parmi les « fautes de goût » de l\'année', 'cité·e pour ton élégance', 'moqué·e pour ta cravate']),
     profession: R.pick(['taxis', 'routiers', 'pharmaciens', 'notaires', 'médecins', 'contrôleurs aériens']),
     bord: R.pick(['de gauche', 'libéral', 'de droite', 'écologiste', 'social-démocrate']),
@@ -128,10 +135,16 @@ export function applyFx(x: Ctx, e: Record<string, any> | undefined, p: Record<st
   if (e.rel && p.rivalId) relHook(x, p.rivalId, e.rel, 'événement');
   if (e.grudge && p.rivalId) grudgeHook(x, p.rivalId, e.grudge, p.why ?? 'un affront');
   if (e.news) addNews(x.s, x.c.id, fill(e.news, p), e.newsCat ?? 'politique', p.media, e.newsTone);
+  if (e.kpi) kpiHook(x, e.kpi);
 }
 /** Crochets branchés par le module des relations (V4) pour éviter les dépendances circulaires. */
 export let relHook: (x: Ctx, polId: string, d: number, why: string) => void = () => {};
 export let grudgeHook: (x: Ctx, polId: string, d: number, why: string) => void = () => {};
+/** Les jauges des métiers (2B), branchées par roles2.ts. */
+export let kpiHook: (x: Ctx, fx: Record<string, number>) => void = () => {};
+export function setKpiHook(h: typeof kpiHook) {
+  kpiHook = h;
+}
 export function setRelHooks(rel: typeof relHook, grudge: typeof grudgeHook) {
   relHook = rel;
   grudgeHook = grudge;
@@ -180,6 +193,9 @@ function condOk(d: DataEvent, x: Ctx): boolean {
   if (c.mandate === 'depute' && !x.me.mandates.includes('depute')) return false;
   if (c.minDebt !== undefined && x.c.debt < c.minDebt) return false;
   if (c.minOil !== undefined && s.world.oil < c.minOil) return false;
+  if (c.role && (x.pl.role ?? 'politique') !== c.role) return false;
+  if (c.minKpi) for (const k in c.minKpi) if ((x.pl.roleState?.k[k] ?? 0) < c.minKpi[k]) return false;
+  if (c.maxKpi) for (const k in c.maxKpi) if ((x.pl.roleState?.k[k] ?? 0) > c.maxKpi[k]) return false;
   return true;
 }
 

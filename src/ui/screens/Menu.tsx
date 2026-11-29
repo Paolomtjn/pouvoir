@@ -3,6 +3,7 @@ import { useEffect, useState, lazy, Suspense } from 'react';
 import { hasAnySave, loadAuto, listSlots, loadSlot, importSave, type SlotMeta } from '../../store';
 import { WORLD } from '../../data/world';
 import { localServerAvailable } from '../../net/transport';
+import { LANGS, currentLang, setLang } from '../../i18n';
 
 const Globe = lazy(() => import('../three/Globe'));
 
@@ -93,6 +94,10 @@ export default function Menu({ onSolo, onHost, onJoin, onHotseat }: { onSolo: ()
             {err && <p className="tiny bad">{err}</p>}
           </div>
         )}
+        <div className="row wrap" style={{ gap: 6, marginTop: 14 }}>
+          {LANGS.map((l) => <button key={l.id} className={'btn sm ' + (currentLang() === l.id ? 'primary' : 'ghost')} onClick={() => currentLang() !== l.id && setLang(l.id)}>{l.label}</button>)}
+        </div>
+        {currentLang() !== 'fr' && <p className="tiny dim">{currentLang() === 'en' ? 'Menus and screens are translated; events and dialogue are still in French for now.' : 'Los menús y pantallas están traducidos; los acontecimientos y diálogos siguen en francés por ahora.'}</p>}
         <p className="tiny dim" style={{ marginTop: 20 }}>
           Les personnalités sont réelles, mais tout ce qui leur arrive dans le jeu est fictif et généré au hasard.
         </p>

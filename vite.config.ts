@@ -19,4 +19,6 @@ export default defineConfig({
   base: './',
   server: { host: true, port: 5173 },
   build: { chunkSizeWarningLimit: 4000 },
+  // 2R-01 : la simulation tourne aussi dans un web worker (format module, pour iPad et la Mac app)
+  worker: { format: 'es' },
 });

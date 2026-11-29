@@ -14,6 +14,9 @@ import { voteChamber, applyLaw, majorityParties, sessionOf, mods } from './polit
 import { bump } from './vie';
 import { onAppoint } from './rel';
 
+/** 2B-07 : branché par roles2.ts (les lobbyistes pèsent sur l'agenda du gouvernement géré par l'ordinateur). */
+export const LOBBY_HOOK: { pick?: (s: GameState, pool: { id: string }[]) => { pick?: string; removed: Set<string> }; blocked?: (s: GameState, id: string) => void; on?: (s: GameState, id: string, ok: boolean) => void } = {};
+
 const ch = (id: string, label: string, tag?: string, cost?: number): Choice => ({ id, label, tag, cost });
 
 // ---------- L-13 · Les députés un par un ----------
@@ -101,9 +104,15 @@ function aiGovern(s: GameState) {
   const head = s.pols[g.headId];
   if (!head) return;
   const done = new Set(g.laws.filter((l) => l.status === 'adoptee').map((l) => l.id));
-  const pool = LAWS.filter((l) => !l.authoritarian && !l.constitutional && l.id !== 'loi_finances' && !done.has(l.id) && dist(head.ideo, l.ideo) < 0.32);
-  if (!pool.length) return;
-  const law = R.pick(pool);
+  let pool = LAWS.filter((l) => !l.authoritarian && !l.constitutional && l.id !== 'loi_finances' && !done.has(l.id) && dist(head.ideo, l.ideo) < 0.32);
+  // 2B-07 : les lobbyistes poussent ou bloquent des lois
+  const lb = LOBBY_HOOK.pick?.(s, LAWS.filter((l) => !done.has(l.id) && l.id !== 'loi_finances' && !l.constitutional)) ?? { removed: new Set<string>() };
+  if (lb.removed.size) {
+    for (const id of lb.removed) if (pool.some((l) => l.id === id) && R.chance(0.5)) LOBBY_HOOK.blocked?.(s, id);
+    pool = pool.filter((l) => !lb.removed.has(l.id));
+  }
+  if (!pool.length && !lb.pick) return;
+  const law = lb.pick ? LAWS.find((l) => l.id === lb.pick)! : R.pick(pool);
   const ch0 = c.chambers[0];
   if (!ch0) return;
   const v = voteChamber(s, c, ch0, law, g);
@@ -123,6 +132,7 @@ function aiGovern(s: GameState) {
   }
   g.laws.push({ id: law.id, uid: 'ai' + s.day, status: ok ? 'adoptee' : 'rejetee', day: s.day, via493 });
   if (ok) applyLaw(s, c, g, law);
+  LOBBY_HOOK.on?.(s, law.id, ok);
   addNews(s, '250', ok ? `Le gouvernement de ${head.name} fait adopter « ${law.name} »${via493 ? ' par 49.3' : ''}` : `Revers pour ${head.name} : « ${law.name} » est rejetée`, 'lois');
   for (const pl of s.players) {
     if (pl.countryId !== '250' || isHeadOfState(s, pl) || pl.gameOver) continue;

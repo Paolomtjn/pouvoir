@@ -229,3 +229,34 @@ label.lbl { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; c
 
 /* 2Q-09 : sans animations */
 body.noanim *, body.noanim *::before, body.noanim *::after { animation: none !important; transition: none !important; }
+
+/* ---------- 2Q-08 · le style d'époque ---------- */
+/* Années 80 : écran cathodique, couleurs franches du Minitel et du télétexte, coins carrés, police à chasse fixe. */
+body.style-80 { --bg: #000; --bg2: #000814; --panel: #00102a; --panel2: #001a40; --line: #1e3a8a; --line2: #2563eb; --text: #f8fafc; --muted: #7dd3fc; --dim: #60a5fa; --gold: #facc15; --gold2: #fde047; --accent: #22d3ee; --radius: 0; --font: 'Courier New', Menlo, ui-monospace, monospace; }
+body.style-80 .card, body.style-80 .btn, body.style-80 .chip, body.style-80 .choice, body.style-80 .pick, body.style-80 .input, body.style-80 .nav, body.style-80 .tab, body.style-80 .bar, body.style-80 .bar > i, body.style-80 .slot { border-radius: 0 !important; }
+body.style-80 .topbar { background: #000; border-bottom: 2px solid #facc15; }
+body.style-80 .brand { color: #22d3ee; text-shadow: 0 0 6px #22d3ee; }
+body.style-80 .btn.primary { background: #facc15; color: #000; border-color: #fde047; }
+body.style-80 .btn:hover { background: #1d4ed8; border-color: #22d3ee; }
+body.style-80 .nav.on { background: #1d4ed8; color: #fde047; }
+body.style-80 .card h3 { color: #22d3ee; }
+body.style-80 .input, body.style-80 select.input { background: #000; }
+body.style-80 #root::after { content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 9999; background: repeating-linear-gradient(0deg, rgba(0, 0, 0, .18) 0 1px, transparent 1px 3px); }
+/* Années 2000 : boutons brillants, dégradés argentés, coins arrondis, fond clair. */
+body.style-2000 { --bg: #dfe8f3; --bg2: #eef3f9; --panel: #ffffff; --panel2: #f1f5fb; --line: #c3d0e2; --line2: #9fb3d1; --text: #1b2738; --muted: #4b5d78; --dim: #7186a3; --gold: #e07b00; --gold2: #c26a00; --accent: #2a6fdb; --radius: 14px; --font: Verdana, Tahoma, 'Trebuchet MS', sans-serif; color-scheme: light; }
+body.style-2000 .topbar { background: linear-gradient(180deg, #5d9cec 0%, #2a6fdb 55%, #1f5fc4 100%); border-bottom: 1px solid #174a99; color: #fff; }
+body.style-2000 .topbar .date span, body.style-2000 .brand small { color: #dbe8ff; }
+body.style-2000 .brand { color: #fff; text-shadow: 0 1px 0 rgba(0, 0, 0, .3); }
+body.style-2000 .card { box-shadow: 0 2px 6px rgba(30, 60, 110, .15); background: linear-gradient(180deg, #fff, #f4f8fd); }
+body.style-2000 .card.hl { background: linear-gradient(180deg, #fff6e8, #fff 60%); border-color: #f0b35c; }
+body.style-2000 .btn { background: linear-gradient(180deg, #ffffff 0%, #e6edf7 50%, #d5e0ef 51%, #e9f0f9 100%); border-color: #9fb3d1; color: #1b2738; }
+body.style-2000 .btn:hover { background: linear-gradient(180deg, #ffffff, #dbe7f7); border-color: #6f8fc0; }
+body.style-2000 .btn.primary { background: linear-gradient(180deg, #ffc46b 0%, #ff9d1c 50%, #f08700 51%, #ffb347 100%); color: #3a1f00; border-color: #d17400; }
+body.style-2000 .btn.ghost { background: transparent; border-color: transparent; }
+body.style-2000 .nav.on { background: linear-gradient(90deg, rgba(42, 111, 219, .18), rgba(42, 111, 219, .02)); color: #1f5fc4; }
+body.style-2000 .nav.on::before { background: #2a6fdb; }
+body.style-2000 .input, body.style-2000 select.input { background: #fff; }
+body.style-2000 .bar { background: #d7e1ee; }
+body.style-2000 .slot { background: #ffcf6b; box-shadow: none; }
+body.style-2000 .slot.off { background: rgba(255, 255, 255, .35); }
+body.style-2000 .chip.gold { color: #b35c00; }

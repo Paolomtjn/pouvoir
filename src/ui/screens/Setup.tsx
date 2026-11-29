@@ -1,7 +1,10 @@
 import { useMemo, useState, lazy, Suspense } from 'react';
 import countriesLib from 'i18n-iso-countries';
 import frLocale from 'i18n-iso-countries/langs/fr.json';
-import type { Avatar, Ideo } from '../../engine/types';
+import type { Avatar, Ideo, RoleId } from '../../engine/types';
+import { ROLES, LOBBY_SECTORS, UNIONS, REGIONS, LOCAL_CITIES } from '../../engine/roles2';
+import { LOBBIES } from '../../engine/societe';
+import { DEPTS } from '../../data/departements';
 import { randomAvatar, type PlayerSetup } from '../../engine/world';
 import { Rng, hashStr } from '../../engine/rng';
 import { WORLD, WORLD_PARTIES, EXTRA } from '../../data/world';
@@ -62,7 +65,11 @@ export default function Setup({ purpose, onDone, onBack, label }: { purpose: Pur
   const [pColor, setPColor] = useState('#8b5cf6');
   const [slogan, setSlogan] = useState('');
   const [program, setProgram] = useState<string[]>([]);
-  const [role, setRole] = useState<'politique' | 'journaliste'>('politique');
+  const [role, setRole] = useState<RoleId>('politique');
+  const [roleTarget, setRoleTarget] = useState('');
+  const [showRoles, setShowRoles] = useState(false);
+  const [prologue, setPrologue] = useState(false);
+  const newRole = role !== 'politique' && role !== 'journaliste';
   const [media, setMedia] = useState('monde');
   const [difficulty, setDifficulty] = useState('normal');
   const [random, setRandom] = useState(false);
@@ -113,6 +120,11 @@ export default function Setup({ purpose, onDone, onBack, label }: { purpose: Pur
       setup.role = 'journaliste';
       setup.media = media;
     }
+    if (newRole) {
+      setup.role = role;
+      setup.roleTarget = roleTarget || undefined;
+    }
+    if (who === 'custom' && prologue) setup.prologue = true;
     if (firstPlayer) setup.options = { difficulty, random, ...(twoPlayers ? { draft, traitor, coop, handicap } : {}) };
     onDone(setup);
   };
@@ -160,7 +172,25 @@ export default function Setup({ purpose, onDone, onBack, label }: { purpose: Pur
               <h2>Chef d'État</h2>
               <p className="muted">Tu diriges directement un pays : gouvernement, Parlement, budget, crises, diplomatie, guerres… et un curseur entre démocratie et dictature.</p>
             </button>
+            <button className={'pick bigpick' + (newRole || showRoles ? ' on' : '')} onClick={() => setShowRoles(!showRoles)}>
+              <span style={{ fontSize: 34 }}>🎭</span>
+              <h2>Un autre métier</h2>
+              <p className="muted">Directeur·rice de campagne, chef·fe syndical·e, patron·ne de presse, lobbyiste, juge, maire, préfet·e, leader d'un mouvement, Commission européenne… La politique vue d'ailleurs.</p>
+            </button>
           </div>
+          {(showRoles || newRole) && (
+            <div className="grid g3 fadein" style={{ marginTop: 14 }}>
+              {ROLES.map((r) => (
+                <button key={r.id} className={'pick' + (role === r.id ? ' on' : '')} onClick={() => { setMode('carriere'); setRole(r.id); setRoleTarget(''); setWho('custom'); setCountry('250'); }}>
+                  <span style={{ fontSize: 26 }}>{r.emoji}</span>
+                  <div style={{ minWidth: 0 }}>
+                    <b>{r.name}</b>
+                    <div className="tiny muted">{r.desc}</div>
+                  </div>
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       )}
 
@@ -353,10 +383,10 @@ export default function Setup({ purpose, onDone, onBack, label }: { purpose: Pur
       {stepName === 'C\'est parti' && (
         <div className="fadein card hl" style={{ marginTop: 20, maxWidth: 700 }}>
           <h1 style={{ fontSize: 26, marginBottom: 10 }}>Récapitulatif</h1>
-          <p>Mode : <b>{mode === 'nation' ? 'Chef d\'État' : 'Carrière politique'}</b></p>
+          <p>Mode : <b>{mode === 'nation' ? 'Chef d\'État' : newRole ? ROLES.find((r) => r.id === role)?.name : role === 'journaliste' ? 'Journaliste politique' : 'Carrière politique'}</b></p>
           <p>Pays : <b>{flag(a2of(country))} {countryName(country)}</b></p>
           <p>Personnage : <b>{who === 'real' ? (mode === 'nation' ? row?.[4] : FR_POLS.find((p) => p.id === realId)?.name) : `${name} (${BACKGROUNDS.find((b) => b.id === bg)?.name})`}</b></p>
-          {mode === 'carriere' && who === 'custom' && <p>Parti : <b>{partyMode === 'join' ? parties.find((p) => p.id === joinParty)?.name : `${pName} (${pShort})`}</b></p>}
+          {mode === 'carriere' && who === 'custom' && role === 'politique' && <p>Parti : <b>{partyMode === 'join' ? parties.find((p) => p.id === joinParty)?.name : `${pName} (${pShort})`}</b></p>}
           {role === 'journaliste' && (
             <div style={{ marginTop: 10 }}>
               <label className="lbl">Ton média</label>
@@ -364,6 +394,12 @@ export default function Setup({ purpose, onDone, onBack, label }: { purpose: Pur
                 {FR_MEDIAS.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
               </select>
             </div>
+          )}
+          {newRole && <RoleTargetPicker role={role} value={roleTarget} onChange={setRoleTarget} />}
+          {who === 'custom' && (
+            <label className="row small" style={{ gap: 8, marginTop: 12, cursor: 'pointer' }}>
+              <input type="checkbox" checked={prologue} onChange={(e) => setPrologue(e.target.checked)} /> Jouer d'abord le prologue : une année dans ton ancien métier ({BACKGROUNDS.find((b) => b.id === bg)?.name}), avec des choix qui façonnent ton personnage
+            </label>
           )}
           {firstPlayer && (
             <div style={{ marginTop: 14 }}>
@@ -391,4 +427,31 @@ export default function Setup({ purpose, onDone, onBack, label }: { purpose: Pur
       )}
     </div>
   );
+}
+
+/** 2B : ce que le métier choisi doit cibler (candidat, syndicat, média, secteur, territoire, département…). */
+function RoleTargetPicker({ role, value, onChange }: { role: RoleId; value: string; onChange: (v: string) => void }) {
+  const sel = (label: string, opts: [string, string][], hint?: string) => (
+    <div style={{ marginTop: 10 }}>
+      <label className="lbl">{label}</label>
+      <select className="input" value={value} onChange={(e) => onChange(e.target.value)} style={{ maxWidth: 360 }}>
+        <option value="">Au choix du jeu</option>
+        {opts.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+      </select>
+      {hint && <p className="tiny muted" style={{ marginTop: 4 }}>{hint}</p>}
+    </div>
+  );
+  if (role === 'directeur') return sel('Le candidat que tu fais élire', FR_CANDIDATES.map((c) => [c.pol, FR_POLS.find((p) => p.id === c.pol)?.name ?? c.pol]), 'Il est géré par l\'ordinateur : il suit tes conseils… s\'il te fait confiance.');
+  if (role === 'syndicaliste') return sel('Ton syndicat', UNIONS.map((id) => [id, LOBBIES.find((l) => l.id === id)?.name ?? id]), 'L\'organisation existe ; tout ce qui t\'arrive dans le jeu est fictif.');
+  if (role === 'patron_presse') return sel('Le média que tu diriges', FR_MEDIAS.map((m) => [m.id, m.name]));
+  if (role === 'lobbyiste') return sel('Le secteur que tu défends', LOBBY_SECTORS.map((x) => [x.id, x.name.charAt(0).toUpperCase() + x.name.slice(1)]));
+  if (role === 'elu_local') return sel('Ta ville ou ta région', [...LOCAL_CITIES.map((c) => ['ville:' + c, 'Mairie de ' + c] as [string, string]), ...REGIONS.map((r) => ['region:' + r, 'Région ' + r] as [string, string])]);
+  if (role === 'prefet') return sel('Ton département', DEPTS.map((d) => [d.code, `${d.name} (${d.code})`]));
+  if (role === 'mouvement') return (
+    <div style={{ marginTop: 10 }}>
+      <label className="lbl">Le nom de ton mouvement</label>
+      <input className="input" style={{ maxWidth: 360 }} value={value} onChange={(e) => onChange(e.target.value)} placeholder="Ex : Colère commune" />
+    </div>
+  );
+  return null;
 }

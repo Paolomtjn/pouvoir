@@ -3,6 +3,11 @@ import { create } from 'zustand';
 import type { Action, GameState } from './engine/types';
 import { applySetupOptions } from './engine/v4';
 import { makeJournalist } from './engine/roles';
+import { makeRole } from './engine/roles2';
+import { fastForwardInWorker } from './simClient';
+import { compactState } from './engine/compact';
+import { packSave, unpackSave, diffState, snapOf, applyDelta, deltaEmpty, type NetSnap } from './saveCodec';
+import { startPrologue } from './engine/prologue';
 import { createGame, addPlayer, type PlayerSetup } from './engine/world';
 import { advanceDay, applyAction, blockers, type ActResult } from './engine/sim';
 import { migrate } from './engine/v2';
@@ -50,13 +55,16 @@ interface Store {
   ffSummary: { from: number; to: number; lines: string[] } | null;
   undoSnap: string | null;
   undo: () => void;
-  restorePoint: (json: string) => void;
+  restorePoint: (packed: unknown) => void;
   focus: boolean;
 }
 
 const SAVE_KEY = 'pouvoir_save_v1';
 let loop: ReturnType<typeof setTimeout> | null = null;
 let lastBroadcast = 0;
+// 2R-09 : photo du dernier état envoyé, pour n'envoyer que ce qui a changé
+let netSnap: NetSnap | null = null;
+let netCount = 0;
 let broadcastTimer: ReturnType<typeof setTimeout> | null = null;
 let reqId = 0;
 const pending = new Map<number, (r: ActResult) => void>();
@@ -68,13 +76,24 @@ export const useGame = create<Store>((set, get) => {
     const { role, transport, s } = get();
     if (role !== 'host' || !transport || !s) return;
     const now = Date.now();
-    const send = () => {
+    const send = (full: boolean) => {
       lastBroadcast = Date.now();
       broadcastTimer = null;
-      transport.send({ type: 'state', s: get().s });
+      const cur = get().s;
+      if (!cur) return;
+      netCount++;
+      // un état complet de temps en temps (et sur demande), sinon seulement les changements
+      if (full || !netSnap || netCount % 20 === 0) {
+        netSnap = snapOf(cur);
+        transport.send({ type: 'state', s: cur });
+      } else {
+        const d = diffState(cur, netSnap);
+        if (!deltaEmpty(d)) transport.send({ type: 'delta', d });
+      }
     };
-    if (force || now - lastBroadcast > 450) send();
-    else if (!broadcastTimer) broadcastTimer = setTimeout(send, 450 - (now - lastBroadcast));
+    if (force) send(true);
+    else if (now - lastBroadcast > 450) send(false);
+    else if (!broadcastTimer) broadcastTimer = setTimeout(() => send(false), 450 - (now - lastBroadcast));
   };
 
   const stopLoop = () => {
@@ -135,6 +154,8 @@ export const useGame = create<Store>((set, get) => {
       if (s.players.length < 2) {
         addPlayer(s, msg.setup, 'p2');
         if (msg.setup.role === 'journaliste') makeJournalist(s, s.players[1], msg.setup.media ?? 'monde');
+        else if (msg.setup.role && msg.setup.role !== 'politique') makeRole(s, s.players[1], msg.setup.role, msg.setup.roleTarget);
+        if (msg.setup.prologue && msg.setup.custom) startPrologue(s, s.players[1]);
         get().notify(`${msg.setup.pseudo || 'Le joueur 2'} a rejoint la partie !`);
         set({ screen: 'game' });
       }
@@ -157,6 +178,12 @@ export const useGame = create<Store>((set, get) => {
   const handleClientMessage = (msg: any) => {
     if (msg.type === 'state') {
       set({ s: msg.s, screen: 'game' });
+      autoElection();
+      bump();
+    } else if (msg.type === 'delta') {
+      const cur = get().s;
+      if (!cur) return; // l'état complet arrivera au prochain envoi
+      set({ s: applyDelta(cur, msg.d), screen: 'game' });
       autoElection();
       bump();
     } else if (msg.type === 'welcome') {
@@ -269,7 +296,9 @@ export const useGame = create<Store>((set, get) => {
       set({ s: migrate(JSON.parse(snap)), undoSnap: null });
       get().notify('Dernière décision annulée.');
     },
-    restorePoint: (json) => {
+    restorePoint: async (packed) => {
+      const json = await unpackSave(packed);
+      if (!json) return get().notify('Ce point de retour est illisible sur cet appareil.');
       stopLoop();
       set({ s: migrate(JSON.parse(json)), running: false, overlay: null } as any);
       get().save();
@@ -278,29 +307,45 @@ export const useGame = create<Store>((set, get) => {
     focus: false,
     ffSummary: null,
     // 2E-08 : l'avance rapide intelligente, jusqu'au prochain moment important
-    fastForward: (maxDays = 60) => {
+    fastForward: async (maxDays = 60) => {
       const st = get();
-      const s = st.s;
-      if (!s || (st.role !== 'solo' && st.role !== 'hotseat')) return;
+      const s0 = st.s;
+      if (!s0 || (st.role !== 'solo' && st.role !== 'hotseat') || (st as any).ffBusy) return;
       stopLoop();
       set({ running: false });
+      const me0 = s0.players.find((p) => p.id === st.me)!;
+      const pol0 = s0.pols[me0.polId];
+      const c0 = s0.countries[me0.countryId];
+      const b = { day: s0.day, noto: pol0.notoriete, symp: pol0.sympathie, poll: pollOf(s0, pol0.id), appr: c0.approval, news: s0.news.length, el: s0.elections.length };
+      const P = s0.fr.pres;
+      const keyDays = [P.round1, P.round2, P.parrClose, P.debatT2 ?? -1, ...(P.debates ?? [])];
+      for (const p of s0.players) p.ready = true;
+      // 2R-01 : d'abord dans le fil séparé (l'écran reste fluide), sinon dans le fil principal
+      set({ ffBusy: true } as any);
+      const fromWorker = await fastForwardInWorker({ s: s0, me: st.me, maxDays, keyDays });
+      set({ ffBusy: false } as any);
+      if (get().s !== s0) return; // la partie a changé entre-temps
+      let s = s0;
+      if (fromWorker) {
+        s = fromWorker;
+        set({ s });
+        autoElection();
+      } else {
+        const key = new Set(keyDays);
+        for (let i = 0; i < maxDays; i++) {
+          if (!canRun(s)) break;
+          if (i > 0 && key.has(s.day + 1)) break;
+          advanceDay(s);
+          autoElection();
+          if (get().overlay) break;
+        }
+      }
       const me = s.players.find((p) => p.id === st.me)!;
       const pol = s.pols[me.polId];
       const c = s.countries[me.countryId];
-      const b = { day: s.day, noto: pol.notoriete, symp: pol.sympathie, poll: pollOf(s, pol.id), appr: c.approval, news: s.news.length, el: s.elections.length };
-      const P = s.fr.pres;
-      const key = new Set([P.round1, P.round2, P.parrClose, P.debatT2 ?? -1, ...(P.debates ?? [])]);
-      for (const p of s.players) p.ready = true;
-      for (let i = 0; i < maxDays; i++) {
-        if (!canRun(s)) break;
-        if (i > 0 && key.has(s.day + 1)) break;
-        advanceDay(s);
-        autoElection();
-        if (get().overlay) break;
-      }
       const news = s.news.slice(0, Math.max(0, s.news.length - b.news)).filter((n) => n.countryId === me.countryId).slice(0, 5);
       const lines = [
-        `${s.day - b.day} jours passés.`,
+        s.day - b.day > 1 ? `${s.day - b.day} jours passés.` : s.day - b.day === 1 ? '1 jour passé.' : 'Une décision t\'attend avant d\'avancer.',
         `Notoriété ${Math.round(b.noto)} → ${Math.round(pol.notoriete)} · Opinion ${Math.round(b.symp)} → ${Math.round(pol.sympathie)}${b.poll ? ` · Sondage ${b.poll} % → ${pollOf(s, pol.id)} %` : ''}${me.countryId && s.govs[me.countryId] ? ` · Popularité ${Math.round(b.appr)} % → ${Math.round(c.approval)} %` : ''}.`,
         ...news.map((n) => `📰 ${n.title}`),
         s.elections.length > b.el ? '🗳️ Une élection a eu lieu.' : '',
@@ -364,6 +409,7 @@ export const useGame = create<Store>((set, get) => {
     save: () => {
       const { s, role } = get();
       if (!s || role === 'client') return;
+      compactState(s); // 2R-09 : on retire ce qui ne sert plus avant d'écrire
       const json = JSON.stringify(s);
       const mode = role === 'hotseat' ? 'hotseat' : 'solo';
       try {
@@ -372,11 +418,12 @@ export const useGame = create<Store>((set, get) => {
       } catch {
         /* stockage plein : la copie IndexedDB prend le relais */
       }
-      idbSet('autosave', json).catch(() => {});
-      // 2Q-07 : des points de retour sur les dernières semaines
+      const packed = packSave(json);
+      packed.then((v) => idbSet('autosave', v)).catch(() => {});
+      // 2Q-07 : des points de retour sur les dernières semaines (compressés eux aussi)
       if (s.day % 7 === 0 && s.day !== (get() as any)._lastPoint) {
         (get() as any)._lastPoint = s.day;
-        idbGet<{ day: number; json: string }[]>('retours').then((list) => idbSet('retours', [{ day: s.day, json }, ...(list ?? []).filter((x) => x.day !== s.day)].slice(0, 4))).catch(() => {});
+        packed.then((v) => idbGet<{ day: number; json: unknown }[]>('retours').then((list) => idbSet('retours', [{ day: s.day, json: v }, ...(list ?? []).filter((x) => x.day !== s.day)].slice(0, 4)))).catch(() => {});
       }
       idbSet('autosave_mode', mode).catch(() => {});
       persistStorage();
@@ -423,7 +470,7 @@ export async function saveToSlot(n: number, name?: string) {
   if (!s || role === 'client') return false;
   const pl = s.players[0];
   const meta: SlotMeta = { slot: n, name: name || `${s.pols[pl.polId].name} — ${s.countries[pl.countryId].name}`, date: fmtDay(s, s.day), savedAt: Date.now(), pseudo: s.players.map((p) => p.pseudo).join(' & '), mode: role === 'hotseat' ? 'hotseat' : 'solo' };
-  await idbSet(`slot_${n}`, JSON.stringify(s));
+  await idbSet(`slot_${n}`, await packSave(JSON.stringify(compactState(s))));
   await idbSet(`slot_${n}_meta`, meta);
   return true;
 }
@@ -436,7 +483,7 @@ export function loadState(s0: GameState, hotseat: boolean) {
   useGame.getState().save();
 }
 export async function loadSlot(n: number) {
-  const raw = await idbGet<string>(`slot_${n}`);
+  const raw = await unpackSave(await idbGet(`slot_${n}`));
   const meta = await idbGet<SlotMeta>(`slot_${n}_meta`);
   if (!raw) return false;
   loadState(JSON.parse(raw), meta?.mode === 'hotseat');
@@ -490,7 +537,7 @@ export async function importSave(file: File) {
 export async function loadAuto(): Promise<boolean> {
   if (useGame.getState().load()) return true;
   try {
-    const raw = await idbGet<string>('autosave');
+    const raw = await unpackSave(await idbGet('autosave'));
     if (!raw) return false;
     loadState(JSON.parse(raw), (await idbGet<string>('autosave_mode')) === 'hotseat');
     return true;

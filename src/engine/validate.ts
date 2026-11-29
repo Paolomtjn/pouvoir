@@ -1,7 +1,7 @@
 // 2R-10 · Le validateur de contenu : vérifie les fichiers de données et les packs avant de jouer.
 // Utilisé par « npm run check:data » et à l'import d'un pack d'actualité (2A-50).
-const FX_KEYS = new Set(['symp', 'cred', 'noto', 'seg', 'money', 'approval', 'democracy', 'stability', 'momentum', 'enthusiasm', 'tension', 'growth', 'deficit', 'unemployment', 'cohesion', 'members', 'elus', 'confidence', 'fatigue', 'promise', 'stats', 'topic', 'rival', 'rel', 'grudge', 'news', 'newsCat', 'newsTone', 'flag']);
-const COND_KEYS = new Set(['country', 'dateFrom', 'dateTo', 'minYear', 'maxYear', 'minNoto', 'maxNoto', 'hasParty', 'candidate', 'campaign', 'minTension', 'minApproval', 'maxApproval', 'minDemocracy', 'maxDemocracy', 'flag', 'notFlag', 'mandate', 'minDebt', 'minOil']);
+const FX_KEYS = new Set(['symp', 'cred', 'noto', 'seg', 'money', 'approval', 'democracy', 'stability', 'momentum', 'enthusiasm', 'tension', 'growth', 'deficit', 'unemployment', 'cohesion', 'members', 'elus', 'confidence', 'fatigue', 'promise', 'stats', 'topic', 'rival', 'rel', 'grudge', 'news', 'newsCat', 'newsTone', 'flag', 'kpi']);
+const COND_KEYS = new Set(['country', 'dateFrom', 'dateTo', 'minYear', 'maxYear', 'minNoto', 'maxNoto', 'hasParty', 'candidate', 'campaign', 'minTension', 'minApproval', 'maxApproval', 'minDemocracy', 'maxDemocracy', 'flag', 'notFlag', 'mandate', 'minDebt', 'minOil', 'role', 'minKpi', 'maxKpi']);
 const WHO = new Set(['any', 'candidat', 'chef', 'maire', 'depute', 'opposant']);
 const SEGS = new Set(['ouvriers', 'employes', 'intermediaires', 'cadres', 'artisans', 'agriculteurs', 'retraites', 'jeunes', 'precaires']);
 

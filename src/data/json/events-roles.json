@@ -1,0 +1,1481 @@
+{
+ "_doc": "Les événements des nouveaux métiers (2B-03 à 2B-14). Chaque événement est réservé à un métier (conditions.role) et marqué role_<métier>. L'effet « kpi » modifie les jauges du métier. Tous les personnages inventés et toutes les affaires sont fictifs.",
+ "events": [
+  {
+   "id": "ro_dir_gaffe",
+   "who": "any",
+   "weight": 1,
+   "cooldown": 45,
+   "tags": [
+    "role_directeur"
+   ],
+   "conditions": {
+    "role": "directeur"
+   },
+   "from": "dircom",
+   "role": "Cellule riposte",
+   "subject": "{cible} a fait une gaffe en direct",
+   "body": [
+    "Sur un plateau, {cible} a lâché une phrase maladroite sur les retraités. Les réseaux s'enflamment.",
+    "En meeting, {cible} a confondu deux villes. La vidéo tourne partout."
+   ],
+   "choices": [
+    {
+     "id": "assumer",
+     "label": "Faire assumer la phrase",
+     "tag": "Aplomb",
+     "text": "{cible} assume. Les militants adorent, les indécis moins.",
+     "effects": {
+      "kpi": {
+       "confiance": 2
+      },
+      "momentum": 0
+     }
+    },
+    {
+     "id": "excuses",
+     "label": "Faire présenter des excuses",
+     "tag": "Humilité",
+     "text": "Des excuses rapides : l'affaire retombe vite.",
+     "effects": {
+      "kpi": {
+       "confiance": -2
+      }
+     }
+    },
+    {
+     "id": "contre",
+     "label": "Lancer une contre-attaque sur un rival",
+     "tag": "Diversion",
+     "text": "Tu détournes l'attention vers {rival}. Ça marche… cette fois.",
+     "effects": {
+      "kpi": {
+       "confiance": 1
+      },
+      "rival": {
+       "symp": -2
+      }
+     },
+     "risk": {
+      "chance": 0.3,
+      "text": "La manœuvre se voit : les médias parlent de diversion grossière.",
+      "effects": {
+       "kpi": {
+        "confiance": -4
+       }
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "ro_dir_rival",
+   "who": "any",
+   "weight": 1,
+   "cooldown": 120,
+   "tags": [
+    "role_directeur"
+   ],
+   "conditions": {
+    "role": "directeur"
+   },
+   "from": "Un message privé",
+   "role": "Proposition",
+   "subject": "Le directeur de campagne de {rival} veut te débaucher",
+   "body": "{nom}, qui dirige la campagne de {rival}, te propose de passer chez eux. Un meilleur salaire, et un candidat qui écoute davantage.",
+   "choices": [
+    {
+     "id": "rester",
+     "label": "Rester fidèle à {cible}",
+     "tag": "Loyauté",
+     "text": "Tu refuses. {cible} l'apprend et t'en est reconnaissant·e.",
+     "effects": {
+      "kpi": {
+       "confiance": 8
+      }
+     }
+    },
+    {
+     "id": "negocier",
+     "label": "T'en servir pour obtenir plus de moyens",
+     "tag": "Malin",
+     "text": "{cible} t'accorde plus de budget pour te garder.",
+     "effects": {
+      "kpi": {
+       "budget": 0.5,
+       "confiance": -3
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "ro_dir_sondage",
+   "who": "any",
+   "weight": 1,
+   "cooldown": 45,
+   "tags": [
+    "role_directeur"
+   ],
+   "conditions": {
+    "role": "directeur",
+    "maxKpi": {
+     "poll": 12
+    }
+   },
+   "from": "Ton équipe",
+   "role": "Sondages",
+   "subject": "Un sondage catastrophe pour {cible}",
+   "body": "Un sondage place {cible} en net recul. L'équipe panique, la presse parle de « campagne en perdition ».",
+   "choices": [
+    {
+     "id": "cap",
+     "label": "Garder le cap",
+     "tag": "Sang-froid",
+     "text": "Tu rassures l'équipe : un sondage n'est pas une élection.",
+     "effects": {
+      "kpi": {
+       "confiance": 3
+      }
+     }
+    },
+    {
+     "id": "virage",
+     "label": "Changer de stratégie",
+     "tag": "Audace",
+     "text": "Nouveau slogan, nouveaux thèmes : un pari risqué.",
+     "effects": {
+      "momentum": 0.01,
+      "kpi": {
+       "confiance": -2
+      }
+     },
+     "risk": {
+      "chance": 0.4,
+      "text": "Le virage est mal compris : on parle de campagne qui zigzague.",
+      "effects": {
+       "kpi": {
+        "confiance": -5
+       }
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "ro_co_debat",
+   "who": "any",
+   "weight": 1,
+   "cooldown": 60,
+   "tags": [
+    "role_conseiller_ombre"
+   ],
+   "conditions": {
+    "role": "conseiller_ombre"
+   },
+   "from": "secretaire",
+   "role": "Agenda",
+   "subject": "Deux de tes clients s'affrontent en débat",
+   "body": "Ce soir, deux personnalités que tu conseilles débattent l'une contre l'autre. Chacune compte sur toi pour la préparer.",
+   "choices": [
+    {
+     "id": "un",
+     "label": "Préparer à fond un seul des deux",
+     "tag": "Choix",
+     "text": "L'autre client comprend vite que tu l'as délaissé.",
+     "effects": {
+      "kpi": {
+       "honoraires": 0.2,
+       "reputation": -3,
+       "risque": 6
+      }
+     }
+    },
+    {
+     "id": "deux",
+     "label": "Préparer les deux, sans rien dire",
+     "tag": "Risque",
+     "text": "Personne ne s'en rend compte… pour l'instant.",
+     "effects": {
+      "kpi": {
+       "honoraires": 0.3,
+       "risque": 12
+      }
+     },
+     "risk": {
+      "chance": 0.3,
+      "text": "Une fuite : tes deux clients découvrent que tu les préparais l'un contre l'autre.",
+      "effects": {
+       "kpi": {
+        "reputation": -15,
+        "risque": 5
+       }
+      }
+     }
+    },
+    {
+     "id": "aucun",
+     "label": "Te retirer pour ce débat",
+     "tag": "Prudence",
+     "text": "Tu restes à l'écart. Pas d'honoraires, mais pas de risque.",
+     "effects": {
+      "kpi": {
+       "risque": -8
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "ro_co_etranger",
+   "who": "any",
+   "weight": 1,
+   "cooldown": 150,
+   "tags": [
+    "role_conseiller_ombre"
+   ],
+   "conditions": {
+    "role": "conseiller_ombre"
+   },
+   "from": "Un intermédiaire",
+   "role": "Proposition discrète",
+   "subject": "Un régime étranger veut tes services",
+   "body": "Un intermédiaire propose une mission très bien payée pour améliorer l'image d'un pays étranger peu démocratique.",
+   "choices": [
+    {
+     "id": "oui",
+     "label": "Accepter la mission",
+     "tag": "Argent",
+     "text": "Une mission très lucrative… et embarrassante si elle sort.",
+     "effects": {
+      "kpi": {
+       "honoraires": 1.5,
+       "risque": 20
+      }
+     },
+     "risk": {
+      "chance": 0.25,
+      "text": "Un journaliste révèle ton contrat. Scandale.",
+      "effects": {
+       "kpi": {
+        "honoraires": 1,
+        "reputation": -25
+       }
+      }
+     }
+    },
+    {
+     "id": "non",
+     "label": "Refuser",
+     "tag": "Éthique",
+     "text": "Tu refuses. Ta réputation de sérieux se renforce.",
+     "effects": {
+      "kpi": {
+       "reputation": 4
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "ro_co_livre",
+   "who": "any",
+   "weight": 1,
+   "cooldown": 300,
+   "tags": [
+    "role_conseiller_ombre"
+   ],
+   "conditions": {
+    "role": "conseiller_ombre"
+   },
+   "from": "Une maison d'édition",
+   "role": "Proposition",
+   "subject": "Un éditeur veut tes mémoires de communicant",
+   "body": "Un éditeur te propose d'écrire un livre sur les coulisses de la politique.",
+   "choices": [
+    {
+     "id": "reveler",
+     "label": "Tout raconter",
+     "tag": "Best-seller",
+     "text": "Le livre se vend très bien, mais plus aucun politique ne veut te parler.",
+     "effects": {
+      "kpi": {
+       "honoraires": 0.8,
+       "reputation": -12
+      },
+      "noto": 5
+     }
+    },
+    {
+     "id": "discret",
+     "label": "Un livre sans noms",
+     "tag": "Discrétion",
+     "text": "Un livre élégant, sans révélations. Il se vend correctement.",
+     "effects": {
+      "kpi": {
+       "honoraires": 0.3,
+       "reputation": 3
+      }
+     }
+    },
+    {
+     "id": "non",
+     "label": "Refuser",
+     "tag": "Silence",
+     "text": "Tu restes dans l'ombre : c'est ton métier.",
+     "effects": {
+      "kpi": {
+       "reputation": 2
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "ro_sy_accord_seul",
+   "who": "any",
+   "weight": 1,
+   "cooldown": 90,
+   "tags": [
+    "role_syndicaliste"
+   ],
+   "conditions": {
+    "role": "syndicaliste"
+   },
+   "from": "Ta direction",
+   "role": "{cible}",
+   "subject": "Un autre syndicat signe seul avec le gouvernement",
+   "body": "Pendant que tu mobilises, un syndicat concurrent signe un accord avec le gouvernement. On t'accuse d'être isolé·e.",
+   "choices": [
+    {
+     "id": "denoncer",
+     "label": "Dénoncer un accord au rabais",
+     "tag": "Combat",
+     "text": "Ta base te suit, l'opinion trouve que tu fais de la surenchère.",
+     "effects": {
+      "kpi": {
+       "mobilisation": 6,
+       "credibilite": -3
+      }
+     }
+    },
+    {
+     "id": "rejoindre",
+     "label": "Rejoindre la table des négociations",
+     "tag": "Pragmatisme",
+     "text": "Tu rejoins la table et arraches un petit plus.",
+     "effects": {
+      "kpi": {
+       "acquis": 1,
+       "mobilisation": -8,
+       "credibilite": 2
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "ro_sy_patron",
+   "who": "any",
+   "weight": 1,
+   "cooldown": 120,
+   "tags": [
+    "role_syndicaliste"
+   ],
+   "conditions": {
+    "role": "syndicaliste"
+   },
+   "from": "Un message privé",
+   "role": "Invitation",
+   "subject": "Un grand patron te propose un dîner discret",
+   "body": "{nom}, patron d'un grand groupe (fictif), propose un dîner sans témoins pour « trouver une sortie de crise ».",
+   "choices": [
+    {
+     "id": "accepter",
+     "label": "Y aller",
+     "tag": "Dialogue",
+     "text": "Le dîner débloque un accord dans plusieurs usines.",
+     "effects": {
+      "kpi": {
+       "acquis": 1,
+       "credibilite": -2
+      }
+     },
+     "risk": {
+      "chance": 0.3,
+      "text": "Une photo du dîner fuite : ta base crie à la trahison.",
+      "effects": {
+       "kpi": {
+        "credibilite": -10,
+        "adherents": -20
+       }
+      }
+     }
+    },
+    {
+     "id": "refuser",
+     "label": "Refuser : tout se discute en public",
+     "tag": "Transparence",
+     "text": "Ta base apprécie ta droiture.",
+     "effects": {
+      "kpi": {
+       "credibilite": 3
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "ro_sy_tv",
+   "who": "any",
+   "weight": 1,
+   "cooldown": 60,
+   "tags": [
+    "role_syndicaliste"
+   ],
+   "conditions": {
+    "role": "syndicaliste"
+   },
+   "from": "{media}",
+   "role": "Invitation",
+   "subject": "Débat télévisé face au ministre du Travail",
+   "body": "Une grande chaîne t'invite à débattre en direct avec le ministre du Travail.",
+   "choices": [
+    {
+     "id": "chiffres",
+     "label": "Venir avec des chiffres précis",
+     "tag": "Sérieux",
+     "text": "Tu marques des points : même les éditorialistes le reconnaissent.",
+     "effects": {
+      "kpi": {
+       "credibilite": 6
+      },
+      "noto": 3
+     },
+     "risk": {
+      "chance": 0.2,
+      "text": "Le ministre te prend en défaut sur un chiffre. Moment difficile.",
+      "effects": {
+       "kpi": {
+        "credibilite": -5
+       }
+      }
+     }
+    },
+    {
+     "id": "colere",
+     "label": "Porter la colère des salariés",
+     "tag": "Émotion",
+     "text": "Ton coup de gueule devient viral.",
+     "effects": {
+      "kpi": {
+       "mobilisation": 6,
+       "credibilite": -1
+      },
+      "noto": 4
+     }
+    },
+    {
+     "id": "refuser",
+     "label": "Refuser le débat",
+     "tag": "Boycott",
+     "text": "Tu refuses : « on ne débat pas avec ceux qui ne nous écoutent pas ».",
+     "effects": {
+      "kpi": {
+       "mobilisation": 2,
+       "credibilite": -3
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "ro_pp_elysee",
+   "who": "any",
+   "weight": 1,
+   "cooldown": 90,
+   "tags": [
+    "role_patron_presse"
+   ],
+   "conditions": {
+    "role": "patron_presse"
+   },
+   "from": "Un conseiller de l'Élysée",
+   "role": "Coup de fil",
+   "subject": "L'Élysée se plaint de ta une",
+   "body": "Un conseiller du chef de l'État appelle : ta dernière une est « inacceptable ». Il sous-entend que les annonces publiques pourraient aller ailleurs.",
+   "choices": [
+    {
+     "id": "tenir",
+     "label": "Tenir bon",
+     "tag": "Indépendance",
+     "text": "Tu racontes l'appel dans ton édito. Les lecteurs adorent.",
+     "effects": {
+      "kpi": {
+       "credibilite": 6,
+       "influence": 3,
+       "finances": -0.5
+      }
+     }
+    },
+    {
+     "id": "apaiser",
+     "label": "Promettre une une plus « équilibrée »",
+     "tag": "Prudence",
+     "text": "L'Élysée est apaisé ; ta rédaction beaucoup moins.",
+     "effects": {
+      "kpi": {
+       "credibilite": -6,
+       "finances": 0.3
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "ro_pp_greve",
+   "who": "any",
+   "weight": 1,
+   "cooldown": 120,
+   "tags": [
+    "role_patron_presse"
+   ],
+   "conditions": {
+    "role": "patron_presse",
+    "maxKpi": {
+     "credibilite": 45
+    }
+   },
+   "from": "La société des journalistes",
+   "role": "Ta rédaction",
+   "subject": "La rédaction vote une motion de défiance",
+   "body": "La société des journalistes te reproche de privilégier l'audience à l'information.",
+   "choices": [
+    {
+     "id": "ecouter",
+     "label": "Écouter et changer de cap",
+     "tag": "Dialogue",
+     "text": "Moins de unes racoleuses : la rédaction se calme.",
+     "effects": {
+      "kpi": {
+       "credibilite": 6,
+       "audience": -4
+      }
+     }
+    },
+    {
+     "id": "passer",
+     "label": "Passer en force",
+     "tag": "Autorité",
+     "text": "Grève de la rédaction : le journal ne sort pas pendant trois jours.",
+     "effects": {
+      "kpi": {
+       "audience": -8,
+       "finances": -0.8
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "ro_pp_exclu",
+   "who": "any",
+   "weight": 1,
+   "cooldown": 75,
+   "tags": [
+    "role_patron_presse"
+   ],
+   "conditions": {
+    "role": "patron_presse"
+   },
+   "from": "Une source anonyme",
+   "role": "Document",
+   "subject": "Un document explosif arrive à la rédaction",
+   "body": "Une source envoie un document sur {rival}. Il a l'air authentique, mais rien n'est encore vérifié.",
+   "choices": [
+    {
+     "id": "publier",
+     "label": "Publier tout de suite",
+     "tag": "Scoop",
+     "text": "Le scoop fait le tour du pays.",
+     "effects": {
+      "kpi": {
+       "audience": 12,
+       "influence": 5
+      },
+      "rival": {
+       "symp": -4
+      }
+     },
+     "risk": {
+      "chance": 0.35,
+      "text": "Le document était faux. Excuses publiques et procès.",
+      "effects": {
+       "kpi": {
+        "credibilite": -15,
+        "finances": -1
+       }
+      }
+     }
+    },
+    {
+     "id": "verifier",
+     "label": "Vérifier pendant une semaine",
+     "tag": "Rigueur",
+     "text": "Le document est solide. Ton enquête est irréprochable.",
+     "effects": {
+      "kpi": {
+       "audience": 6,
+       "credibilite": 6
+      },
+      "rival": {
+       "symp": -3
+      }
+     }
+    },
+    {
+     "id": "jeter",
+     "label": "Ne rien publier",
+     "tag": "Prudence",
+     "text": "Un concurrent le publie à ta place.",
+     "effects": {
+      "kpi": {
+       "audience": -3
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "ro_lo_amendement",
+   "who": "any",
+   "weight": 1,
+   "cooldown": 90,
+   "tags": [
+    "role_lobbyiste"
+   ],
+   "conditions": {
+    "role": "lobbyiste"
+   },
+   "from": "Un message privé",
+   "role": "Assemblée nationale",
+   "subject": "Un député propose de déposer « ton » amendement",
+   "body": "{nom}, député·e, accepte de déposer un amendement rédigé par ton cabinet. Il·elle te demande juste de « l'aider » pour sa campagne.",
+   "choices": [
+    {
+     "id": "aider",
+     "label": "Financer discrètement sa campagne",
+     "tag": "Tentation",
+     "text": "L'amendement passe. Mais c'est illégal…",
+     "effects": {
+      "kpi": {
+       "victoires": 1,
+       "discretion": -15,
+       "budget": -0.3
+      }
+     },
+     "risk": {
+      "chance": 0.3,
+      "text": "La presse découvre le financement. Enquête ouverte.",
+      "effects": {
+       "kpi": {
+        "discretion": -30,
+        "reseau": -15
+       }
+      }
+     }
+    },
+    {
+     "id": "legal",
+     "label": "Lui fournir seulement des notes techniques",
+     "tag": "Légal",
+     "text": "Il dépose l'amendement quand même. Il ne passe pas, mais tout est propre.",
+     "effects": {
+      "kpi": {
+       "reseau": 4
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "ro_lo_ong",
+   "who": "any",
+   "weight": 1,
+   "cooldown": 120,
+   "tags": [
+    "role_lobbyiste"
+   ],
+   "conditions": {
+    "role": "lobbyiste"
+   },
+   "from": "Une ONG",
+   "role": "Transparence",
+   "subject": "Une ONG révèle tes rendez-vous",
+   "body": "Une association anti-corruption publie la liste de tes rendez-vous avec des ministres. Les réseaux s'emparent du sujet.",
+   "choices": [
+    {
+     "id": "assumer",
+     "label": "Assumer : « c'est mon métier, et c'est déclaré »",
+     "tag": "Franchise",
+     "text": "Ta transparence passe plutôt bien.",
+     "effects": {
+      "kpi": {
+       "discretion": -5,
+       "reseau": 2
+      }
+     }
+    },
+    {
+     "id": "silence",
+     "label": "Faire profil bas",
+     "tag": "Discrétion",
+     "text": "Tu disparais des radars quelques semaines.",
+     "effects": {
+      "kpi": {
+       "discretion": 6,
+       "reseau": -4
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "ro_lo_client",
+   "who": "any",
+   "weight": 1,
+   "cooldown": 90,
+   "tags": [
+    "role_lobbyiste"
+   ],
+   "conditions": {
+    "role": "lobbyiste",
+    "maxKpi": {
+     "victoires": 0
+    }
+   },
+   "from": "Ton client",
+   "role": "{cible}",
+   "subject": "Ton client veut des résultats",
+   "body": "Ton client trouve que les choses n'avancent pas assez vite et menace de changer de cabinet.",
+   "choices": [
+    {
+     "id": "promettre",
+     "label": "Promettre une victoire avant l'été",
+     "tag": "Pression",
+     "text": "Ton client te laisse une chance… et attend.",
+     "effects": {
+      "kpi": {
+       "budget": 1
+      }
+     }
+    },
+    {
+     "id": "rapport",
+     "label": "Lui envoyer un rapport détaillé",
+     "tag": "Sérieux",
+     "text": "Ton client est rassuré par ton travail de fond.",
+     "effects": {
+      "kpi": {
+       "budget": 0.5,
+       "reseau": 1
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "ro_ju_fuite",
+   "who": "any",
+   "weight": 1,
+   "cooldown": 90,
+   "tags": [
+    "role_juge"
+   ],
+   "conditions": {
+    "role": "juge"
+   },
+   "from": "Ta hiérarchie",
+   "role": "Inspection",
+   "subject": "Ton dossier fuite dans la presse",
+   "body": "Des extraits de ton dossier d'instruction se retrouvent dans un journal. C'est une violation du secret de l'instruction : on te soupçonne.",
+   "choices": [
+    {
+     "id": "enquete",
+     "label": "Demander une enquête sur la fuite",
+     "tag": "Droit",
+     "text": "L'enquête t'innocente. Ta réputation sort renforcée.",
+     "effects": {
+      "kpi": {
+       "independance": 5,
+       "pression": -3
+      }
+     }
+    },
+    {
+     "id": "silence",
+     "label": "Ne rien dire",
+     "tag": "Silence",
+     "text": "Le soupçon reste.",
+     "effects": {
+      "kpi": {
+       "pression": 8
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "ro_ju_ministre",
+   "who": "any",
+   "weight": 1,
+   "cooldown": 75,
+   "tags": [
+    "role_juge"
+   ],
+   "conditions": {
+    "role": "juge"
+   },
+   "from": "Un cabinet ministériel",
+   "role": "Coup de fil",
+   "subject": "Un ministre veut te parler",
+   "body": "Le cabinet d'un ministre propose un « échange informel » sur un de tes dossiers.",
+   "choices": [
+    {
+     "id": "refuser",
+     "label": "Refuser et le faire savoir",
+     "tag": "Indépendance",
+     "text": "La presse salue ta fermeté. Le ministère est furieux.",
+     "effects": {
+      "kpi": {
+       "independance": 8,
+       "pression": 6
+      }
+     }
+    },
+    {
+     "id": "poli",
+     "label": "Décliner poliment",
+     "tag": "Prudence",
+     "text": "Tu refuses sans bruit.",
+     "effects": {
+      "kpi": {
+       "independance": 2
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "ro_ju_temoin",
+   "who": "any",
+   "weight": 1,
+   "cooldown": 60,
+   "tags": [
+    "role_juge"
+   ],
+   "conditions": {
+    "role": "juge"
+   },
+   "from": "Un avocat",
+   "role": "Témoin",
+   "subject": "Un témoin clé veut parler",
+   "body": "Un ancien collaborateur d'une personnalité que tu as dans le viseur est prêt à témoigner… à condition d'être protégé.",
+   "choices": [
+    {
+     "id": "proteger",
+     "label": "Organiser sa protection",
+     "tag": "Rigueur",
+     "text": "Son témoignage fait avancer un de tes dossiers.",
+     "effects": {
+      "kpi": {
+       "pression": 4
+      }
+     }
+    },
+    {
+     "id": "direct",
+     "label": "L'entendre tout de suite",
+     "tag": "Vitesse",
+     "text": "Il parle, mais sa déposition est fragile.",
+     "effects": {
+      "kpi": {
+       "independance": -1
+      }
+     },
+     "risk": {
+      "chance": 0.4,
+      "text": "Le témoin se rétracte le lendemain.",
+      "effects": {
+       "kpi": {
+        "pression": 5
+       }
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "ro_el_greve_bus",
+   "who": "any",
+   "weight": 1,
+   "cooldown": 120,
+   "tags": [
+    "role_elu_local"
+   ],
+   "conditions": {
+    "role": "elu_local"
+   },
+   "from": "Les services de la ville",
+   "role": "{cible}",
+   "subject": "Grève des transports à {cible}",
+   "body": "Les conducteurs de bus et de tram sont en grève. La ville est paralysée.",
+   "choices": [
+    {
+     "id": "negocier",
+     "label": "Négocier avec les conducteurs",
+     "tag": "Dialogue",
+     "text": "Un accord au bout de trois jours : ça coûte, mais tout redémarre.",
+     "effects": {
+      "kpi": {
+       "budget": -6,
+       "satisfaction": 2
+      }
+     }
+    },
+    {
+     "id": "ferme",
+     "label": "Refuser de céder",
+     "tag": "Fermeté",
+     "text": "La grève dure deux semaines. Les habitants sont excédés.",
+     "effects": {
+      "kpi": {
+       "satisfaction": -6,
+       "transports": -3
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "ro_el_dotation",
+   "who": "any",
+   "weight": 1,
+   "cooldown": 180,
+   "tags": [
+    "role_elu_local"
+   ],
+   "conditions": {
+    "role": "elu_local"
+   },
+   "from": "Ton directeur financier",
+   "role": "{cible}",
+   "subject": "L'État baisse ta dotation",
+   "body": "Le gouvernement annonce une baisse des dotations aux collectivités. Il manque 15 M€ à ton budget.",
+   "choices": [
+    {
+     "id": "impots",
+     "label": "Augmenter les impôts locaux",
+     "tag": "Rigueur",
+     "text": "Le trou est comblé ; les habitants grognent.",
+     "effects": {
+      "kpi": {
+       "budget": 15,
+       "satisfaction": -5
+      }
+     }
+    },
+    {
+     "id": "reporter",
+     "label": "Reporter des projets",
+     "tag": "Prudence",
+     "text": "Les chantiers attendront.",
+     "effects": {
+      "kpi": {
+       "satisfaction": -2,
+       "transports": -2
+      }
+     }
+    },
+    {
+     "id": "fronde",
+     "label": "Prendre la tête de la fronde des élus locaux",
+     "tag": "Combat",
+     "text": "Tu deviens la voix des élus contre Paris.",
+     "effects": {
+      "kpi": {
+       "relEtat": -10,
+       "satisfaction": 4
+      },
+      "noto": 4
+     }
+    }
+   ]
+  },
+  {
+   "id": "ro_el_promoteur",
+   "who": "any",
+   "weight": 1,
+   "cooldown": 150,
+   "tags": [
+    "role_elu_local"
+   ],
+   "conditions": {
+    "role": "elu_local"
+   },
+   "from": "Un promoteur",
+   "role": "Projet immobilier",
+   "subject": "Un promoteur propose une tour géante",
+   "body": "Un promoteur (fictif) veut construire une tour de 40 étages. Des centaines d'emplois… et un quartier défiguré, disent les opposants.",
+   "choices": [
+    {
+     "id": "oui",
+     "label": "Accepter le projet",
+     "tag": "Développement",
+     "text": "Le chantier démarre. Des emplois et des recettes, mais une pétition contre toi.",
+     "effects": {
+      "kpi": {
+       "budget": 12,
+       "satisfaction": -3
+      }
+     }
+    },
+    {
+     "id": "consulter",
+     "label": "Organiser une consultation des habitants",
+     "tag": "Démocratie",
+     "text": "Les habitants votent… non. Ta démarche est saluée.",
+     "effects": {
+      "kpi": {
+       "satisfaction": 5
+      }
+     }
+    },
+    {
+     "id": "non",
+     "label": "Refuser",
+     "tag": "Patrimoine",
+     "text": "Le promoteur part dans la ville voisine.",
+     "effects": {
+      "kpi": {
+       "satisfaction": 1
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "ro_mv_recup",
+   "who": "any",
+   "weight": 1,
+   "cooldown": 120,
+   "tags": [
+    "role_mouvement"
+   ],
+   "conditions": {
+    "role": "mouvement"
+   },
+   "from": "Un dirigeant de parti",
+   "role": "Proposition",
+   "subject": "Un parti veut récupérer ton mouvement",
+   "body": "Un grand parti propose de t'offrir une place sur ses listes si ton mouvement le soutient.",
+   "choices": [
+    {
+     "id": "refuser",
+     "label": "Refuser : « ni récupération, ni compromission »",
+     "tag": "Indépendance",
+     "text": "Tes membres t'acclament.",
+     "effects": {
+      "kpi": {
+       "elan": 6,
+       "image": 3
+      }
+     }
+    },
+    {
+     "id": "accepter",
+     "label": "Accepter",
+     "tag": "Pragmatisme",
+     "text": "Une partie du mouvement crie à la trahison.",
+     "effects": {
+      "kpi": {
+       "elan": -15,
+       "organisation": 10,
+       "membres": -5
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "ro_mv_dissidence",
+   "who": "any",
+   "weight": 1,
+   "cooldown": 90,
+   "tags": [
+    "role_mouvement"
+   ],
+   "conditions": {
+    "role": "mouvement"
+   },
+   "from": "Une assemblée générale",
+   "role": "{cible}",
+   "subject": "Des membres veulent radicaliser le mouvement",
+   "body": "Une partie de tes membres veut passer aux blocages et aux actions coup de poing.",
+   "choices": [
+    {
+     "id": "suivre",
+     "label": "Les suivre",
+     "tag": "Rue",
+     "text": "L'élan remonte, mais ton image en prend un coup.",
+     "effects": {
+      "kpi": {
+       "elan": 10,
+       "image": -8
+      },
+      "tension": 5
+     }
+    },
+    {
+     "id": "tenir",
+     "label": "Tenir la ligne pacifique",
+     "tag": "Calme",
+     "text": "Ils partent fonder leur propre groupe.",
+     "effects": {
+      "kpi": {
+       "membres": -4,
+       "image": 5
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "ro_mv_fatigue",
+   "who": "any",
+   "weight": 1,
+   "cooldown": 60,
+   "tags": [
+    "role_mouvement"
+   ],
+   "conditions": {
+    "role": "mouvement",
+    "maxKpi": {
+     "elan": 35
+    }
+   },
+   "from": "Tes coordinateurs",
+   "role": "{cible}",
+   "subject": "Le mouvement s'essouffle",
+   "body": "Les rassemblements sont moins remplis, les médias passent à autre chose.",
+   "choices": [
+    {
+     "id": "grand",
+     "label": "Préparer un grand rassemblement national",
+     "tag": "Relance",
+     "text": "Une date, une ville, un objectif : l'élan repart.",
+     "effects": {
+      "kpi": {
+       "elan": 12,
+       "organisation": 3
+      }
+     }
+    },
+    {
+     "id": "local",
+     "label": "Miser sur les groupes locaux",
+     "tag": "Patience",
+     "text": "Moins spectaculaire, mais plus solide.",
+     "effects": {
+      "kpi": {
+       "organisation": 8,
+       "elan": 2
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "ro_pf_maire",
+   "who": "any",
+   "weight": 1,
+   "cooldown": 90,
+   "tags": [
+    "role_prefet"
+   ],
+   "conditions": {
+    "role": "prefet"
+   },
+   "from": "Ton cabinet",
+   "role": "{cible}",
+   "subject": "Un maire refuse d'appliquer la loi",
+   "body": "Le maire d'une commune du département refuse d'appliquer une décision de l'État et appelle les médias.",
+   "choices": [
+    {
+     "id": "tribunal",
+     "label": "Saisir le tribunal administratif",
+     "tag": "Droit",
+     "text": "Le tribunal te donne raison. Le maire fulmine.",
+     "effects": {
+      "kpi": {
+       "confParis": 4,
+       "confElus": -3
+      }
+     }
+    },
+    {
+     "id": "dialogue",
+     "label": "Aller le voir pour trouver une solution",
+     "tag": "Dialogue",
+     "text": "Vous trouvez un compromis autour d'un café.",
+     "effects": {
+      "kpi": {
+       "confElus": 5,
+       "confParis": -1
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "ro_pf_visite",
+   "who": "any",
+   "weight": 1,
+   "cooldown": 150,
+   "tags": [
+    "role_prefet"
+   ],
+   "conditions": {
+    "role": "prefet"
+   },
+   "from": "Ministère de l'Intérieur",
+   "role": "Visite officielle",
+   "subject": "Le ministre visite ton département",
+   "body": "Le ministre de l'Intérieur vient demain. Tout doit être parfait.",
+   "choices": [
+    {
+     "id": "vitrine",
+     "label": "Lui montrer une vitrine impeccable",
+     "tag": "Carrière",
+     "text": "Le ministre est ravi. Les élus trouvent que tu as caché les problèmes.",
+     "effects": {
+      "kpi": {
+       "confParis": 8,
+       "confElus": -3
+      }
+     }
+    },
+    {
+     "id": "verite",
+     "label": "Lui montrer les vrais problèmes",
+     "tag": "Franchise",
+     "text": "Le ministre est surpris, les élus te remercient.",
+     "effects": {
+      "kpi": {
+       "confElus": 6,
+       "confParis": -2
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "ro_pf_agri",
+   "who": "any",
+   "weight": 1,
+   "cooldown": 120,
+   "tags": [
+    "role_prefet"
+   ],
+   "conditions": {
+    "role": "prefet"
+   },
+   "from": "Le commandant de gendarmerie",
+   "role": "{cible}",
+   "subject": "Les agriculteurs bloquent la préfecture",
+   "body": "Des tracteurs encerclent la préfecture. Les agriculteurs déversent du fumier devant les grilles.",
+   "choices": [
+    {
+     "id": "recevoir",
+     "label": "Recevoir une délégation",
+     "tag": "Écoute",
+     "text": "La tension retombe après deux heures de discussion.",
+     "effects": {
+      "kpi": {
+       "ordre": 4,
+       "confElus": 3,
+       "crises": 1
+      }
+     }
+    },
+    {
+     "id": "evacuer",
+     "label": "Faire évacuer",
+     "tag": "Fermeté",
+     "text": "L'évacuation se passe mal : les images font le tour du pays.",
+     "effects": {
+      "kpi": {
+       "ordre": 2,
+       "confElus": -6
+      }
+     },
+     "risk": {
+      "chance": 0.5,
+      "text": "L'évacuation se passe sans incident. Paris salue ta fermeté.",
+      "effects": {
+       "kpi": {
+        "ordre": 6,
+        "confParis": 4,
+        "crises": 1
+       }
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "ro_ce_veto",
+   "who": "any",
+   "weight": 1,
+   "cooldown": 120,
+   "tags": [
+    "role_commission"
+   ],
+   "conditions": {
+    "role": "commission"
+   },
+   "from": "Le Conseil européen",
+   "role": "Bruxelles",
+   "subject": "Un pays bloque tout",
+   "body": "Un État membre met son veto sur le budget européen tant qu'il n'obtient pas des concessions.",
+   "choices": [
+    {
+     "id": "ceder",
+     "label": "Faire des concessions",
+     "tag": "Compromis",
+     "text": "Le blocage est levé. D'autres pays grincent des dents.",
+     "effects": {
+      "kpi": {
+       "etats": -3,
+       "crises": 1
+      }
+     }
+    },
+    {
+     "id": "contourner",
+     "label": "Avancer à 26 sans lui",
+     "tag": "Audace",
+     "text": "Une solution juridique inédite… et contestée.",
+     "effects": {
+      "kpi": {
+       "etats": 4,
+       "parlement": 3
+      }
+     },
+     "risk": {
+      "chance": 0.35,
+      "text": "La Cour de justice de l'Union européenne retoque ta solution.",
+      "effects": {
+       "kpi": {
+        "etats": -6
+       }
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "ro_ce_lobby",
+   "who": "any",
+   "weight": 1,
+   "cooldown": 150,
+   "tags": [
+    "role_commission"
+   ],
+   "conditions": {
+    "role": "commission"
+   },
+   "from": "Ta commissaire au numérique",
+   "role": "Bruxelles",
+   "subject": "Les géants du numérique attaquent ta directive",
+   "body": "Les grandes plateformes menacent de quitter l'Europe si ta régulation passe.",
+   "choices": [
+    {
+     "id": "tenir",
+     "label": "Tenir bon",
+     "tag": "Fermeté",
+     "text": "Les eurodéputés et l'opinion te soutiennent.",
+     "effects": {
+      "kpi": {
+       "parlement": 5,
+       "popularite": 4
+      }
+     }
+    },
+    {
+     "id": "assouplir",
+     "label": "Assouplir le texte",
+     "tag": "Compromis",
+     "text": "Le texte est édulcoré. Les ONG crient à la capitulation.",
+     "effects": {
+      "kpi": {
+       "parlement": -3,
+       "etats": 3
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "ro_ce_crise_energie",
+   "who": "any",
+   "weight": 1,
+   "cooldown": 180,
+   "tags": [
+    "role_commission"
+   ],
+   "conditions": {
+    "role": "commission"
+   },
+   "from": "Ta cellule de crise",
+   "role": "Bruxelles",
+   "subject": "Flambée des prix de l'énergie en Europe",
+   "body": "Les prix du gaz explosent. Chaque pays réclame une solution, mais aucun ne veut payer.",
+   "choices": [
+    {
+     "id": "achats",
+     "label": "Proposer des achats communs de gaz",
+     "tag": "Union",
+     "text": "Les 27 acceptent : les prix baissent.",
+     "effects": {
+      "kpi": {
+       "crises": 1,
+       "etats": 3,
+       "popularite": 5
+      }
+     },
+     "risk": {
+      "chance": 0.3,
+      "text": "Trois pays refusent : l'accord tourne court.",
+      "effects": {
+       "kpi": {
+        "etats": -4
+       }
+      }
+     }
+    },
+    {
+     "id": "national",
+     "label": "Laisser chaque pays faire",
+     "tag": "Prudence",
+     "text": "Chacun pour soi : l'Europe paraît impuissante.",
+     "effects": {
+      "kpi": {
+       "popularite": -5
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

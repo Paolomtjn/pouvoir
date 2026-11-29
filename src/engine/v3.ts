@@ -9,11 +9,13 @@ import { Rng, clamp, hashStr } from './rng';
 import { dist } from './ideology';
 import { R, addNews, addPost, candidacyOf, computeShares, dateOf, isHeadOfState, nudge, playerOfPol, pollOf, presShares, sendMsg, uid, weekday, calibrate } from './core';
 import { genName } from './names';
+import { pickCommune, habitants } from './communes';
 import { DEPTS, familyOfParty } from '../data/departements';
 import { SEGMENTS } from '../data/france';
 import { THEME_BY_ID } from '../data/themes';
 import eventsJson from '../data/json/events.json';
 import eventsTome2 from '../data/json/events-tome2.json';
+import eventsRoles from '../data/json/events-roles.json';
 import { resolveDebate, mirrorDebate } from './media';
 import { registerDataEvents, type DataEvent } from './dataev';
 export { registerDataEvents, dataEventToTpl, type DataEvent } from './dataev';
@@ -272,6 +274,7 @@ export function explain(s: GameState, pl: Player): string[] {
 // ======================================================================
 registerDataEvents((eventsJson as any).events as DataEvent[]);
 registerDataEvents((eventsTome2 as any).events as DataEvent[]);
+registerDataEvents((eventsRoles as any).events as DataEvent[]);
 
 /** Applique un pack d'actualité (V-01). Format décrit dans docs/pack-exemple.json. */
 export function applyPack(s: GameState, pack: any): string {
@@ -599,12 +602,14 @@ const V3_TEMPLATES: Tpl[] = [
     make: (x) => {
       const kind = R.pick(['municipale', 'departementale', 'regionale']);
       const dept = DEPTS.find((d) => d.code === x.pl.home) ?? R.pick(DEPTS);
-      const city = kind === 'municipale' ? R.pick(['une ville moyenne', 'une préfecture', 'une commune de 20 000 habitants', 'une petite ville']) + ` de ${dept.name}` : kind === 'departementale' ? `un canton de ${dept.name}` : `la région autour de ${dept.name}`;
+      // 2R-06 : une vraie commune du département, avec sa vraie population
+      const com = kind === 'municipale' ? pickCommune(R, { dept: dept.code, maxPop: 80000 }) : null;
+      const city = com ? `${com.nom} (${dept.name}, ${habitants(com.pop)})` : kind === 'departementale' ? `un canton de ${dept.name}` : `la région autour de ${dept.name}`;
       return {
         from: 'conseiller', role: 'Fédération du parti', subject: `Élection partielle : ${kind === 'municipale' ? 'mairie' : kind === 'departementale' ? 'conseil départemental' : 'conseil régional'} à prendre`,
         body: `Une élection partielle est organisée dans ${city}. La fédération te propose d'être candidat·e. Un mandat local, c'est du réseau, des élus qui parrainent… et une base.`,
         choices: [ch('go', 'Me présenter', 'Mandat local', 2, 0.05), ch('soutien', 'Soutenir un candidat local du parti', 'Parti'), ch('non', 'Ne pas y aller')],
-        p: { kind, dept: dept.code, deptName: dept.name },
+        p: { kind, dept: dept.code, deptName: dept.name, city: com?.nom, sortant: genName(R, R.chance(0.5) ? 'H' : 'F', 'France') },
       };
     },
     res: {
@@ -626,7 +631,7 @@ const V3_TEMPLATES: Tpl[] = [
       const fam = familyOfParty(x.party?.id ?? '', x.party?.ideo);
       const strength = (d?.lean[fam] ?? 1) * (0.35 + x.me.notoriete / 150 + x.me.sympathie / 300 + (x.me.stats.charisme - 50) / 300);
       const won = R.chance(clamp(strength * 0.55, 0.08, 0.85));
-      const mandate = p.kind === 'municipale' ? `maire:${p.deptName}` : p.kind === 'departementale' ? `conseiller_departemental:${p.deptName}` : `conseiller_regional:${p.deptName}`;
+      const mandate = p.kind === 'municipale' ? `maire:${p.city ?? p.deptName}` : p.kind === 'departementale' ? `conseiller_departemental:${p.deptName}` : `conseiller_regional:${p.deptName}`;
       if (won) {
         x.me.mandates.push(mandate);
         if (x.party) x.party.elus += p.kind === 'municipale' ? 40 : 15;
@@ -637,7 +642,7 @@ const V3_TEMPLATES: Tpl[] = [
       } else nudge(x.me, { cred: -1 });
       return {
         from: 'conseiller', role: 'Fédération du parti', subject: won ? 'Tu as gagné la partielle !' : 'Partielle perdue',
-        body: won ? `Tu es élu·e (${mandate.split(':')[0].replace('_', ' ')}). Ton réseau d'élus grossit, et tu gagnes une vraie base locale.` : 'Le candidat sortant a résisté. Il faudra mieux t\'implanter.',
+        body: won ? `Tu es élu·e (${mandate.split(':')[0].replace('_', ' ')}${p.city ? ` de ${p.city}` : ''}). Ton réseau d'élus grossit, et tu gagnes une vraie base locale.` : `${p.sortant ? `Le sortant, ${p.sortant},` : 'Le candidat sortant'} a résisté. Il faudra mieux t'implanter.`,
       };
     },
   },

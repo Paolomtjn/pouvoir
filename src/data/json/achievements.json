@@ -100,6 +100,21 @@
    "id": "maire",
    "name": "Monsieur ou Madame le Maire",
    "desc": "Gagner une mairie."
+  },
+  {
+   "id": "directeur_victoire",
+   "name": "Faiseur·se de roi",
+   "desc": "Faire élire ton candidat à la présidentielle comme directeur·rice de campagne."
+  },
+  {
+   "id": "mouvement_parti",
+   "name": "De la rue aux urnes",
+   "desc": "Transformer ton mouvement citoyen en parti politique."
+  },
+  {
+   "id": "prologue",
+   "name": "Une vie avant",
+   "desc": "Finir le prologue de ton ancien métier."
   }
  ]
 }

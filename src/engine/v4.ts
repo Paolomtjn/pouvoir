@@ -16,10 +16,12 @@ import { hoursDaily } from './hours';
 import { extrasDaily } from './extras';
 import { MULTI2_TEMPLATES, multi2Daily, startDraft, setupTraitor, applyHandicap } from './multi2';
 import { makeJournalist } from './roles';
+import { ROLES2_TEMPLATES, roles2Daily, makeRole } from './roles2';
+import { startPrologue } from './prologue';
 import { addRealNames } from './names';
 import type { PlayerSetup } from './world';
 
-registerTemplates([...REL_TEMPLATES, ...VIE_TEMPLATES, ...PARLEMENT_TEMPLATES, ...PARTIS_TEMPLATES, ...SOCIETE_TEMPLATES, ...EQUIPE_TEMPLATES, ...RYTHME_TEMPLATES, ...MONDE_TEMPLATES, ...ROLES_TEMPLATES, ...MULTI2_TEMPLATES]);
+registerTemplates([...REL_TEMPLATES, ...VIE_TEMPLATES, ...PARLEMENT_TEMPLATES, ...PARTIS_TEMPLATES, ...SOCIETE_TEMPLATES, ...EQUIPE_TEMPLATES, ...RYTHME_TEMPLATES, ...MONDE_TEMPLATES, ...ROLES_TEMPLATES, ...ROLES2_TEMPLATES, ...MULTI2_TEMPLATES]);
 SPECIAL_HOOKS._nego = () => '';
 SPECIAL_HOOKS._hours = () => '';
 
@@ -47,6 +49,8 @@ export function applySetupOptions(s: GameState, setups: PlayerSetup[]) {
   setups.forEach((st, i) => {
     const pl = s.players[i];
     if (pl && st.role === 'journaliste') makeJournalist(s, pl, st.media ?? 'monde');
+    else if (pl && st.role && st.role !== 'politique') makeRole(s, pl, st.role, st.roleTarget);
+    if (pl && st.prologue && st.custom) startPrologue(s, pl);
   });
   applyTwoPlayerOptions(s);
 }
@@ -94,6 +98,7 @@ export function dailyV4(s: GameState) {
   tryRun(() => rythmeDaily(s));
   tryRun(() => mondeDaily(s));
   tryRun(() => rolesDaily(s));
+  tryRun(() => roles2Daily(s));
   tryRun(() => multi2Daily(s));
   tryRun(() => hoursDaily(s));
   tryRun(() => extrasDaily(s));

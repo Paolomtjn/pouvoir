@@ -11,6 +11,9 @@ import { THEME_BY_ID } from '../../data/themes';
 import { useState } from 'react';
 import { upcoming } from '../../engine/rythme';
 import { heirsOf } from '../../engine/roles';
+import { ROLES, ROLE_BY_ID } from '../../engine/roles2';
+import { LAW_BY_ID } from '../../data/laws';
+import type { RoleId } from '../../engine/types';
 import { prices } from '../../engine/vie';
 import { useGame as useGameStore } from '../../store';
 
@@ -51,6 +54,7 @@ export default function Dashboard() {
 
       {pl.gameOver && <GameOverCard />}
       {pl.role === 'journaliste' && pl.journalist && <JournalistCard />}
+      {pl.roleState && pl.role !== 'politique' && pl.role !== 'journaliste' && <RoleCard />}
       {block.length > 0 && (
         <div className="card hl" style={{ marginBottom: 14 }}>
           <h3>⚠️ Ça ne peut pas attendre</h3>
@@ -96,8 +100,8 @@ export default function Dashboard() {
               </>
             ) : (
               <>
-                <p className="muted small">Tu n'es pas (encore) candidat·e.</p>
-                {s.day < P.parrClose && <button className="btn sm primary" style={{ marginTop: 8 }} onClick={() => setTab('campagne')}>Se déclarer candidat·e</button>}
+                <p className="muted small">{(pl.role ?? 'politique') !== 'politique' ? 'Dans ton métier, tu ne te présentes pas : tu regardes la course… et tu peux la faire bouger.' : 'Tu n\'es pas (encore) candidat·e.'}</p>
+                {s.day < P.parrClose && (pl.role ?? 'politique') === 'politique' && <button className="btn sm primary" style={{ marginTop: 8 }} onClick={() => setTab('campagne')}>Se déclarer candidat·e</button>}
               </>
             )}
           </div>
@@ -109,7 +113,7 @@ export default function Dashboard() {
             <p className="small muted" style={{ marginTop: 6 }}>{country.notes}</p>
           </div>
         )}
-        <div className="card">
+        {(pl.role ?? 'politique') === 'politique' && <div className="card">
           <h3>Objectifs secrets</h3>
           {pl.objectives.map((o) => (
             <div key={o.id} className="li small">
@@ -118,7 +122,7 @@ export default function Dashboard() {
             </div>
           ))}
           <p className="tiny dim" style={{ marginTop: 8 }}>Score : {pl.score} pts{party ? ` · ${party.members.toLocaleString('fr-FR')} adhérents · ${money(party.treasury)}` : ''}</p>
-        </div>
+        </div>}
       </div>
 
       {pl.pp && s.day - pl.pp.day <= 6 && (
@@ -270,6 +274,10 @@ function GameOverCard() {
         {heirs.map((h) => <button key={h.id} className="btn sm primary" onClick={async () => useGameStore.getState().notify((await dispatch({ t: 'dauphin', polId: h.id })).text)}>Continuer avec {h.name}</button>)}
         <button className="btn sm" onClick={async () => useGameStore.getState().notify((await dispatch({ t: 'dauphin', polId: 'enfant' })).text)}>Ton fils ou ta fille se lance</button>
         <button className="btn sm" onClick={async () => useGameStore.getState().notify((await dispatch({ t: 'reconversion', media: 'monde' })).text)}>Devenir journaliste politique</button>
+        <select className="input" style={{ maxWidth: 260 }} defaultValue="" onChange={async (e) => e.target.value && useGameStore.getState().notify((await dispatch({ t: 'reconversion', media: 'monde', role: e.target.value as RoleId })).text)}>
+          <option value="" disabled>Ou changer de métier…</option>
+          {ROLES.map((r) => <option key={r.id} value={r.id}>{r.emoji} {r.name}</option>)}
+        </select>
         <button className="btn sm" onClick={async () => useGameStore.getState().notify((await dispatch({ t: 'redemption' })).text)}>Tenter la rédemption</button>
       </div>
       <div className="row wrap" style={{ gap: 6, marginTop: 8 }}>
@@ -298,6 +306,46 @@ function JournalistCard() {
         {!leads.length && <p className="small muted">Aucune piste. Va dans l'Agenda : « Enquêter » sur une personnalité.</p>}
         {leads.map(([id, v]) => <div key={id} style={{ marginBottom: 6 }}><div className="row small"><b>{s.pols[id]?.name}</b><span className="right num">{Math.round(v)}/100</span></div><div className="bar"><i style={{ width: v + '%', background: v >= 60 ? 'var(--green)' : 'var(--gold)' }} /></div></div>)}
         <p className="tiny dim">À partir de 60, avec une vraie piste, ton scoop tient. En dessous : risque de procès en diffamation.</p>
+      </div>
+    </div>
+  );
+}
+
+/** 2B-03 à 2B-14 · le tableau de bord des autres métiers. */
+function RoleCard() {
+  const { s, pl } = useMe()!;
+  const st = pl.roleState!;
+  const def = ROLE_BY_ID[st.id];
+  if (!def) return null;
+  const UNIT: Record<string, string> = { budget: ' M€', honoraires: ' M€', finances: ' M€', adherents: ' 000', membres: ' 000', acquis: '', mises: '', crises: '', victoires: '', directives: '', poll: ' %' };
+  const BAD = new Set(['risque', 'pression']);
+  const cases = Object.entries(st.cases ?? {}).sort((a, b) => b[1] - a[1]);
+  const cand = st.id === 'directeur' ? s.pols[st.target ?? ''] : undefined;
+  return (
+    <div className="grid g2" style={{ marginBottom: 14 }}>
+      <div className="card hl">
+        <h3>{def.emoji} {def.name}{st.label && st.id !== 'conseiller_ombre' && st.id !== 'juge' && st.id !== 'commission' ? ` · ${st.label}` : ''}</h3>
+        {def.kpis.map((k) => (k.k in UNIT ? (
+          <p key={k.k} className="small" style={{ marginBottom: 4 }}>{k.name} : <b className="num">{(Math.round((st.k[k.k] ?? 0) * 10) / 10).toLocaleString('fr-FR')}{UNIT[k.k]}</b></p>
+        ) : (
+          <Stat key={k.k} label={k.name} v={Math.round(st.k[k.k] ?? 0)} color={BAD.has(k.k) ? ((st.k[k.k] ?? 0) > 60 ? 'var(--red)' : 'var(--orange)') : undefined} />
+        )))}
+        <p className="small" style={{ marginTop: 6 }}>Score : <b>{pl.score}</b> · en poste depuis {Math.max(0, s.day - st.since)} jours</p>
+      </div>
+      <div className="card">
+        <h3>Où tu en es</h3>
+        <p className="small muted" style={{ marginBottom: 8 }}>{def.desc}</p>
+        {cand && <p className="small">Ton candidat : <b>{cand.name}</b>. Plus il te fait confiance, plus il suit tes conseils.</p>}
+        {st.id === 'conseiller_ombre' && (st.clients?.length ? st.clients.map((id) => <p key={id} className="small">• {s.pols[id]?.name} <span className="muted">({s.parties[s.pols[id]?.partyId ?? '']?.short ?? 'SE'})</span></p>) : <p className="small muted">Pas encore de client. Agenda : « Signer un nouveau client ».</p>)}
+        {st.id === 'juge' && (cases.length ? cases.map(([id, v]) => <div key={id} style={{ marginBottom: 6 }}><div className="row small"><b>{s.pols[id]?.name}</b><span className="right num">{Math.round(v)}/100</span></div><div className="bar"><i style={{ width: v + '%', background: v >= 70 ? 'var(--green)' : 'var(--gold)' }} /></div></div>) : <p className="small muted">Aucun dossier ouvert.</p>)}
+        {st.id === 'juge' && <p className="tiny dim">À partir de 70, une mise en examen tient. En dessous, la défense démolit ton dossier. Tout est fictif.</p>}
+        {st.id === 'lobbyiste' && <p className="small">{st.push ? <>Tu pousses : <b>{LAW_BY_ID[st.push]?.name}</b>. </> : null}{st.block ? <>Tu bloques : <b>{LAW_BY_ID[st.block]?.name}</b>.</> : null}{!st.push && !st.block && <span className="muted">Aucune loi en cours. Agenda : « Pousser une loi » ou « Bloquer une loi ».</span>}</p>}
+        {st.id === 'syndicaliste' && (pl.flags.unite ?? 0) > s.day && <p className="small good">Front syndical uni encore {pl.flags.unite - s.day} jours.</p>}
+        {st.id === 'mouvement' && <p className="small">Pour devenir un parti : organisation <b>{Math.round(st.k.organisation ?? 0)}/60</b>, membres <b>{Math.round(st.k.membres ?? 0)}/30 000</b>. Attention : si l'élan tombe à zéro, le mouvement s'éteint.</p>}
+        {st.id === 'prefet' && <p className="small">Si la confiance de Paris tombe sous 15, tu es muté·e ailleurs.</p>}
+        {st.id === 'commission' && <p className="small">Si le Parlement européen ne te soutient plus (moins de 25), une motion de censure te menace.</p>}
+        {st.id === 'elu_local' && <p className="small">Un budget dans le rouge fait vite chuter la satisfaction des habitants.</p>}
+        {st.id === 'patron_presse' && <p className="small">Si tes finances tombent à zéro, ton média est à vendre.</p>}
       </div>
     </div>
   );

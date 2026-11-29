@@ -61,7 +61,7 @@ export function expireNegos(s: GameState) {
   }
 }
 /** Ce que rapporte l'accord : gain = 100 − ce que tu as cédé. */
-const NEGO_OUTCOMES: Record<string, (x: Ctx, offer: number, n: Nego) => string> = {
+export const NEGO_OUTCOMES: Record<string, (x: Ctx, offer: number, n: Nego) => string> = {
   syndicats: (x, offer) => {
     if (offer < 0) { if (x.gov?.mods) x.gov.mods.tension = clamp(x.gov.mods.tension + 10, 0, 100); return 'Les syndicats appellent à la grève.'; }
     if (x.gov?.mods) { x.gov.mods.tension = clamp(x.gov.mods.tension - 8 - offer / 8, 0, 100); x.gov.mods.deficit += offer / 600; }
