@@ -86,7 +86,7 @@ export default function Setup({ purpose, onDone, onBack, label }: { purpose: Pur
   };
 
   const finish = () => {
-    const setup: PlayerSetup = { pseudo: pseudo || name || 'Joueur', mode, countryId: country };
+    const setup: PlayerSetup = { pseudo: pseudo.trim() || (who === 'custom' ? name.trim() : ''), mode, countryId: country };
     if (who === 'real') {
       if (mode === 'nation') setup.realLeader = true;
       else setup.realPolId = realId;

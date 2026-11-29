@@ -4,7 +4,13 @@ Jeu de stratégie politique, solo ou à deux (Mac + iPad). La partie commence le
 
 Aucune IA ne tourne dans le jeu : tout est calculé par le code. Une fois installé, le jeu ne coûte rien et ne consomme pas ton forfait Claude.
 
-## Lancer le jeu
+## Jouer tout de suite
+
+**https://paolomtjn.github.io/pouvoir/**
+
+Sur l'iPad : ouvre ce lien dans Safari → bouton Partager → « Sur l'écran d'accueil ». Ouvre-le une fois avec du réseau : ensuite le jeu marche **entièrement hors ligne** (mode avion compris).
+
+## Lancer le jeu sur le Mac (version de développement)
 
 ```bash
 npm run dev
@@ -14,6 +20,9 @@ npm run dev
 - Sur l'iPad (même Wi-Fi) : `http://<adresse-du-mac>:5173` (l'adresse s'affiche dans le terminal, ligne « Network »)
 
 ## Jouer à deux
+
+**Sans aucune connexion** : « Créer une partie à deux » → « Sur le même appareil ». Chacun crée son perso, puis vous vous passez l'iPad (ou le Mac) : un écran « Passe l'appareil à… » cache le jeu de l'autre. Le temps avance quand vous avez joué tous les deux.
+
 
 **Chacun chez soi (internet)** : un joueur fait « Créer une partie à deux » → « Chacun chez soi », puis donne le code à 5 lettres. L'autre fait « Rejoindre une partie » et tape le code. Les deux appareils se parlent en direct (WebRTC) et échangent très peu de données.
 
@@ -39,6 +48,14 @@ Le terminal affiche une adresse du style `http://192.168.x.x:8787`. Ouvre-la sur
 - **Curseur démocratie ↔ dictature** : mesures d'exception, pleins pouvoirs, élections truquées ou reportées… et leurs conséquences (manifestations, sanctions de l'UE, coup d'État).
 - **Monde** : globe 3D, ~180 pays avec leurs dirigeants au 29/11/2026, élections, coups d'État, conflits en cours.
 - **À deux** : téléphone rouge (chat), alliances, financement secret, opérations de déstabilisation, objectifs secrets.
+
+## Mettre à jour le site
+
+Après une modification :
+
+```bash
+npm run deploy
+```
 
 ## Modifier les données
 
