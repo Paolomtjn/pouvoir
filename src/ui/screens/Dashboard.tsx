@@ -167,13 +167,27 @@ export default function Dashboard() {
   );
 }
 
-/** Qui tu es : âge, métier d'avant, traits de caractère, pays, jour de la partie (pas ta fonction ni ton parti). */
+/** Ta fonction, sans le nom du parti : « Président·e de FN » → « Président·e de ton parti ». */
+export function roleSansParti(role: string, party?: { name: string; short: string } | null) {
+  if (!party) return role;
+  const esc = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const names = [party.name, party.short].filter(Boolean).sort((a, b) => b.length - a.length).map(esc).join('|');
+  // des mots entiers seulement, en respectant les majuscules (le sigle « RE » ne doit pas toucher « Secrétaire »)
+  const word = `(?<![\\p{L}\\p{N}])(?:${names})(?![\\p{L}\\p{N}])`;
+  return role
+    .replace(new RegExp(`(?<![\\p{L}\\p{N}])(?:[Dd]u|[Dd]e la|[Dd]e l'|[Dd]es|[Dd]e|[Dd]')\\s*${word}`, 'gu'), 'de ton parti')
+    .replace(new RegExp(word, 'gu'), 'ton parti');
+}
+
+/** Qui tu es : ta fonction (sans le nom du parti), âge, métier d'avant, traits, pays, jour de la partie. */
 function WhoAmI() {
-  const { s, pol, country } = useMe()!;
+  const { s, pl, pol, country, party } = useMe()!;
+  const chef = isHeadOfState(s, pl);
   const bg = BACKGROUNDS.find((b) => b.id === pol.background);
   const traits = pol.traits.map((t) => TRAITS.find((x) => x.id === t)?.name).filter(Boolean);
   return (
     <div className="row wrap" style={{ gap: 6, marginTop: 6 }}>
+      <span className="chip gold">{chef ? country.leaderTitle : roleSansParti(pol.role, party)}</span>
       <span className="chip">🎂 {pol.age} ans</span>
       {bg && <span className="chip">💼 {bg.name}</span>}
       {traits.map((t) => <span key={t} className="chip">✨ {t}</span>)}
