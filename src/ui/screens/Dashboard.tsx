@@ -52,10 +52,8 @@ export default function Dashboard() {
         </div>
         <div>
           <h1 style={{ fontSize: 28 }}>{pol.name}</h1>
+          {/* ta fonction, ton parti et ta famille politique sont dans « Mon histoire » */}
           <div className="row wrap" style={{ gap: 6, marginTop: 6 }}>
-            <span className="chip gold">{chef ? country.leaderTitle : pol.role}</span>
-            {party && <span className="chip"><span className="dot" style={{ background: party.color }} />{party.name}</span>}
-            <span className="chip">{ideoLabel(pol.ideo)}</span>
             <span className="chip">{country.name}</span>
           </div>
         </div>

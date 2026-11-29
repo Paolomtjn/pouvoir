@@ -4,16 +4,30 @@ import { jingle } from '../sound';
 // manuel d'histoire (2K-09) et livre de ta vie à exporter (2K-02).
 import { useState } from 'react';
 import { useMe } from '../../store';
+import { isHeadOfState } from '../../engine/core';
+import { ideoLabel } from '../../engine/ideology';
 import { encyclopedia, ACHIEVEMENTS } from '../../engine/vie';
 import { fmtDay } from '../../engine/core';
 import { PolPortrait, Tabs } from '../components';
 
 type T = 'wiki' | 'journal' | 'carnet' | 'courbes' | 'succes' | 'phrases' | 'musee' | 'stats';
+/** Qui tu es : ta fonction, ton parti, ta famille politique. */
+function Who() {
+  const { s, pl, pol, country, party } = useMe()!;
+  return (
+    <div className="row wrap" style={{ gap: 6, marginTop: 8 }}>
+      <span className="chip gold">{isHeadOfState(s, pl) ? country.leaderTitle : pol.role}</span>
+      {party && <span className="chip"><span className="dot" style={{ background: party.color }} />{party.name}</span>}
+      <span className="chip">{ideoLabel(pol.ideo)}</span>
+    </div>
+  );
+}
+
 export default function Histoire() {
   const [tab, setTab] = useState<T>('wiki');
   return (
     <div className="fadein">
-      <div className="page-title"><div><h1>Ton histoire</h1><div className="sub">Tout ce que tu as vécu dans cette partie.</div></div><BookButton /></div>
+      <div className="page-title"><div><h1>Ton histoire</h1><div className="sub">Tout ce que tu as vécu dans cette partie.</div><Who /></div><BookButton /></div>
       <Tabs value={tab} onChange={setTab} items={[{ id: 'wiki', label: 'Encyclopédie' }, { id: 'journal', label: 'Journal de bord' }, { id: 'carnet', label: 'Carnet intime' }, { id: 'courbes', label: 'Courbes' }, { id: 'succes', label: 'Succès' }, { id: 'phrases', label: 'Petites phrases' }, { id: 'musee', label: 'Musée' }, { id: 'stats', label: 'Statistiques' }]} />
       <Documentary />
       {tab === 'wiki' && <Wiki />}
