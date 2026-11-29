@@ -37,7 +37,7 @@ export function draftPick(s: GameState, pl: Player, id: string): string {
   const item = d.pool.find((x) => x.id === id);
   if (!item) return 'Déjà pris.';
   d.pool = d.pool.filter((x) => x.id !== id);
-  d.picks[pl.id].push(id);
+  d.picks[pl.id].push(item.label);
   if (item.kind === 'staff') {
     (pl.staffV3 ??= []).push(item.data);
     pl.staffV3 = pl.staffV3.filter((m, i, a) => a.findIndex((z) => z.role === m.role) === i || m === item.data);

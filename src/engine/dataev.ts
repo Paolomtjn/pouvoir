@@ -201,7 +201,9 @@ function runChoice(x: Ctx, c: DataChoice, p: Record<string, any>, d: DataEvent):
   for (const n of c.next ? (Array.isArray(c.next) ? c.next : [c.next]) : []) {
     if (n.chance === undefined || R.chance(n.chance)) schedule(x.s, x.pl, n.event, n.days, p);
   }
-  return fill(text, p);
+  // 2A-49 : ton conseiller estime ce qui se serait passé avec une autre option
+  const alt = (d.choices ?? []).filter((o) => o.id !== c.id && o.text)[0];
+  return fill(text, p) + (alt ? `\n\n💭 Ton conseiller : « Si tu avais choisi « ${fill(alt.label, p)} », à mon avis : ${fill(alt.text, p).toLowerCase()} »` : '');
 }
 
 export function dataEventToTpl(d: DataEvent): Tpl {
@@ -241,7 +243,14 @@ export function dataEventToTpl(d: DataEvent): Tpl {
     make: (x, p0) => {
       const p = { ...placeholders(x), ...p0 };
       if (d.once) x.pl.flags['once_' + d.id] = 1;
-      const body = fill(Array.isArray(d.body) ? R.pick(d.body) : d.body, p);
+      let body = fill(Array.isArray(d.body) ? R.pick(d.body) : d.body, p);
+      // 2O-105 : le même événement raconté sur des tons différents selon la presse
+      if (!Array.isArray(d.body) || d.body.length === 1) {
+        const tone = R.next();
+        if (tone < 0.2) body = `${body} (Le ton est grave dans la presse du matin.)`;
+        else if (tone < 0.35) body = `« ${d.subject} » : les chaînes info en font des tonnes. ${body}`;
+        else if (tone < 0.45) body = `${body} Sur les réseaux, l'ironie domine.`;
+      }
       if (d.offer) {
         p.trap = R.chance(BALANCE.trapChance);
         return {

@@ -10,6 +10,7 @@ import { partyOptions, deptMap } from './legislatives';
 import { DEPTS, familyOfParty } from '../data/departements';
 import { bump, unlock } from './vie';
 import { addRel, grudge } from './rel';
+import { openHours } from './hours';
 
 const ch = (id: string, label: string, tag?: string, cost?: number): Choice => ({ id, label, tag, cost });
 const last = (n: string) => n.split(' ').slice(-1)[0];
@@ -87,6 +88,8 @@ function europeennes(s: GameState) {
     turnout: Math.round(turnout * 0.68 * 10) / 10, winner: sorted[0][0],
     map: deptMap(s, Object.fromEntries(sorted.slice(0, 6)), (id) => id, (id) => s.parties[id]?.color ?? '#888'),
   } as any);
+  const groupes = ['le PPE (droite)', 'les sociaux-démocrates', 'les libéraux', 'les patriotes', 'les Verts'];
+  addNews(s, '250', `Parlement européen : ${R.pick(groupes)} reste le premier groupe ; la présidence de la Commission se négocie`, 'international', 'Le Monde');
   addNews(s, '250', `Européennes : ${s.parties[sorted[0][0]]?.short} en tête (${sorted[0][1].toFixed(1)} %)${head?.partyId && head.partyId !== sorted[0][0] ? ', lourde défaite pour le pouvoir' : ''}`, 'election', 'France 2');
   for (const pl of s.players) {
     if (!pl.partyId) continue;
@@ -304,6 +307,7 @@ export const PARTIS_TEMPLATES: Tpl[] = [
     id: 'muni_t2', who: 'any', w: 0, cd: 0, followup: true,
     make: (x, p) => {
       const pct = clamp(p.pct + p.bonus + R.normal(4, 6), 20, 70);
+      openHours(x.s, x.pl, 'depouillement', { b1: (pct + R.normal(0, 6)).toFixed(1).replace('.', ','), b2: (pct + R.normal(0, 3)).toFixed(1).replace('.', ','), score: pct.toFixed(1).replace('.', ',') });
       if (pct >= 50) {
         x.me.mandates.push(`maire:${p.city}`);
         bump(x.pl, 'victoires');

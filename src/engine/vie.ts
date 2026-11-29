@@ -172,7 +172,8 @@ export function historyParagraph(s: GameState, pl: Player): string {
   const laws = (g?.laws ?? []).filter((l) => l.status === 'adoptee').length;
   const demo = c.democracy >= 80 ? 'dans le respect des institutions' : c.democracy >= 50 ? 'en malmenant parfois les contre-pouvoirs' : 'en faisant basculer le pays vers un régime autoritaire';
   const eco = c.growth > 1.5 ? 'une période de croissance' : c.growth < 0.3 ? 'des années économiques difficiles' : 'une croissance modeste';
-  return `Arrivé·e au pouvoir en ${dateOf(s, g?.since ?? 0).getUTCFullYear()}, ${me.name} a gouverné ${demo}. Son passage reste associé à ${eco}, à ${laws} loi(s) adoptée(s) et à une popularité ${c.approval > 50 ? 'élevée' : c.approval > 30 ? 'moyenne' : 'au plus bas'}. Les manuels de 2060 retiendront ${me.sympathie > 20 ? 'une présidence plutôt aimée' : me.sympathie < -20 ? 'une présidence très contestée' : 'une présidence qui a divisé le pays'}.`;
+  const lieux = c.approval > 55 && c.democracy > 60 ? ` Des écoles, des rues et une gare portent aujourd'hui son nom.` : c.approval > 40 ? ' Une rue de sa ville natale porte son nom.' : '';
+  return `Arrivé·e au pouvoir en ${dateOf(s, g?.since ?? 0).getUTCFullYear()}, ${me.name} a gouverné ${demo}.${lieux} Son passage reste associé à ${eco}, à ${laws} loi(s) adoptée(s) et à une popularité ${c.approval > 50 ? 'élevée' : c.approval > 30 ? 'moyenne' : 'au plus bas'}. Les manuels de 2060 retiendront ${me.sympathie > 20 ? 'une présidence plutôt aimée' : me.sympathie < -20 ? 'une présidence très contestée' : 'une présidence qui a divisé le pays'}.`;
 }
 
 // ---------- 2M-03 · Le courrier des Français ----------

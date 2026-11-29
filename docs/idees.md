@@ -233,7 +233,7 @@ Tu veux plus d’indicateurs : en voici 65. Chacun dit ce qu'il mesure, ce qui l
   - Mesure : Ce que les gens ressentent, pas les chiffres officiels
   - Bouge avec : Inflation, essence, loyers, salaires
   - Déclenche : Moral des ménages, vote sanction
-- [ ] **A-29 · Taux d'emprunt de l'État** — ★★★ indispensable · taille moyen
+- [x] **A-29 · Taux d'emprunt de l'État** — ★★★ indispensable · taille moyen
   - Échelle : %
   - Mesure : Le coût pour emprunter (taux à 10 ans)
   - Bouge avec : Déficit, dette, crises politiques, notes des agences
@@ -429,7 +429,7 @@ Le cœur du jeu, c'est le vote. Ici, l'idée est de passer de 9 catégories à u
 
 ### Découper la France plus finement
 
-- [ ] **B-01 · Croiser métier, âge et territoire** — ★★★ indispensable · taille gros
+- [x] **B-01 · Croiser métier, âge et territoire** — ★★★ indispensable · taille gros
   - Garder les 9 catégories, mais les croiser avec 4 tranches d'âge et 4 types de territoire (grandes villes, banlieues, villes moyennes, rural). Ça donne des électeurs du type « retraité rural » ou « jeune de banlieue », bien plus réalistes.
 - [ ] **B-02 · Les 13 régions et 101 départements** — ★★★ indispensable · taille gros
   - Chaque département a sa population, ses catégories d'électeurs, son histoire de vote. Les résultats s'affichent sur une carte qui s'allume à 20 h.
@@ -526,9 +526,9 @@ Football Manager fait aimer ses personnages en leur donnant une vie. Ici, ton pe
   - Conseiller municipal, maire, conseiller départemental et régional, président de région : chacun donne des pouvoirs, du réseau et des parrainages.
 - [ ] **C-11 · Le cumul interdit** — ★★ très bien · taille petit
   - Comme en vrai : un député ne peut pas être maire. Il faut choisir, et chaque choix a un coût.
-- [ ] **C-12 · Député·e : la vie à l'Assemblée** — ★★★ indispensable · taille gros
+- [x] **C-12 · Député·e : la vie à l'Assemblée** — ★★★ indispensable · taille gros
   - Questions au gouvernement le mardi et le mercredi, amendements, rapports, commissions d'enquête, coups d'éclat.
-- [ ] **C-13 · Ministre : un portefeuille à gérer** — ★★★ indispensable · taille gros
+- [x] **C-13 · Ministre : un portefeuille à gérer** — ★★★ indispensable · taille gros
   - Quand tu es ministre, tu as des objectifs fixés par le président, un budget, des crises de ton ministère. Tu peux briller… ou être viré·e.
 - [ ] **C-14 · Eurodéputé·e** — ★ bonus · taille moyen
   - Un poste à Bruxelles et Strasbourg : peu de notoriété, mais du réseau européen et un tremplin.
@@ -618,11 +618,11 @@ Dans FM, ton staff fait la différence. Ici, tu recrutes des vraies personnes av
 
 Le parti, c'est ton club. Il a ses courants, son argent, ses barons, ses militants, son congrès. Il peut te porter ou te lâcher.
 
-- [ ] **E-01 · Les courants internes** — ★★★ indispensable · taille moyen
+- [x] **E-01 · Les courants internes** — ★★★ indispensable · taille moyen
   - Chaque parti a 2 à 4 courants (aile gauche, aile droite, légitimistes…) avec leurs chefs. Il faut les ménager pour garder la cohésion.
-- [ ] **E-02 · Le congrès du parti** — ★★★ indispensable · taille gros
+- [x] **E-02 · Le congrès du parti** — ★★★ indispensable · taille gros
   - Tous les 2 ou 3 ans, un congrès élit la direction et vote la ligne. Motions, alliances entre courants, discours devant les militants.
-- [ ] **E-03 · Les primaires internes jouables** — ★★★ indispensable · taille gros
+- [x] **E-03 · Les primaires internes jouables** — ★★★ indispensable · taille gros
   - Débats internes, vote des adhérents ou primaire ouverte avec bureaux de vote. Le perdant peut rester loyal… ou partir.
 - [ ] **E-04 · Le bureau politique** — ★★ très bien · taille moyen
   - L'instance qui décide des investitures et des alliances. Il faut y avoir une majorité.
@@ -767,7 +767,7 @@ Les médias deviennent des personnages : avec des journalistes, une mémoire, de
 
 ### Les médias comme des personnages
 
-- [ ] **G-01 · Des journalistes avec un nom** — ★★★ indispensable · taille moyen
+- [x] **G-01 · Des journalistes avec un nom** — ★★★ indispensable · taille moyen
   - Chaque média a ses intervieweurs vedettes (fictifs ou réels), avec leur style : dur, complaisant, technique, provocateur.
 - [x] **G-02 · La relation avec chaque média** — ★★★ indispensable · taille moyen
   - Chaque rédaction a une jauge envers toi : exclusivités si tu la soignes, enquêtes si tu l'attaques.
@@ -832,7 +832,7 @@ Les médias deviennent des personnages : avec des journalistes, une mémoire, de
 
 - [x] **G-28 · Le temps de parole de l'Arcom** — ★★★ indispensable · taille moyen
   - Comme en vrai : équité du 4 janvier au 15 mars 2027, équité renforcée jusqu'au 4 avril, puis égalité stricte pendant la campagne officielle. Un candidat qui a trop parlé est moins invité.
-- [ ] **G-29 · Le fact-checking** — ★★★ indispensable · taille moyen
+- [x] **G-29 · Le fact-checking** — ★★★ indispensable · taille moyen
   - Les Décodeurs, CheckNews, AFP Factuel vérifient tes chiffres. Un chiffre faux te coûte de la crédibilité.
 - [ ] **G-30 · Le droit de réponse** — ★ bonus · taille petit
   - Exiger un droit de réponse quand un média t'attaque.
@@ -902,7 +902,7 @@ Rendre ces moments plus intenses, comme des vrais matchs.
 
 ### Interviews
 
-- [ ] **I-01 · Questions de relance** — ★★★ indispensable · taille moyen
+- [x] **I-01 · Questions de relance** — ★★★ indispensable · taille moyen
   - Le journaliste relance si tu esquives : esquiver deux fois de suite fait un moment gênant.
 - [ ] **I-02 · Le chronomètre** — ★★ très bien · taille petit
   - Un temps limité pour choisir ta réponse : plus réaliste et plus stressant.
@@ -925,13 +925,13 @@ Rendre ces moments plus intenses, comme des vrais matchs.
   - Passer de 3 à 6 thèmes, avec des relances, des interruptions et des temps de parole chronométrés.
 - [ ] **I-10 · Les interruptions** — ★★ très bien · taille moyen
   - Couper la parole à son adversaire : efficace contre un faible, vu comme impoli contre un fort.
-- [ ] **I-11 · Les attaques préparées** — ★★★ indispensable · taille moyen
+- [x] **I-11 · Les attaques préparées** — ★★★ indispensable · taille moyen
   - Préparer des attaques à l'avance (un chiffre, une contradiction, une citation de l'adversaire).
 - [ ] **I-12 · La carte maîtresse** — ★★ très bien · taille moyen
   - Une révélation gardée pour le débat : énorme effet si elle tombe juste, catastrophe si elle est fausse.
 - [ ] **I-13 · La gaffe en direct** — ★★ très bien · taille petit
   - Un chiffre faux, une phrase maladroite : elle sera reprise en boucle.
-- [ ] **I-14 · La courbe en direct** — ★★★ indispensable · taille moyen
+- [x] **I-14 · La courbe en direct** — ★★★ indispensable · taille moyen
   - Une courbe des réactions du public qui monte et descend pendant le débat, comme sur certaines chaînes.
 - [ ] **I-15 · Les débats à plusieurs** — ★★ très bien · taille gros
   - Gérer 8 à 12 candidats sur un plateau : il faut exister, couper, attirer l'attention.
@@ -1088,9 +1088,9 @@ Toutes les élections, avec leurs vraies règles, et un cycle qui ne s'arrête j
 
 - [x] **K-16 · Les législatives à 577 circonscriptions** — ★★★ indispensable · taille gros
   - Deux tours, la barre des 12,5 % des inscrits pour aller au 2nd tour, les triangulaires, les désistements, les candidats locaux.
-- [ ] **K-17 · Les municipales (2032)** — ★★★ indispensable · taille gros
+- [x] **K-17 · Les municipales (2032)** — ★★★ indispensable · taille gros
   - Choisir une ville, constituer une liste, faire campagne, fusionner des listes entre les deux tours. Les grandes villes comme trophées.
-- [ ] **K-18 · Les européennes (2029)** — ★★★ indispensable · taille moyen
+- [x] **K-18 · Les européennes (2029)** — ★★★ indispensable · taille moyen
   - Scrutin à la proportionnelle nationale avec seuil de 5 %. Choisir sa tête de liste, souvent un vote sanction.
 - [ ] **K-19 · Les régionales et départementales (2028)** — ★★ très bien · taille moyen
   - Des élections qui renouvellent les barons locaux et préparent la présidentielle suivante.
@@ -1139,7 +1139,7 @@ Rendre la fabrique de la loi plus fine : amendements, commissions, navettes, all
 
 - [x] **L-01 · Les lois à la carte** — ★★★ indispensable · taille gros
   - Régler soi-même les paramètres : l'âge de départ à la retraite, le taux d'un impôt, le montant d'une aide. Chaque réglage change les effets et les votes.
-- [ ] **L-02 · Les amendements** — ★★★ indispensable · taille gros
+- [x] **L-02 · Les amendements** — ★★★ indispensable · taille gros
   - Les groupes déposent des amendements. Les accepter peut acheter leurs voix, mais change le texte.
 - [ ] **L-03 · Le passage en commission** — ★★ très bien · taille moyen
   - Avant l'hémicycle, la commission modifie le texte. Un rapporteur bien choisi aide beaucoup.
@@ -1161,7 +1161,7 @@ Rendre la fabrique de la loi plus fine : amendements, commissions, navettes, all
   - Une loi prend des semaines voire des mois. Le calendrier parlementaire est limité : il faut choisir ses priorités.
 - [ ] **L-12 · Le vote solennel** — ★ bonus · taille petit
   - Pour les grandes lois, un vote solennel le mardi après-midi, très médiatisé.
-- [ ] **L-13 · Les députés un par un** — ★★★ indispensable · taille gros
+- [x] **L-13 · Les députés un par un** — ★★★ indispensable · taille gros
   - Chaque député a un nom, une circonscription, un caractère. Certains votent contre leur groupe.
 - [ ] **L-14 · Les groupes charnières** — ★★★ indispensable · taille moyen
   - LIOT, les indépendants, les petits groupes deviennent les faiseurs de rois quand personne n'a la majorité.
@@ -1169,9 +1169,9 @@ Rendre la fabrique de la loi plus fine : amendements, commissions, navettes, all
   - Promettre une mesure, un poste ou une subvention locale pour gagner quelques voix.
 - [ ] **L-16 · Les commissions d'enquête** — ★★ très bien · taille moyen
   - L'Assemblée enquête sur ton gouvernement : auditions publiques, rapports qui font mal.
-- [ ] **L-17 · Les questions au gouvernement** — ★★★ indispensable · taille moyen
+- [x] **L-17 · Les questions au gouvernement** — ★★★ indispensable · taille moyen
   - Mini-jeu du mardi et du mercredi : répondre aux attaques de l'opposition en 2 minutes.
-- [ ] **L-18 · Le budget voté à temps ou pas** — ★★★ indispensable · taille moyen
+- [x] **L-18 · Le budget voté à temps ou pas** — ★★★ indispensable · taille moyen
   - Si le budget n'est pas voté avant la fin de l'année, une loi spéciale ou des ordonnances. Une vraie crise possible.
 
 ### Nouvelles lois à ajouter (50)
@@ -1292,7 +1292,7 @@ Gouverner doit devenir aussi riche que faire campagne : des arbitrages, des chif
   - Un ministre en désaccord menace de partir avec fracas.
 - [ ] **M-04 · Les secrétaires d'État** — ★ bonus · taille petit
   - Plus de postes à distribuer pour récompenser des alliés et ouvrir à d'autres partis.
-- [ ] **M-05 · Le gouvernement qui tombe** — ★★★ indispensable · taille moyen
+- [x] **M-05 · Le gouvernement qui tombe** — ★★★ indispensable · taille moyen
   - Après une censure, il faut un nouveau PM qui ne sera pas censuré. Des négociations comme en 2024-2025.
 - [ ] **M-06 · La cohabitation** — ★★★ indispensable · taille gros
   - Si l'Assemblée est contre toi, tu dois nommer un PM de l'autre camp. Il gouverne, tu gardes la défense et l'international.
@@ -1307,9 +1307,9 @@ Gouverner doit devenir aussi riche que faire campagne : des arbitrages, des chif
 
 - [x] **M-10 · Les vrais impôts** — ★★★ indispensable · taille gros
   - TVA, impôt sur le revenu, impôt sur les sociétés, CSG, taxe foncière, droits de succession : chacun réglable, avec ses gagnants et ses perdants.
-- [ ] **M-11 · Le budget de chaque ministère** — ★★★ indispensable · taille gros
+- [x] **M-11 · Le budget de chaque ministère** — ★★★ indispensable · taille gros
   - Répartir l'argent ministère par ministère. Un ministre mal doté se plaint.
-- [ ] **M-12 · La dette et ses intérêts** — ★★★ indispensable · taille moyen
+- [x] **M-12 · La dette et ses intérêts** — ★★★ indispensable · taille moyen
   - La charge de la dette augmente avec les taux. Au-delà d'un certain niveau, elle mange tout le budget.
 - [ ] **M-13 · La crise de la dette** — ★★ très bien · taille gros
   - Si les taux s'envolent, une crise « à la grecque » : plan de sauvetage, rigueur imposée, chute du gouvernement.
@@ -1804,7 +1804,7 @@ Le monde devient un acteur, plus seulement un décor.
   - Chaque pays a une relation avec toi sur plusieurs plans : commerce, défense, culture, migrations.
 - [ ] **Q-02 · Les traités et accords** — ★★ très bien · taille moyen
   - Signer des accords commerciaux, militaires, migratoires. Les rompre a un coût.
-- [ ] **Q-03 · Le Conseil européen** — ★★★ indispensable · taille gros
+- [x] **Q-03 · Le Conseil européen** — ★★★ indispensable · taille gros
   - Les sommets européens deviennent des mini-jeux de négociation avec les autres dirigeants.
 - [ ] **Q-04 · Le Conseil de sécurité de l'ONU** — ★★ très bien · taille moyen
   - La France y a un droit de veto : voter, s'abstenir, mettre son veto.
@@ -1851,7 +1851,7 @@ Le monde devient un acteur, plus seulement un décor.
   - Attaquer un pays en ligne : risqué, peu visible.
 - [ ] **Q-24 · Le service militaire** — ★ bonus · taille petit
   - Réinstaurer un service : jeunes en colère, armée renforcée.
-- [ ] **Q-25 · Les guerres qui évoluent** — ★★★ indispensable · taille gros
+- [x] **Q-25 · Les guerres qui évoluent** — ★★★ indispensable · taille gros
   - Les conflits avancent selon les décisions des grandes puissances et des joueurs : trêves, escalades, négociations.
 
 ### Le monde qui vit
@@ -1982,15 +1982,15 @@ Le mode à deux est ce qui rend ton jeu unique. Voici de quoi le rendre encore p
 
 Plus il y a de mécaniques, plus il faut un jeu clair. Ces idées évitent que la richesse devienne de la confusion.
 
-- [ ] **T-01 · Un vrai tutoriel** — ★★★ indispensable · taille moyen
+- [x] **T-01 · Un vrai tutoriel** — ★★★ indispensable · taille moyen
   - Une première partie guidée sur 2 semaines de jeu, avec un conseiller qui explique chaque écran.
 - [x] **T-02 · Le conseiller qui explique** — ★★★ indispensable · taille moyen
   - Un bouton « Pourquoi ? » sur chaque chiffre : pourquoi ma cote a baissé, pourquoi cette loi a été rejetée.
 - [x] **T-03 · Plusieurs emplacements de sauvegarde** — ★★★ indispensable · taille petit
   - Au moins 5 sauvegardes, avec le nom de la partie, la date en jeu et une miniature.
-- [ ] **T-04 · Le journal de bord** — ★★★ indispensable · taille moyen
+- [x] **T-04 · Le journal de bord** — ★★★ indispensable · taille moyen
   - Une chronologie de ta carrière : élections, lois, scandales, grandes décisions.
-- [ ] **T-05 · Les graphiques d'évolution** — ★★★ indispensable · taille moyen
+- [x] **T-05 · Les graphiques d'évolution** — ★★★ indispensable · taille moyen
   - Toutes les jauges en courbes sur la durée, avec les événements marqués sur la courbe.
 - [ ] **T-06 · Le résumé du mois** — ★★ très bien · taille moyen
   - Chaque mois, une page magazine qui résume ce qui s'est passé.
@@ -2054,7 +2054,7 @@ Ce qui fait qu'on a envie de relancer une partie le soir.
   - Une salle qui se remplit selon ta popularité, avec drapeaux et pancartes.
 - [x] **U-09 · La carte de France qui s'allume** — ★★★ indispensable · taille moyen
   - Les départements qui se colorent à 20 h, un par un.
-- [ ] **U-10 · Les unes de journaux générées** — ★★★ indispensable · taille moyen
+- [x] **U-10 · Les unes de journaux générées** — ★★★ indispensable · taille moyen
   - Des unes qui ressemblent à de vrais journaux (sans copier les vrais logos), avec ta photo et un titre.
 - [ ] **U-11 · Le JT du soir** — ★★ très bien · taille gros
   - Un 20 h animé qui résume la journée avec les images de tes actions.
@@ -2163,13 +2163,13 @@ Pour que chaque partie soit différente et qu'on ait envie d'y revenir pendant d
 
 ### Défis et succès
 
-- [ ] **W-13 · Les succès** — ★★★ indispensable · taille moyen
+- [x] **W-13 · Les succès** — ★★★ indispensable · taille moyen
   - « Élu·e au premier tour », « Survivre à 10 motions de censure », « Président·e sans 49.3 », « De conseiller municipal à l'Élysée ».
 - [ ] **W-14 · Les défis** — ★★ très bien · taille moyen
   - Des parties avec des contraintes : pas de réseaux sociaux, un seul mandat, que des ministres d'ouverture.
-- [ ] **W-15 · Le niveau de difficulté** — ★★★ indispensable · taille moyen
+- [x] **W-15 · Le niveau de difficulté** — ★★★ indispensable · taille moyen
   - Facile, normal, difficile, réaliste : sondages plus volatils, médias plus durs, adversaires plus malins.
-- [ ] **W-16 · L'aléatoire au départ** — ★★★ indispensable · taille moyen
+- [x] **W-16 · L'aléatoire au départ** — ★★★ indispensable · taille moyen
   - Option pour mélanger la situation de départ (sondages, personnalités, crises) et ne jamais rejouer la même partie.
 - [ ] **W-17 · La France alternative** — ★★ très bien · taille gros
   - Option de monde fictif : partis et personnalités inventés, pour éviter de rejouer la réalité.

@@ -274,6 +274,7 @@ export const ACTS: ActDef[] = [
   { id: 'presenter', label: 'Présenter deux personnes', cost: 1, who: 'any', target: 'pol', desc: 'Mettre en relation un allié avec un autre de tes alliés. Une alliance qui te sert.' },
   { id: 'preparer_succession', label: 'Préparer ta succession', cost: 1, who: 'any', desc: 'Former un héritier dans ton parti. Sans ça, ton parti risque de se déchirer après toi.' },
   { id: 'transmettre_fief', label: 'Transmettre ta mairie', cost: 1, who: 'any', desc: 'Passer ta mairie à un proche, au risque d\'être accusé·e de népotisme.' },
+  { id: 'sommet_joueurs', label: 'Sommet avec l\'autre joueur', cost: 1, who: 'chef', target: 'player', desc: 'Si vous dirigez deux pays : une négociation face à face sur le commerce et la défense.' },
   { id: 'defier', label: 'Défier en débat', cost: 0, who: 'any', target: 'player', desc: 'Défier l\'autre joueur en débat télévisé. Refuser lui coûtera en image.' },
   { id: 'accuser', label: 'Accuser de trahison', cost: 0, who: 'any', target: 'player', desc: 'Si tu penses que l\'autre joueur est le traître caché. Une seule fois.' },
   { id: 'p2_ia', label: 'Pousser une IA contre l\'autre joueur', cost: 1, money: 0.1, who: 'any', target: 'pol', desc: 'Convaincre un candidat géré par l\'ordinateur d\'attaquer l\'autre joueur.' },
@@ -808,6 +809,14 @@ function doAct(s: GameState, pl: Player, act: string, target?: string, extra?: a
     }
     case 'accuser':
       return { ok: true, text: accuse(s, pl) };
+    case 'sommet_joueurs': {
+      const other = s.players.find((o) => o.id !== pl.id && isHeadOfState(s, o) && o.countryId !== pl.countryId);
+      if (!other) { pl.creneaux += def.cost; return { ok: false, text: 'Il faut que l\'autre joueur dirige un autre pays.' }; }
+      openNego(s, pl, 'default', s.countries[other.countryId].name, `un accord avec ${s.countries[other.countryId].name}`);
+      openNego(s, other, 'default', c.name, `un accord avec ${c.name}`);
+      addNews(s, c.id, `Sommet entre ${c.name} et ${s.countries[other.countryId].name}`, 'international');
+      return { ok: true, text: 'Le sommet est ouvert : chacun négocie dans sa boîte de réception.' };
+    }
     case 'p2_ia':
       return { ok: true, text: aiAgainstOther(s, pl, target ?? '') };
     case 'attaque_media': {

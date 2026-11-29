@@ -48,6 +48,7 @@ export function applySetupOptions(s: GameState, setups: PlayerSetup[]) {
     const pl = s.players[i];
     if (pl && st.role === 'journaliste') makeJournalist(s, pl, st.media ?? 'monde');
   });
+  applyTwoPlayerOptions(s);
 }
 /** W-16 : mélanger la situation de départ pour ne jamais rejouer la même partie. */
 export function randomizeStart(s: GameState) {

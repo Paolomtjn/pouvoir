@@ -104,18 +104,26 @@ export function DraftOverlay() {
   if (!ctx) return null;
   const d = ctx.s.draft;
   if (!d || d.done) return null;
-  const mine = d.turn === ctx.pl.id;
+  const hot = useGame.getState().role === 'hotseat';
+  const mine = d.turn === ctx.pl.id || hot;
   const turnName = ctx.s.players.find((p) => p.id === d.turn)?.pseudo;
+  const pick = async (id: string) => {
+    const me0 = useGame.getState().me;
+    if (hot) useGame.setState({ me: d.turn } as any);
+    const r = await dispatch({ t: 'draft', pick: id });
+    if (hot) useGame.setState({ me: me0 } as any);
+    useGame.getState().notify(r.text);
+  };
   return (
     <div className="overlay">
       <div className="card" style={{ width: 'min(760px, 96vw)', maxHeight: '88vh', overflowY: 'auto' }}>
         <div className="tiny gold" style={{ textTransform: 'uppercase', letterSpacing: '.2em' }}>Sélection de départ · choix {d.round + 1}/6</div>
-        <h2 style={{ margin: '6px 0 10px' }}>{mine ? 'À toi de choisir' : `${turnName} choisit…`}</h2>
+        <h2 style={{ margin: '6px 0 10px' }}>{hot ? `Au tour de ${turnName}` : mine ? 'À toi de choisir' : `${turnName} choisit…`}</h2>
         <p className="small muted" style={{ marginBottom: 10 }}>Chacun son tour : un conseiller, un allié ou une région forte. Ce que tu prends, l'autre ne l'aura pas.</p>
         {ctx.s.players.map((p) => <p key={p.id} className="tiny">{p.pseudo} : {d.picks[p.id]?.length ? d.picks[p.id].join(', ') : '—'}</p>)}
         <div className="grid g2" style={{ marginTop: 10 }}>
           {d.pool.map((x) => (
-            <button key={x.id} className="choice" disabled={!mine} onClick={async () => useGame.getState().notify((await dispatch({ t: 'draft', pick: x.id })).text)}>
+            <button key={x.id} className="choice" disabled={!mine} onClick={() => pick(x.id)}>
               <div><div className="tiny gold">{x.kind === 'staff' ? 'Conseiller' : x.kind === 'allie' ? 'Allié·e' : 'Région'}</div><div className="t small">{x.label}</div></div>
             </button>
           ))}

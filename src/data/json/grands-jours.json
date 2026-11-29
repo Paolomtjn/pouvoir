@@ -323,6 +323,78 @@
      ]
     }
    ]
+  },
+  "depouillement": {
+   "title": "La soirée de dépouillement, bureau par bureau",
+   "steps": [
+    {
+     "h": "20 h 10",
+     "t": "Premier bureau dépouillé : tu fais {b1} %. Ton équipe retient son souffle.",
+     "c": [
+      {
+       "id": "calme",
+       "label": "Garder ton calme",
+       "fx": {
+        "cred": 0.5
+       },
+       "txt": "Tu restes impassible devant les militants."
+      },
+      {
+       "id": "tweet",
+       "label": "Tweeter que « ça s'annonce bien »",
+       "fx": {
+        "noto": 0.5,
+        "cred": -0.5
+       },
+       "txt": "Un peu tôt pour crier victoire…"
+      }
+     ]
+    },
+    {
+     "h": "21 h",
+     "t": "La moitié des bureaux : {b2} %. Le bureau de la mairie, traditionnellement contre toi, arrive.",
+     "c": [
+      {
+       "id": "aller",
+       "label": "Aller au bureau centralisateur",
+       "fx": {
+        "symp": 0.5,
+        "fatigue": 3
+       },
+       "txt": "Tu es au milieu des assesseurs."
+      },
+      {
+       "id": "qg",
+       "label": "Rester au QG",
+       "fx": {},
+       "txt": "Tu suis tout sur ton téléphone."
+      }
+     ]
+    },
+    {
+     "h": "22 h 30",
+     "t": "Dernier bulletin : résultat final {score} %.",
+     "c": [
+      {
+       "id": "remercier",
+       "label": "Remercier les bénévoles",
+       "fx": {
+        "symp": 1,
+        "cohesion": 2
+       },
+       "txt": "Tes bénévoles sont émus."
+      },
+      {
+       "id": "fete",
+       "label": "Faire la fête (ou noyer ta peine)",
+       "fx": {
+        "fatigue": -5
+       },
+       "txt": "Une longue nuit."
+      }
+     ]
+    }
+   ]
   }
  }
 }
