@@ -41,7 +41,14 @@ DEST=/Applications
 [ -w "$DEST" ] || DEST="$HOME/Applications"
 mkdir -p "$DEST"
 # on ne remplace QUE l'appli de cette cible : « Pouvoir Labo » ne touche jamais à « Pouvoir »
-osascript -e "if application \"$NAME\" is running then tell application \"$NAME\" to quit" > /dev/null 2>&1 || true
+# si le jeu est ouvert, on ne le ferme pas de force (on perdrait la partie depuis la dernière sauvegarde) :
+# on attend que le joueur le quitte lui-même (⚙️ › Quitter le jeu), 30 minutes au plus
+WAITED=0
+while pgrep -f "$DEST/$NAME.app/Contents/MacOS" > /dev/null 2>&1; do
+  if [ $WAITED -eq 0 ]; then echo "   « $NAME » est ouvert : j'attends que tu le quittes (⚙️ › Quitter le jeu)…"; fi
+  if [ $WAITED -ge 1800 ]; then echo "« $NAME » est toujours ouvert : installation annulée, rien n'a été touché."; exit 1; fi
+  sleep 5; WAITED=$((WAITED + 5))
+done
 rm -rf "$DEST/$NAME.app"
 cp -R "$APP" "$DEST/$NAME.app"
 /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "$DEST/$NAME.app" > /dev/null 2>&1 || true

@@ -123,7 +123,7 @@ export interface Trait {
 export const TRAITS: Trait[] = [
   { id: 'tribun', name: 'Tribun', desc: 'Électrise les meetings. +éloquence, +charisme.', stats: { eloquence: 8, charisme: 6 } },
   { id: 'techno', name: 'Technocrate', desc: 'Maîtrise les dossiers, ennuie les foules.', stats: { competence: 10, charisme: -6 } },
-  { id: 'bosseur', name: 'Bosseur', desc: 'Plus de créneaux dans l\'agenda, mais fatigue plus vite.', stats: { competence: 4 } },
+  { id: 'bosseur', name: 'Bosseur', desc: 'Plus de créneaux dans l\'agenda.', stats: { competence: 4 } },
   { id: 'parano', name: 'Paranoïaque', desc: 'Sent les trahisons venir… et en voit partout.', stats: { loyaute: -4 } },
   { id: 'impulsif', name: 'Impulsif', desc: 'Réagit à chaud. Coups d\'éclat et gaffes.', stats: { imprevisibilite: 20, charisme: 4 } },
   { id: 'integre', name: 'Intègre', desc: 'Pas de casserole facile, refuse les petits arrangements.', stats: { integrite: 18, reseau: -4 } },

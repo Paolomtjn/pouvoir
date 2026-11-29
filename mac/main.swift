@@ -186,6 +186,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ s: NSApplication) -> Bool { true }
+    // ⌘Q, fermer la fenêtre ou une mise à jour : on sauvegarde la partie avant de quitter, pour ne rien perdre
+    var savedBeforeQuit = false
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        guard let web = web, !savedBeforeQuit else { return .terminateNow }
+        savedBeforeQuit = true
+        web.evaluateJavaScript("window.pouvoirSaveNow ? window.pouvoirSaveNow() : 0") { _, _ in }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { NSApp.reply(toApplicationShouldTerminate: true) }
+        return .terminateLater
+    }
 
     func buildMenu() {
         let main = NSMenu()

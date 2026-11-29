@@ -57,7 +57,7 @@ export function frenchDaily(s: GameState) {
     c.momentum *= 0.988;
     if (!isPlayer) c.momentum += R.normal(0, 0.014);
     const p = s.pols[c.polId];
-    if (p.fatigue > 0) p.fatigue = Math.max(0, p.fatigue - 1.2);
+    p.fatigue = 0; // fatigue retirée du jeu
   }
   // l'actualité des candidats IA
   if (R.chance(0.55)) aiCampaignMoment(s);

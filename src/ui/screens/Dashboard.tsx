@@ -73,7 +73,6 @@ export default function Dashboard() {
           <Stat label="Notoriété" v={pol.notoriete} />
           <Signed label="Bonne opinion" v={pol.sympathie} />
           <Stat label="Crédibilité" v={pol.credibilite} />
-          <Stat label="Fatigue" v={pol.fatigue} color={pol.fatigue > 70 ? 'var(--red)' : 'var(--blue)'} />
           {party && <Stat label="Cohésion parti" v={party.cohesion} />}
         </Fold>
         {chef ? (

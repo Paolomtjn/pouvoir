@@ -30,6 +30,8 @@ export function migrate(s: GameState): GameState {
   s.fr.topics ??= { ...TOPIC_BASE };
   for (const pl of s.players) ensureStaff(s, pl);
   migrateV4(s);
+  // la fatigue a été retirée du jeu (elle ajoutait du stress sans intérêt) : elle reste à zéro
+  for (const p of Object.values(s.pols)) p.fatigue = 0;
   s.front ??= BALANCE.front;
   const P = s.fr.pres;
   P.year ??= 2027;

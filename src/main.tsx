@@ -2,8 +2,11 @@ import { createRoot } from 'react-dom/client';
 import App from './App';
 import './styles.css';
 import { startTranslator } from './i18n';
+import { useGame } from './store';
 
 createRoot(document.getElementById('root')!).render(<App />);
+// l'appli Mac appelle ceci juste avant de se fermer (⌘Q, mise à jour) : la partie est sauvegardée
+(window as any).pouvoirSaveNow = () => useGame.getState().save();
 // 2R-08 : l'interface en anglais ou en espagnol si le joueur l'a choisi
 startTranslator();
 

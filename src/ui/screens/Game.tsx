@@ -133,10 +133,6 @@ export default function Game() {
           <b>{Math.round(pol.notoriete)}</b>
           <span>Notoriété</span>
         </div>
-        <div className="kpi hide-md">
-          <b className={pol.fatigue > 70 ? 'bad' : ''}>{Math.round(pol.fatigue)}</b>
-          <span>Fatigue</span>
-        </div>
         <div className="spacer" />
         {multi && other && !hotseat && (
           <div className="kpi hide-md">

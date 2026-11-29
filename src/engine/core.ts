@@ -144,7 +144,6 @@ export function optionUtility(s: GameState, seg: (typeof SEGMENTS)[number], o: O
   if (p) {
     const sf = styleOf(p);
     u += 0.022 * p.sympathie + 0.03 * (p.credibilite + sf.cred - 50) + 0.045 * ((p.segImage[seg.id] ?? 0) + (sf.seg[seg.id] ?? 0) * 0.8) + Math.log(p.notoriete / 100 + 0.04);
-    if (p.fatigue > 70) u -= (p.fatigue - 70) * 0.01;
   }
   return u;
 }
@@ -202,7 +201,7 @@ export function medianIdeo(): Ideo {
 /** Stature présidentielle (A-01) : est-ce qu'on t'imagine à la tête de l'État. */
 export function statureOf(s: GameState, p: Politician): number {
   const head = s.countries[p.countryId]?.leaderId === p.id;
-  const v = p.credibilite * 0.55 + p.notoriete * 0.2 + styleOf(p).stature * 2 + (head ? 12 : 0) + (p.mandates.includes('pm') || p.mandates.includes('president') ? 8 : 0) + (p.traits.includes('calme') ? 4 : 0) - p.fatigue * 0.05;
+  const v = p.credibilite * 0.55 + p.notoriete * 0.2 + styleOf(p).stature * 2 + (head ? 12 : 0) + (p.mandates.includes('pm') || p.mandates.includes('president') ? 8 : 0) + (p.traits.includes('calme') ? 4 : 0);
   return Math.round(clamp(v, 0, 100));
 }
 

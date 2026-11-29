@@ -212,10 +212,11 @@ function InterviewView({ iv, onClose }: { iv: Interview; onClose: () => void }) 
             <div key={k} className="card tight" style={{ marginBottom: 8 }}>
               <div className="row">
                 <span style={{ fontSize: 18 }}>{f.success ? '✅' : '❌'}</span>
-                <div>
+                <div style={{ flex: 1 }}>
                   <div className="small muted">{f.q}</div>
                   <b>{f.a}</b> — <span className="small">{f.note}</span>
                 </div>
+                {typeof f.perf === 'number' && <span className={'chip ' + (f.perf >= 0.85 ? 'good' : f.perf >= 0.5 ? 'gold' : 'bad')} title="Ton timing au mini-jeu">{f.perf >= 0.85 ? '🎯 timing parfait' : f.perf >= 0.5 ? '👍 timing bon' : '😬 timing raté'}</span>}
               </div>
             </div>
           ))}

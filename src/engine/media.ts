@@ -275,6 +275,8 @@ export interface AnswerFeedback {
   a: string;
   success: boolean;
   note: string;
+  /** le score du mini-jeu de timing (0 à 1), quand la réponse a été jouée */
+  perf?: number;
 }
 
 function audienceW(media: { audience: Record<string, number> }, segId: string) {
@@ -282,14 +284,13 @@ function audienceW(media: { audience: Record<string, number> }, segId: string) {
 }
 
 /** Applique les réponses choisies. Retourne un compte-rendu. */
-/** Tes chances de bien sortir ta réponse (éloquence, charisme, fatigue, hostilité…). Sert à régler le mini-jeu :
+/** Tes chances de bien sortir ta réponse (éloquence, charisme, hostilité…). Sert à régler le mini-jeu :
  *  plus elles sont hautes, plus la zone dorée est large. */
 export function deliveryOdds(s: GameState, pl: Player, me: Politician, hostility: number, kind?: string): number {
   const skill = (me.stats.eloquence * 0.55 + me.stats.charisme * 0.25 + me.stats.competence * 0.2) / 100;
   let p = 0.32 + skill * 0.62 - hostility * 0.28 - (kind === 'casserole' ? 0.15 : 0);
   if (me.traits.includes('mediatique')) p += 0.08;
   if (me.traits.includes('gaffeur')) p -= 0.1;
-  if (me.fatigue > 70) p -= 0.1;
   p += staffB(pl, 'dircom') * 0.06;
   return clamp(p, 0.08, 0.93);
 }
@@ -311,6 +312,10 @@ export function resolveInterview(s: GameState, pl: Player, mediaId: string, answ
   const before = presShares(s).shares[me.id] ?? 0;
   const b0 = { cred: me.credibilite, symp: me.sympathie, noto: me.notoriete };
   let prevEsquive = false;
+  // joué au mini-jeu : plus aucun dé caché, tout découle de ton timing
+  const skillMode = !!perf?.length;
+  let bestScore = -1;
+  let perfects = 0;
   iv.questions.forEach((q, i) => {
     const a = q.answers.find((x) => x.id === answers[i]) ?? q.answers[q.answers.length - 1];
     // I-01 : le journaliste relance ; deux esquives de suite font un moment gênant
@@ -324,6 +329,7 @@ export function resolveInterview(s: GameState, pl: Player, mediaId: string, answ
     const score = played ? clamp(perf![i], 0, 1) : 0;
     const success = played ? score >= 0.5 : R.chance(deliveryOdds(s, pl, me, iv.hostility, q.kind));
     const quality = played ? (success ? 0.6 + (score - 0.5) * 0.8 : Math.min(0.45, score)) : success ? R.range(0.6, 1) : R.range(0, 0.45);
+    if (played && score >= 0.85) perfects++;
     let note = '';
     if (a.style === 'stance' && a.ideo) {
       const seg: Record<string, number> = {};
@@ -337,7 +343,10 @@ export function resolveInterview(s: GameState, pl: Player, mediaId: string, answ
       if (co.kind === 'volte' || co.kind === 'oppose') note = co.note;
       else if (success) note = co.kind === 'constant' ? 'Réponse claire et solide. ' + co.note : 'Réponse claire et solide.';
       else note = 'Le fond était bon, mais tu as bafouillé.';
-      if (success && (!bestQuote || R.chance(0.5))) bestQuote = a.quote ?? '';
+      if (success && (played ? score > bestScore : !bestQuote || R.chance(0.5))) {
+        bestQuote = a.quote ?? '';
+        bestScore = played ? score : bestScore;
+      }
     } else if (a.style === 'esquive') {
       nudge(me, { cred: -1.5 + quality });
       note = success ? 'Esquive habile, le journaliste n\'a pas insisté.' : 'L\'esquive se voit. Le journaliste te relance trois fois.';
@@ -356,14 +365,18 @@ export function resolveInterview(s: GameState, pl: Player, mediaId: string, answ
       note = success ? 'La riposte fait mouche, elle tourne sur les réseaux.' : 'La riposte tombe à plat et paraît agressive.';
       if (success) bestQuote = a.text.split('.')[0];
     } else if (a.style === 'perso') {
-      nudge(me, { cred: success ? R.range(2, 6) : -R.range(2, 5), symp: success ? 2 : -2 });
-      note = success ? 'Tu as marqué des points sur ta légitimité.' : 'La question t\'a déstabilisé·e, ça se voit.';
+      // déstabilisé·e seulement si tu as raté ton timing ; plus tu es près du centre, plus tu marques
+      const gain = played ? (success ? 2 + ((quality - 0.6) / 0.4) * 4 : -(2 + (1 - quality / 0.45) * 3)) : success ? R.range(2, 6) : -R.range(2, 5);
+      nudge(me, { cred: gain, symp: success ? 2 : -2 });
+      note = success ? 'Tu as marqué des points sur ta légitimité.' : 'Tu as raté ton timing : la question t\'a déstabilisé·e, ça se voit.';
       if (!success && q.kind === 'perso') worst = true;
     } else if (a.style === 'nier') {
       const sk = me.skeletons.find((k) => k.id === q.skeleton);
       nudge(me, { symp: success ? 1 : -2 });
-      if (sk && R.chance(0.45)) schedule(s, pl, 'casserole_preuves', R.int(5, 15), { sk: sk.id });
-      note = 'Tu nies. Si des preuves sortent, ce sera terrible.';
+      // nier de façon convaincante (timing bien centré) n'attire pas les enquêteurs ; sinon, des journalistes creusent
+      const digs = played ? score < 0.7 : R.chance(0.45);
+      if (sk && digs) schedule(s, pl, 'casserole_preuves', R.int(5, 15), { sk: sk.id });
+      note = played ? (digs ? 'Tu nies, mais ça sonne faux : des journalistes vont creuser.' : 'Tu nies avec aplomb : personne n\'a envie de creuser.') : 'Tu nies. Si des preuves sortent, ce sera terrible.';
     } else if (a.style === 'excuse') {
       const sk = me.skeletons.find((k) => k.id === q.skeleton);
       if (sk) sk.severity = Math.max(0, sk.severity - 2);
@@ -375,11 +388,11 @@ export function resolveInterview(s: GameState, pl: Player, mediaId: string, answ
       nudge(me, { seg, cred: -3, noto: 2 });
       note = 'Ton noyau dur se mobilise. Le reste du pays doute.';
     }
-    if (!success && a.style === 'stance' && R.chance(0.25)) worst = true;
+    // un gros raté (curseur très loin de la zone) devient une séquence gênante
+    if (!success && a.style === 'stance' && (played ? score < 0.15 : R.chance(0.25))) worst = true;
     scoreTot += success ? 1 : 0;
-    feedback.push({ q: q.text, a: a.label, success, note });
+    feedback.push({ q: q.text, a: a.label, success, note, perf: played ? score : undefined });
   });
-  me.fatigue = clamp(me.fatigue + (long ? 10 : 6), 0, 100);
   me.stats.eloquence = clamp(me.stats.eloquence + 0.3, 0, 99);
   pl.flags.interviews = (pl.flags.interviews ?? 0) + 1;
   if (!answers.some((id, i) => iv.questions[i]?.answers.find((x) => x.id === id)?.style === 'attaque_media')) pl.flags['rel_' + mediaId] = clamp((pl.flags['rel_' + mediaId] ?? 0) + (long ? 5 : 3), -100, 100);
@@ -388,12 +401,13 @@ export function resolveInterview(s: GameState, pl: Player, mediaId: string, answ
   if (worst && scoreTot <= iv.questions.length / 2) {
     headline = `Interview ratée de ${me.name} sur ${media.name} : la séquence tourne en boucle`;
     nudge(me, { symp: -3 });
-    if (R.chance(0.5)) schedule(s, pl, 'badbuzz', 1, { src: media.name });
+    if (skillMode ? scoreTot === 0 : R.chance(0.5)) schedule(s, pl, 'badbuzz', 1, { src: media.name });
   } else headline = bestQuote ? `${me.name} sur ${media.name} : « ${bestQuote} »` : `${me.name} invité·e de ${iv.show} (${media.name})`;
   addNews(s, me.countryId, headline, 'media', media.name, worst ? 'neg' : 'pos');
   reactPosts(s, me, bestQuote || headline, !worst);
   // I-04 · la petite phrase qui tourne en boucle pendant des jours
-  if (bestQuote && media.reach >= 50 && (worst || R.chance(0.3 + (scoreTot === iv.questions.length ? 0.2 : 0)))) {
+  // la petite phrase : elle tourne si tu as eu au moins deux timings parfaits (ou si l'interview a viré au fiasco)
+  if (bestQuote && media.reach >= 50 && (worst || (skillMode ? perfects >= 2 : R.chance(0.3 + (scoreTot === iv.questions.length ? 0.2 : 0))))) {
     pl.pp = { quote: bestQuote, day: s.day, good: !worst };
     (pl.quotes ??= []).unshift({ day: s.day, text: bestQuote, by: me.name });
     if (pl.quotes.length > 60) pl.quotes.length = 60;
@@ -570,8 +584,8 @@ export function resolveDebate(s: GameState, pl: Player, rivals: string[], picks:
     if (hp) rst = th.stances.find((x) => x.id === hp.stance) ?? rst;
     const rTactic = hp ? hp.tactic : rp.traits.includes('tribun') || rp.stats.imprevisibilite > 50 ? R.pick(['attaque', 'emotion', 'attaque']) : rp.traits.includes('techno') ? 'chiffres' : R.pick(['attaque', 'chiffres', 'emotion', 'projet']);
     const base = (p: Politician) => p.stats.eloquence * 0.5 + p.stats.charisme * 0.3 + p.stats.competence * 0.2;
-    let a = base(me) + (1 - dist(mv, st.ideo) * 2.5) * 14 + fitOf(me, st.ideo) * 8 + R.normal(0, 9) - (me.fatigue > 70 ? 8 : 0);
-    let b = base(rp) + (1 - dist(mv, rst.ideo) * 2.5) * 14 + (hp ? fitOf(rp, rst.ideo) * 8 + Math.min(3, H!.pl.flags.debatePrep ?? 0) * 4 - (rp.fatigue > 70 ? 8 : 0) : 6) + R.normal(0, 9);
+    let a = base(me) + (1 - dist(mv, st.ideo) * 2.5) * 14 + fitOf(me, st.ideo) * 8 + R.normal(0, 9);
+    let b = base(rp) + (1 - dist(mv, rst.ideo) * 2.5) * 14 + (hp ? fitOf(rp, rst.ideo) * 8 + Math.min(3, H!.pl.flags.debatePrep ?? 0) * 4 : 6) + R.normal(0, 9);
     a += Math.min(3, pl.flags.debatePrep ?? 0) * 4;
     // I-11 : une attaque préparée contre ce rival
     if (pick.tactic === 'attaque' && pl.flags['atk_' + rv]) a += 8 * pl.flags['atk_' + rv];
@@ -624,10 +638,8 @@ export function resolveDebate(s: GameState, pl: Player, rivals: string[], picks:
   if (H) {
     const hp = s.pols[H.pl.polId];
     nudge(hp, { noto: 3, cred: ((verdict[hp.id] ?? 50) - myExpected) / 6 });
-    hp.fatigue = clamp(hp.fatigue + 12, 0, 100);
   }
   nudge(me, { noto: 3, cred: (myPct - myExpected) / 6 });
-  me.fatigue = clamp(me.fatigue + 12, 0, 100);
   const winner = Object.entries(verdict).sort((a, b) => b[1] - a[1])[0][0];
   const headline = `Débat : ${s.pols[winner].name} jugé·e le/la plus convaincant·e (${verdict[winner]} %)`;
   addNews(s, '250', headline, 'campagne', 'Elabe pour BFMTV');

@@ -820,7 +820,7 @@ export const TEMPLATES: Tpl[] = [
   },
   {
     id: 'fatigue', who: 'any', w: 6, cd: 30,
-    cond: (x) => x.me.fatigue > 75,
+    cond: () => false, // fatigue retirée du jeu
     make: () => ({
       from: 'secretaire', role: 'Ton médecin', subject: 'Ton médecin s\'inquiète',
       body: 'Tu enchaînes les journées de 18 heures. Ton médecin te conseille fermement de lever le pied.',

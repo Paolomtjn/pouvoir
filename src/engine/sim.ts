@@ -107,8 +107,7 @@ export function advanceDay(s: GameState) {
 function weekly(s: GameState) {
   for (const pl of s.players) {
     const me = s.pols[pl.polId];
-    const penalty = me.fatigue > 85 ? 2 : me.fatigue > 70 ? 1 : 0;
-    pl.creneaux = pl.creneauxMax - penalty + ((pl.flags.extraSlotsUntil ?? 0) > s.day ? 1 : 0) + (staffBonus(pl, 'directeur') >= 0.4 ? 1 : 0);
+    pl.creneaux = pl.creneauxMax + ((pl.flags.extraSlotsUntil ?? 0) > s.day ? 1 : 0) + (staffBonus(pl, 'directeur') >= 0.4 ? 1 : 0);
     const party = pl.partyId ? s.parties[pl.partyId] : null;
     if (party) {
       const c = s.countries[party.countryId];
@@ -117,7 +116,7 @@ function weekly(s: GameState) {
       const cost = party.created ? 0.012 + party.members / 4e6 : 0;
       party.treasury = Math.round(Math.max(0, party.treasury + income - cost) * 1000) / 1000;
     }
-    me.fatigue = clamp(me.fatigue - 6, 0, 100);
+    me.fatigue = 0; // fatigue retirée du jeu
     if (s.day % 14 === 1) weeklyReport(s, pl);
   }
 }
@@ -139,7 +138,6 @@ function weeklyReport(s: GameState, pl: Player) {
     lines.push(`Notoriété : ${Math.round(me.notoriete)} · Image : ${me.sympathie > 0 ? '+' : ''}${Math.round(me.sympathie)} · Crédibilité : ${Math.round(me.credibilite)}`);
   }
   if (party) lines.push(`${party.short} : ${party.members.toLocaleString('fr-FR')} adhérents · ${party.treasury.toFixed(2)} M€ en caisse · cohésion ${Math.round(party.cohesion)}`);
-  lines.push(`Fatigue : ${Math.round(me.fatigue)}/100`);
   sendMsg(s, pl, { kind: 'report', from: pl.staff.conseiller, role: 'Conseiller·e', subject: `Point de la quinzaine — ${fmtDay(s, s.day)}`, body: lines.join('\n'), read: false });
 }
 
@@ -590,7 +588,8 @@ function doAct(s: GameState, pl: Player, act: string, target?: string, extra?: a
   if (def.money && party) party.treasury = Math.round((party.treasury - def.money) * 1000) / 1000;
   (pl.stats2 ??= {})['act_' + act] = (pl.stats2['act_' + act] ?? 0) + 1;
   const adapted = pl.flags['adapt_' + act] ? 0.85 : 1;
-  const fatigue = (n: number) => (me.fatigue = clamp(me.fatigue + n, 0, 100));
+  // la fatigue a été retirée du jeu : les actions ne fatiguent plus
+  const fatigue = (_n: number) => (me.fatigue = 0);
   const P = s.fr.pres;
   switch (act) {
     case 'meeting': {
@@ -866,7 +865,7 @@ function doAct(s: GameState, pl: Player, act: string, target?: string, extra?: a
     }
     case 'repos': {
       fatigue(-35);
-      return { ok: true, text: 'Tu coupes ton téléphone. Fatigue -35.' };
+      return { ok: true, text: 'Tu coupes ton téléphone pour la journée.' };
     }
     case 'declarer': {
       if (c.id !== '250') return { ok: false, text: 'Pas d\'élection présidentielle prévue pour l\'instant dans ton pays.' };

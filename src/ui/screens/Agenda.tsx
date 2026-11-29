@@ -20,7 +20,7 @@ import { searchCommunes } from '../../engine/communes';
 const ACT_GROUPS: { id: string; label: string; ico: string; ids: string[]; open?: boolean }[] = [
   { id: 'terrain', ico: '🚶', label: 'Sur le terrain', ids: ['meeting', 'maires', 'porte', 'deplacement', 'meeting_multi', 'marche'], open: true },
   { id: 'parole', ico: '🎙️', label: 'Prendre la parole', ids: ['conf', 'allocution', 'attaque_media', 'prep_debat', 'defier', 'scoop', 'interview_pol', 'edito', 'factcheck'], open: true },
-  { id: 'orga', ico: '🗂️', label: 'Préparer et s\'organiser', ids: ['dossier', 'sondage', 'fonds', 'repos', 'observer', 'chantier'], open: true },
+  { id: 'orga', ico: '🗂️', label: 'Préparer et s\'organiser', ids: ['dossier', 'sondage', 'fonds', 'observer', 'chantier'], open: true },
   { id: 'reseau', ico: '🤝', label: 'Réseau et alliances', ids: ['dejeuner', 'debaucher', 'faveur', 'reconcilier', 'presenter', 'negocier_syndicats', 'syndicats', 'consulter', 'sonder', 'p2_alliance', 'sommet_joueurs'] },
   { id: 'coups', ico: '🗡️', label: 'Coups durs', ids: ['attaque', 'denoncer', 'preparer_attaque', 'accuser', 'motion_censure', 'enqueter', 'p2_ia', 'p2_financer', 'p2_destab'] },
   { id: 'grand', ico: '🏛️', label: 'Grandes décisions', ids: ['declarer', 'retirer', 'dissoudre', 'referendum', 'pleins_pouvoirs', 'sanctions', 'visite', 'preparer_succession', 'transmettre_fief'] },
@@ -41,11 +41,12 @@ export default function Agenda() {
   const multi = s.players.length > 1;
   const cand = candidacyOf(s, pol.id);
   const journo = pl.role === 'journaliste';
-  // 2B-03 à 2B-14 : un autre métier a ses propres actions (roles.json), plus le repos
+  // 2B-03 à 2B-14 : un autre métier a ses propres actions (roles.json). « Se reposer » n'existe plus (fatigue retirée).
   const roleDef = pl.role && pl.role !== 'politique' && pl.role !== 'journaliste' ? ROLE_BY_ID[pl.role] : undefined;
   const roleActs: ActDef[] = roleDef ? roleDef.acts.map((x) => ({ id: x.id, label: x.label, cost: x.cost, who: 'any', desc: x.desc, target: x.target ?? undefined, role: true }) as ActDef) : [];
-  const acts = roleDef ? [...roleActs, ...ACTS.filter((a) => a.id === 'repos')] : ACTS.filter((a) => {
-    if (journo) return a.who === 'journaliste' || ['repos', 'dejeuner'].includes(a.id);
+  const acts = roleDef ? roleActs : ACTS.filter((a) => {
+    if (a.id === 'repos') return false;
+    if (journo) return a.who === 'journaliste' || a.id === 'dejeuner';
     if (a.who === 'journaliste') return false;
     if (a.who === 'chef' && !chef) return false;
     if (a.who === 'candidat' && chef) return false;
