@@ -167,17 +167,15 @@ export default function Dashboard() {
   );
 }
 
-// métiers et traits qui ne disent rien de tes idées politiques
-const PRIVATE_BG = ['syndicaliste', 'heritier', 'militant', 'associatif'];
-const NEUTRAL_TRAITS = ['bosseur', 'impulsif', 'integre', 'mediatique', 'gaffeur', 'stratege', 'negociateur', 'calme', 'parano'];
+/** Qui tu es : âge, métier d'avant, traits de caractère, pays, jour de la partie (pas ta fonction ni ton parti). */
 function WhoAmI() {
   const { s, pol, country } = useMe()!;
   const bg = BACKGROUNDS.find((b) => b.id === pol.background);
-  const traits = pol.traits.filter((t) => NEUTRAL_TRAITS.includes(t)).map((t) => TRAITS.find((x) => x.id === t)?.name).filter(Boolean).slice(0, 2);
+  const traits = pol.traits.map((t) => TRAITS.find((x) => x.id === t)?.name).filter(Boolean);
   return (
     <div className="row wrap" style={{ gap: 6, marginTop: 6 }}>
       <span className="chip">🎂 {pol.age} ans</span>
-      {bg && !PRIVATE_BG.includes(bg.id) && <span className="chip">💼 {bg.name}</span>}
+      {bg && <span className="chip">💼 {bg.name}</span>}
       {traits.map((t) => <span key={t} className="chip">✨ {t}</span>)}
       <span className="chip">📍 {country.name}</span>
       <span className="chip">📅 Jour {s.day + 1} de ta partie</span>
