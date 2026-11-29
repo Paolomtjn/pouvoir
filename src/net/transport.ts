@@ -130,6 +130,28 @@ export function peerSalon(code: string): Promise<{ role: 'host' | 'client'; t: T
   });
 }
 
+/** Le salon sans internet (Mac + iPad sur le même réseau) : même code des deux côtés, le Mac attribue les rôles. */
+export function wsSalon(code: string): Promise<{ role: 'host' | 'client'; t: Transport }> {
+  return new Promise((resolve, reject) => {
+    let t: Transport | null = null;
+    const timer = setTimeout(() => reject(new Error('Le Mac ne répond pas (même réseau ?)')), 8000);
+    t = wsConnect(code, 'auto', (role) => {
+      clearTimeout(timer);
+      resolve({ role, t: t! });
+    });
+  });
+}
+/** Les adresses du Mac sur le réseau local, à taper dans Safari sur l'iPad. */
+export async function localAddresses(): Promise<string[]> {
+  try {
+    const r = await fetch('./__pouvoir_ips', { cache: 'no-store' });
+    const ips = (await r.json()) as string[];
+    return ips.map((ip) => `http://${ip}:${location.port || 80}`);
+  } catch {
+    return [];
+  }
+}
+
 // ---------- Réseau local (WebSocket vers le serveur du Mac) ----------
 export async function localServerAvailable(): Promise<boolean> {
   try {
@@ -140,7 +162,7 @@ export async function localServerAvailable(): Promise<boolean> {
   }
 }
 
-export function wsConnect(code: string, role: 'host' | 'client'): Transport {
+export function wsConnect(code: string, role: 'host' | 'client' | 'auto', onRole?: (r: 'host' | 'client') => void): Transport {
   let msgCb: (o: any) => void = () => {};
   let statusCb: (s: 'open' | 'closed' | 'error', i?: string) => void = () => {};
   const proto = location.protocol === 'https:' ? 'wss' : 'ws';
@@ -148,6 +170,7 @@ export function wsConnect(code: string, role: 'host' | 'client'): Transport {
   ws.binaryType = 'arraybuffer';
   ws.onmessage = async (e) => {
     const d = await unpack(e.data);
+    if (d && d.__relay === 'role') return onRole?.(d.role);
     if (d && d.__relay === 'peer-open') return statusCb('open');
     if (d && d.__relay === 'peer-closed') return statusCb('closed');
     msgCb(d);

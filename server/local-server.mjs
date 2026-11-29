@@ -17,6 +17,11 @@ const server = http.createServer((req, res) => {
     res.writeHead(200, { 'content-type': 'text/plain', 'cache-control': 'no-store' });
     return res.end('pouvoir-local');
   }
+  if (url.pathname === '/__pouvoir_ips') {
+    const ips = Object.values(os.networkInterfaces()).flat().filter((i) => i && i.family === 'IPv4' && !i.internal).map((i) => i.address);
+    res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
+    return res.end(JSON.stringify(ips));
+  }
   let file = path.join(ROOT, decodeURIComponent(url.pathname));
   if (!file.startsWith(ROOT)) {
     res.writeHead(403);
@@ -43,10 +48,13 @@ const wss = new WebSocketServer({ server, path: '/ws' });
 wss.on('connection', (ws, req) => {
   const url = new URL(req.url || '/', 'http://x');
   const code = (url.searchParams.get('room') || '').toUpperCase();
-  const role = url.searchParams.get('role') === 'host' ? 'host' : 'client';
   if (!rooms.has(code)) rooms.set(code, {});
   const room = rooms.get(code);
+  const asked = url.searchParams.get('role');
+  // « auto » : le premier arrivé ouvre le salon, le second le rejoint
+  const role = asked === 'auto' ? (room.host ? 'client' : 'host') : asked === 'host' ? 'host' : 'client';
   room[role] = ws;
+  if (asked === 'auto') ws.send(enc({ __relay: 'role', role }));
   const other = () => room[role === 'host' ? 'client' : 'host'];
   if (room.host && room.client) {
     room.host.send(enc({ __relay: 'peer-open' }));

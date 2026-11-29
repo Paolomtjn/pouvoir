@@ -3,7 +3,7 @@ import { useEffect, useState, lazy, Suspense } from 'react';
 import { hasAnySave, loadAuto, listGames, ensureCenter } from '../../store';
 import SaveCenter from '../SaveCenter';
 import { WORLD } from '../../data/world';
-import { localServerAvailable } from '../../net/transport';
+import { localServerAvailable, localAddresses } from '../../net/transport';
 import { LANGS, currentLang, setLang } from '../../i18n';
 
 const Globe = lazy(() => import('../three/Globe'));
@@ -20,14 +20,19 @@ function demoColor(id: string) {
   return '#6b2233';
 }
 
-export default function Menu({ onSolo, onHost, onJoin, onHotseat, onSalon }: { onSolo: () => void; onHost: (kind: 'peer' | 'ws') => void; onJoin: () => void; onHotseat: () => void; onSalon: () => void }) {
+export default function Menu({ onSolo, onHost, onJoin, onHotseat, onSalon }: { onSolo: () => void; onHost: (kind: 'peer' | 'ws') => void; onJoin: () => void; onHotseat: () => void; onSalon: (local?: boolean) => void }) {
   const [local, setLocal] = useState(false);
   const [showHost, setShowHost] = useState(false);
   const [save, setSave] = useState(false);
   const [showLoad, setShowLoad] = useState(false);
   const [count, setCount] = useState(0);
+  const [addrs, setAddrs] = useState<string[]>([]);
   useEffect(() => {
-    localServerAvailable().then(setLocal);
+    localServerAvailable().then((ok) => {
+      setLocal(ok);
+      // sur le Mac, on affiche l'adresse que l'iPad doit ouvrir (pas besoin quand on est déjà sur l'iPad)
+      if (ok && ['localhost', '127.0.0.1'].includes(location.hostname)) localAddresses().then(setAddrs);
+    });
     hasAnySave().then(setSave);
     // la première fois, ta partie en cours et tes anciens emplacements sont rangés dans « Mes parties »
     ensureCenter()?.then(() => listGames()).then((l) => setCount(l?.length ?? 0)).catch(() => {});
@@ -60,20 +65,23 @@ export default function Menu({ onSolo, onHost, onJoin, onHotseat, onSalon }: { o
         ) : (
           <div className="card col fadein">
             <b>Jouer à deux</b>
-            <button className="btn block blue" onClick={onSalon}>
+            {local && (
+              <>
+                <button className="btn block blue" onClick={() => onSalon(true)}>
+                  📶 Mac + iPad, sans internet
+                </button>
+                <p className="tiny muted" style={{ marginTop: -4 }}>Sur le même Wi-Fi ou le partage de connexion d'un téléphone (même sans internet). L'iPad ouvre le jeu depuis ce Mac, puis vous tapez le même code.</p>
+                {addrs.length > 0 && <p className="tiny" style={{ marginTop: -2 }}>Sur l'iPad, dans Safari : {addrs.map((a) => <b key={a} className="gold" style={{ marginRight: 8 }}>{a}</b>)}</p>}
+              </>
+            )}
+            <button className={'btn block' + (local ? '' : ' blue')} onClick={() => onSalon(false)}>
               🌍 En ligne : un salon, un code
             </button>
-            <p className="tiny muted" style={{ marginTop: -4 }}>Vous tapez tous les deux le même code, chacun crée son personnage, et vous êtes dans la même partie.</p>
+            <p className="tiny muted" style={{ marginTop: -4 }}>Chacun chez soi, avec internet : vous tapez tous les deux le même code, chacun crée son personnage, et vous êtes dans la même partie.</p>
             <button className="btn block" onClick={onHotseat}>
               📱 Sur ce Mac, chacun son tour
             </button>
             <p className="tiny muted" style={{ marginTop: -4 }}>Sans internet : vous vous passez l'écran à chaque tour.</p>
-            {local && (
-              <>
-                <button className="btn block" onClick={() => onHost('ws')}>📶 Ouvrir une partie en Wi-Fi local</button>
-                <button className="btn block" onClick={onJoin}>📶 Rejoindre en Wi-Fi local</button>
-              </>
-            )}
           </div>
         )}
         <button className="btn lg block" onClick={() => setShowLoad(true)}>📂 Mes parties{count ? ` (${count})` : ''}</button>

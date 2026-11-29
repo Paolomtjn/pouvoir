@@ -1,8 +1,10 @@
 // Pouvoir pour Mac : une petite application qui embarque le jeu (le dossier dist) et l'affiche dans une fenêtre.
-// Un mini serveur web local (127.0.0.1, port fixe) sert les fichiers : les sauvegardes restent sur le Mac et le jeu marche hors ligne.
+// Un mini serveur web local (port fixe) sert les fichiers : les sauvegardes restent sur le Mac et le jeu marche hors ligne.
+// Il peut aussi servir le jeu à un iPad sur le même réseau, pour jouer à deux sans internet.
 import Cocoa
 import WebKit
 import Network
+import CryptoKit
 
 // Le nom et le port viennent de l'Info.plist : la même source construit « Pouvoir » (ton appli) et
 // « Pouvoir Final » (la version en cours d'amélioration), qui tournent côte à côte avec des sauvegardes séparées.
@@ -10,14 +12,20 @@ let APP_NAME = (Bundle.main.object(forInfoDictionaryKey: "CFBundleName") as? Str
 let PORT: UInt16 = UInt16((Bundle.main.object(forInfoDictionaryKey: "PouvoirPort") as? String) ?? "") ?? 47615
 
 // ---------- le mini serveur web local ----------
+// Il sert le jeu à cette fenêtre, et aussi à un iPad sur le même réseau (Wi-Fi ou partage de connexion d'un
+// téléphone, même sans internet) : l'iPad ouvre Safari à l'adresse du Mac et reçoit exactement la même version.
+// Il relaie aussi les messages entre les deux joueurs (WebSocket sur /ws), comme le serveur `npm run local`.
 final class LocalServer {
     let root: URL
     var listener: NWListener?
+    let q = DispatchQueue(label: "pouvoir.relay")
+    /** les salons : un code → l'hôte et l'invité */
+    var rooms: [String: [String: WSPeer]] = [:]
     init(root: URL) { self.root = root }
 
     func start() throws {
         let params = NWParameters.tcp
-        params.acceptLocalOnly = true
+        params.acceptLocalOnly = false
         params.allowLocalEndpointReuse = true
         let l = try NWListener(using: params, on: NWEndpoint.Port(rawValue: PORT)!)
         l.newConnectionHandler = { [weak self] c in self?.handle(c) }
@@ -25,24 +33,123 @@ final class LocalServer {
         listener = l
     }
 
-    private func handle(_ c: NWConnection) {
-        c.start(queue: .global(qos: .userInitiated))
-        c.receive(minimumIncompleteLength: 1, maximumLength: 65536) { [weak self] data, _, _, _ in
-            guard let self = self, let data = data, let req = String(data: data, encoding: .utf8) else { c.cancel(); return }
-            let first = req.split(separator: "\r\n").first ?? ""
-            let parts = first.split(separator: " ")
-            var path = parts.count > 1 ? String(parts[1]) : "/"
-            if let q = path.firstIndex(of: "?") { path = String(path[..<q]) }
-            path = path.removingPercentEncoding ?? path
-            if path.hasSuffix("/") { path += "index.html" }
-            let file = self.root.appendingPathComponent(String(path.dropFirst())).standardizedFileURL
-            var status = "200 OK"
-            var body = Data()
-            if file.path.hasPrefix(self.root.standardizedFileURL.path), let d = try? Data(contentsOf: file) { body = d } else { status = "404 Not Found"; body = Data("introuvable".utf8) }
-            let head = "HTTP/1.1 \(status)\r\nContent-Type: \(Self.mime(file.pathExtension))\r\nContent-Length: \(body.count)\r\nCache-Control: no-cache\r\nConnection: close\r\n\r\n"
-            var out = Data(head.utf8)
-            out.append(body)
-            c.send(content: out, completion: .contentProcessed { _ in c.cancel() })
+    /** On lit la requête jusqu'à la fin des en-têtes. */
+    private func handle(_ c: NWConnection, buffer: Data = Data()) {
+        if buffer.isEmpty { c.start(queue: .global(qos: .userInitiated)) }
+        c.receive(minimumIncompleteLength: 1, maximumLength: 65536) { [weak self] data, _, done, err in
+            guard let self = self else { return }
+            var buf = buffer
+            if let data = data { buf.append(data) }
+            if let r = buf.range(of: Data("\r\n\r\n".utf8)) {
+                let head = String(data: buf[..<r.lowerBound], encoding: .utf8) ?? ""
+                let rest = Data(buf[r.upperBound...])
+                self.route(c, head: head, rest: rest)
+            } else if done || err != nil || buf.count > 1_000_000 {
+                c.cancel()
+            } else {
+                self.handle(c, buffer: buf)
+            }
+        }
+    }
+
+    private func route(_ c: NWConnection, head: String, rest: Data) {
+        let lines = head.components(separatedBy: "\r\n")
+        let parts = (lines.first ?? "").split(separator: " ")
+        let target = parts.count > 1 ? String(parts[1]) : "/"
+        var path = target
+        var query: [String: String] = [:]
+        if let qi = target.firstIndex(of: "?") {
+            path = String(target[..<qi])
+            for kv in target[target.index(after: qi)...].split(separator: "&") {
+                let p = kv.split(separator: "=", maxSplits: 1).map { String($0).removingPercentEncoding ?? String($0) }
+                if p.count == 2 { query[p[0]] = p[1] }
+            }
+        }
+        var headers: [String: String] = [:]
+        for l in lines.dropFirst() { if let i = l.firstIndex(of: ":") { headers[l[..<i].lowercased()] = l[l.index(after: i)...].trimmingCharacters(in: .whitespaces) } }
+        if path == "/ws", headers["upgrade"]?.lowercased() == "websocket", let key = headers["sec-websocket-key"] {
+            return upgrade(c, key: key, query: query, protocols: headers["sec-websocket-protocol"], rest: rest)
+        }
+        if path == "/__pouvoir_local" { return reply(c, "200 OK", "text/plain", Data("pouvoir-local".utf8)) }
+        if path == "/__pouvoir_ips" {
+            let json = "[" + Self.ips().map { "\"\($0)\"" }.joined(separator: ",") + "]"
+            return reply(c, "200 OK", "application/json", Data(json.utf8))
+        }
+        path = path.removingPercentEncoding ?? path
+        if path.hasSuffix("/") { path += "index.html" }
+        let file = root.appendingPathComponent(String(path.dropFirst())).standardizedFileURL
+        if file.path.hasPrefix(root.standardizedFileURL.path), let d = try? Data(contentsOf: file) {
+            reply(c, "200 OK", Self.mime(file.pathExtension), d)
+        } else {
+            reply(c, "404 Not Found", "text/plain", Data("introuvable".utf8))
+        }
+    }
+
+    private func reply(_ c: NWConnection, _ status: String, _ type: String, _ body: Data) {
+        let head = "HTTP/1.1 \(status)\r\nContent-Type: \(type)\r\nContent-Length: \(body.count)\r\nCache-Control: no-cache\r\nConnection: close\r\n\r\n"
+        var out = Data(head.utf8)
+        out.append(body)
+        c.send(content: out, completion: .contentProcessed { _ in c.cancel() })
+    }
+
+    /** Les adresses du Mac sur le réseau local (ce qu'il faut taper sur l'iPad). */
+    static func ips() -> [String] {
+        var out: [String] = []
+        var ifaddr: UnsafeMutablePointer<ifaddrs>?
+        guard getifaddrs(&ifaddr) == 0, let first = ifaddr else { return out }
+        defer { freeifaddrs(ifaddr) }
+        for p in sequence(first: first, next: { $0.pointee.ifa_next }) {
+            let a = p.pointee
+            guard let sa = a.ifa_addr, sa.pointee.sa_family == UInt8(AF_INET), (a.ifa_flags & UInt32(IFF_LOOPBACK)) == 0, (a.ifa_flags & UInt32(IFF_UP)) != 0 else { continue }
+            var host = [CChar](repeating: 0, count: Int(NI_MAXHOST))
+            if getnameinfo(sa, socklen_t(sa.pointee.sa_len), &host, socklen_t(host.count), nil, 0, NI_NUMERICHOST) == 0 {
+                let ip = String(cString: host)
+                if !ip.hasPrefix("169.254.") && !out.contains(ip) { out.append(ip) }
+            }
+        }
+        return out
+    }
+
+    // ----- le relais WebSocket entre les deux joueurs -----
+    private func upgrade(_ c: NWConnection, key: String, query: [String: String], protocols: String?, rest: Data) {
+        let accept = Data(Insecure.SHA1.hash(data: Data((key + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11").utf8))).base64EncodedString()
+        var head = "HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: \(accept)\r\n"
+        if let p = protocols?.split(separator: ",").first { head += "Sec-WebSocket-Protocol: \(p.trimmingCharacters(in: .whitespaces))\r\n" }
+        head += "\r\n"
+        let code = (query["room"] ?? "").uppercased()
+        let asked = query["role"] ?? "client"
+        c.send(content: Data(head.utf8), completion: .contentProcessed { _ in })
+        q.async {
+            var room = self.rooms[code] ?? [:]
+            // « auto » : le premier arrivé ouvre le salon, le second le rejoint
+            let role = asked == "auto" ? (room["host"] == nil ? "host" : "client") : (asked == "host" ? "host" : "client")
+            let peer = WSPeer(conn: c, code: code, role: role, server: self)
+            room[role]?.close()
+            room[role] = peer
+            self.rooms[code] = room
+            if asked == "auto" { peer.sendJSON("{\"__relay\":\"role\",\"role\":\"\(role)\"}") }
+            if room["host"] != nil && room["client"] != nil {
+                room["host"]?.sendJSON("{\"__relay\":\"peer-open\"}")
+                room["client"]?.sendJSON("{\"__relay\":\"peer-open\"}")
+            }
+            peer.feed(rest)
+            peer.read()
+        }
+    }
+
+    func forward(_ from: WSPeer, opcode: UInt8, payload: Data) {
+        q.async {
+            let other = self.rooms[from.code]?[from.role == "host" ? "client" : "host"]
+            other?.send(opcode: opcode, payload: payload)
+        }
+    }
+
+    func gone(_ p: WSPeer) {
+        q.async {
+            guard var room = self.rooms[p.code], room[p.role] === p else { return }
+            room[p.role] = nil
+            room[p.role == "host" ? "client" : "host"]?.sendJSON("{\"__relay\":\"peer-closed\"}")
+            self.rooms[p.code] = room.isEmpty ? nil : room
         }
     }
 
@@ -59,6 +166,82 @@ final class LocalServer {
         case "wasm": return "application/wasm"
         default: return "application/octet-stream"
         }
+    }
+}
+
+/** Un joueur connecté au relais : on découpe les trames WebSocket et on les fait suivre à l'autre. */
+final class WSPeer {
+    let conn: NWConnection
+    let code: String
+    let role: String
+    weak var server: LocalServer?
+    private var buf = Data()
+    private var frag = Data()
+    private var fragOp: UInt8 = 2
+    private var closed = false
+    init(conn: NWConnection, code: String, role: String, server: LocalServer) {
+        self.conn = conn; self.code = code; self.role = role; self.server = server
+    }
+    func read() {
+        conn.receive(minimumIncompleteLength: 1, maximumLength: 1 << 20) { [weak self] data, _, done, err in
+            guard let self = self else { return }
+            if let d = data, !d.isEmpty { self.feed(d) }
+            if done || err != nil { self.close() } else if !self.closed { self.read() }
+        }
+    }
+    func feed(_ d: Data) {
+        buf.append(d)
+        while true {
+            let b = [UInt8](buf.prefix(14))
+            guard b.count >= 2 else { return }
+            let fin = b[0] & 0x80 != 0
+            let op = b[0] & 0x0F
+            let masked = b[1] & 0x80 != 0
+            var len = Int(b[1] & 0x7F)
+            var off = 2
+            if len == 126 { guard b.count >= 4 else { return }; len = Int(b[2]) << 8 | Int(b[3]); off = 4 }
+            else if len == 127 { guard b.count >= 10 else { return }; len = 0; for i in 2..<10 { len = len << 8 | Int(b[i]) }; off = 10 }
+            let maskLen = masked ? 4 : 0
+            guard buf.count >= off + maskLen + len else { return }
+            let start = buf.startIndex
+            let mask = masked ? [UInt8](buf[(start + off)..<(start + off + 4)]) : []
+            var payload = [UInt8](buf[(start + off + maskLen)..<(start + off + maskLen + len)])
+            if masked { for i in 0..<payload.count { payload[i] ^= mask[i % 4] } }
+            buf = Data(buf[(start + off + maskLen + len)...])
+            switch op {
+            case 0x8: close(); return
+            case 0x9: send(opcode: 0xA, payload: Data(payload))
+            case 0xA: break
+            case 0x0:
+                frag.append(contentsOf: payload)
+                if fin { server?.forward(self, opcode: fragOp, payload: frag); frag = Data() }
+            default:
+                if fin { server?.forward(self, opcode: op, payload: Data(payload)) } else { fragOp = op; frag = Data(payload) }
+            }
+        }
+    }
+    func send(opcode: UInt8, payload: Data) {
+        if closed { return }
+        var h: [UInt8] = [0x80 | opcode]
+        let n = payload.count
+        if n < 126 { h.append(UInt8(n)) }
+        else if n < 65536 { h += [126, UInt8(n >> 8), UInt8(n & 0xFF)] }
+        else { h.append(127); for i in (0..<8).reversed() { h.append(UInt8((n >> (i * 8)) & 0xFF)) } }
+        var out = Data(h)
+        out.append(payload)
+        conn.send(content: out, completion: .contentProcessed { _ in })
+    }
+    /** Les messages du relais ont le même format que ceux du jeu : un octet 0 puis le JSON. */
+    func sendJSON(_ json: String) {
+        var d = Data([0])
+        d.append(Data(json.utf8))
+        send(opcode: 0x2, payload: d)
+    }
+    func close() {
+        if closed { return }
+        closed = true
+        conn.cancel()
+        server?.gone(self)
     }
 }
 

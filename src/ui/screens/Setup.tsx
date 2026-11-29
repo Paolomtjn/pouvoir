@@ -77,8 +77,10 @@ export default function Setup({ purpose, onDone, onBack, label }: { purpose: Pur
   const [traitor, setTraitor] = useState(false);
   const [coop, setCoop] = useState(false);
   const [handicap, setHandicap] = useState<'' | 'p1' | 'p2'>('');
-  const firstPlayer = purpose === 'solo' || purpose === 'host' || (purpose === 'hotseat' && !!label?.startsWith('Joueur 1'));
-  const twoPlayers = purpose === 'host' || purpose === 'hotseat';
+  // dans un salon, on ne sait pas encore qui arrivera le premier : les réglages de la partie comptent si c'est toi
+  const salon = purpose === 'salon' || purpose === 'salonLocal';
+  const firstPlayer = purpose === 'solo' || purpose === 'host' || salon || (purpose === 'hotseat' && !!label?.startsWith('Joueur 1'));
+  const twoPlayers = purpose === 'host' || purpose === 'hotseat' || salon;
 
   const steps = ['Mode', 'Pays', 'Personnage', ...(who === 'custom' ? ['Création'] : []), ...(mode === 'carriere' && who === 'custom' && role === 'politique' ? ['Parti'] : []), 'C\'est parti'];
   const stepName = steps[step];
@@ -145,7 +147,7 @@ export default function Setup({ purpose, onDone, onBack, label }: { purpose: Pur
           {step < steps.length - 1 ? (
             <button className="btn primary" disabled={!canNext()} onClick={() => setStep(step + 1)}>Suivant →</button>
           ) : (
-            <button className="btn primary lg" onClick={finish}>{purpose === 'join' ? 'Rejoindre la partie' : purpose === 'hotseat' && label?.startsWith('Joueur 1') ? 'Au joueur 2 →' : 'Lancer la partie'}</button>
+            <button className="btn primary lg" onClick={finish}>{purpose === 'join' ? 'Rejoindre la partie' : salon ? 'Entrer dans le salon' : purpose === 'hotseat' && label?.startsWith('Joueur 1') ? 'Au joueur 2 →' : 'Lancer la partie'}</button>
           )}
         </div>
       </div>
@@ -153,7 +155,7 @@ export default function Setup({ purpose, onDone, onBack, label }: { purpose: Pur
       {stepName === 'Mode' && (
         <div className="fadein" style={{ marginTop: 20 }}>
           <h1 style={{ fontSize: 30, marginBottom: 6 }}>Comment veux-tu jouer ?</h1>
-          <p className="muted" style={{ marginBottom: 20 }}>{purpose === 'solo' ? 'Partie solo.' : purpose === 'hotseat' ? `${label} : deux joueurs sur le même appareil, chacun son tour. L'autre ne regarde pas !` : purpose === 'host' ? 'Tu crées une partie à deux : tu es l\'hôte.' : 'Tu rejoins une partie à deux.'}</p>
+          <p className="muted" style={{ marginBottom: 20 }}>{purpose === 'solo' ? 'Partie solo.' : purpose === 'hotseat' ? `${label} : deux joueurs sur le même appareil, chacun son tour. L'autre ne regarde pas !` : purpose === 'host' ? 'Tu crées une partie à deux : tu es l\'hôte.' : salon ? 'Partie à deux dans un salon : crée ton personnage, puis tu entres dans le salon.' : 'Tu rejoins une partie à deux.'}</p>
           <label className="lbl">Ton pseudo</label>
           <input className="input" style={{ maxWidth: 360, marginBottom: 22 }} value={pseudo} onChange={(e) => setPseudo(e.target.value)} placeholder="Ex : Paolo" />
           <div className="grid g2">

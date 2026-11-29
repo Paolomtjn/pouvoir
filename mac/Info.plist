@@ -15,6 +15,7 @@
   <key>LSApplicationCategoryType</key><string>public.app-category.strategy-games</string>
   <key>NSHighResolutionCapable</key><true/>
   <key>NSHumanReadableCopyright</key><string>Pouvoir — simulation politique. Tout est calculé sur ton Mac, sans IA.</string>
+  <key>NSLocalNetworkUsageDescription</key><string>Pour jouer à deux avec un iPad sur le même réseau (Wi-Fi ou partage de connexion), même sans internet.</string>
   <key>NSAppTransportSecurity</key>
   <dict>
     <key>NSAllowsLocalNetworking</key><true/>

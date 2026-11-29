@@ -13,7 +13,7 @@ import { advanceDay, applyAction, blockers, type ActResult } from './engine/sim'
 import { migrate } from './engine/v2';
 import { fmtDay, pollOf } from './engine/core';
 import { idbGet, idbSet, idbDel, persistStorage } from './idb';
-import { makeCode, peerHost, peerJoin, peerSalon, wsConnect, type Transport } from './net/transport';
+import { makeCode, peerHost, peerJoin, peerSalon, wsSalon, wsConnect, type Transport } from './net/transport';
 
 /** La version du protocole à deux : les deux joueurs doivent avoir la même. */
 const NET_V = 5;
@@ -46,7 +46,7 @@ interface Store {
   hostGame: (setup: PlayerSetup, kind: 'peer' | 'ws', code?: string, t?: Transport) => void;
   joinGame: (code: string, kind: 'peer' | 'ws', setup: PlayerSetup, t?: Transport) => void;
   /** le salon en ligne : même code pour les deux, le premier arrivé ouvre */
-  salon: (code: string, setup: PlayerSetup) => Promise<void>;
+  salon: (code: string, setup: PlayerSetup, local?: boolean) => Promise<void>;
   dispatch: (a: Action) => Promise<ActResult>;
   toggleRun: () => void;
   setSpeed: (n: number) => void;
@@ -269,12 +269,14 @@ export const useGame = create<Store>((set, get) => {
       });
       set({ role: 'client', me: 'p2', code: code.toUpperCase(), transport: t, netKind: kind, screen: 'lobby', netStatus: 'connexion…', pendingSetup: setup });
     },
-    salon: async (code, setup) => {
-      set({ screen: 'lobby', role: 'client', code, netKind: 'peer', netStatus: 'recherche du salon…' });
+    salon: async (code, setup, local) => {
+      const kind = local ? 'ws' : 'peer';
+      set({ screen: 'lobby', role: 'client', code, netKind: kind, netStatus: 'recherche du salon…' });
       try {
-        const r = await peerSalon(code);
-        if (r.role === 'host') get().hostGame(setup, 'peer', code, r.t);
-        else get().joinGame(code, 'peer', setup, r.t);
+        // en ligne : le serveur de rencontre ; sans internet : le Mac relaie, l'iPad charge le jeu depuis lui
+        const r = local ? await wsSalon(code) : await peerSalon(code);
+        if (r.role === 'host') get().hostGame(setup, kind, code, r.t);
+        else get().joinGame(code, kind, setup, r.t);
       } catch (e) {
         set({ netStatus: 'impossible d\'ouvrir le salon : ' + String((e as Error).message ?? e) });
       }
