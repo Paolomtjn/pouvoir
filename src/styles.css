@@ -275,11 +275,13 @@ body.style-2000 .chip.gold { color: #b35c00; }
 .gear-h { display: block; font-size: 11.5px; color: var(--muted); }
 
 /* ---------- le meeting en 3D (plein écran) ---------- */
-.overlay.meeting-overlay { background: #04070e; justify-content: flex-start; padding: 0; overflow-y: auto; }
-.meeting-stage { position: relative; width: 100%; height: 50vh; min-height: 280px; flex: none; }
+.overlay.meeting-overlay { background: #04070e; padding: 0; overflow: hidden; display: block; }
+.meeting-stage { position: absolute; inset: 0; }
 .meeting-scene-wait { height: 100%; display: flex; align-items: center; justify-content: center; color: var(--muted); }
-.meeting-hud { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); width: min(560px, 90vw); background: rgba(7, 11, 20, .72); backdrop-filter: blur(6px); border: 1px solid var(--line2); border-radius: 12px; padding: 10px 14px; }
-.meeting-panel { width: min(720px, 94vw); margin: 14px auto 30px; }
+.meeting-hud { position: absolute; left: 50%; top: calc(14px + env(safe-area-inset-top)); transform: translateX(-50%); width: min(520px, 70vw); background: rgba(7, 11, 20, .62); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border: 1px solid var(--line2); border-radius: 12px; padding: 10px 14px; z-index: 2; }
+.meeting-panel { position: absolute; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(760px, 94vw); max-height: 52vh; overflow-y: auto; z-index: 2; display: flex; flex-direction: column; gap: 10px; }
+.meeting-panel .card { background: rgba(9, 14, 26, .8); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-color: rgba(255, 255, 255, .12); }
+.meeting-panel .choice { background: rgba(22, 33, 58, .7); }
 .meeting-exit { position: absolute; top: 12px; right: 12px; background: rgba(7, 11, 20, .72); backdrop-filter: blur(6px); z-index: 2; }
 
 /* ---------- encadrés qui se replient ---------- */
@@ -354,3 +356,18 @@ body.txt-xl .stat { font-size: 16px; grid-template-columns: 130px 1fr 44px; }
 body.txt-xl .nav-group-h { font-size: 13px; }
 body.txt-xl .msg-item .subj, body.txt-xl .post .author { font-size: 17px; }
 body.txt-xl .newsitem .src { font-size: 12.5px; }
+
+/* ---------- mini-jeu de timing (meeting, interviews) ---------- */
+.timing { margin-top: 8px; }
+.timing-bar { position: relative; height: 28px; border-radius: 8px; background: var(--bg2); border: 1px solid var(--line); margin: 10px 0; overflow: hidden; }
+.timing-zone { position: absolute; top: 0; bottom: 0; background: rgba(212, 175, 55, .18); }
+.timing-perfect { position: absolute; top: 0; bottom: 0; background: rgba(212, 175, 55, .5); }
+.timing-cursor { position: absolute; top: 0; bottom: 0; width: 6px; background: #fff; border-radius: 3px; box-shadow: 0 0 8px rgba(255, 255, 255, .6); }
+.timing-cursor.parfait { background: var(--green); }
+.timing-cursor.bon { background: var(--gold2); }
+.timing-cursor.rate { background: var(--red); }
+.timing-res { font-weight: 700; margin-top: 6px; }
+.timing-res.parfait { color: var(--green); }
+.timing-res.bon { color: var(--gold2); }
+.timing-res.rate { color: #fca5a5; }
+@media (max-width: 900px) { .meeting-hud { top: calc(58px + env(safe-area-inset-top)); width: 90vw; } }

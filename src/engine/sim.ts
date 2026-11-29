@@ -335,7 +335,7 @@ function doAction(s: GameState, pl: Player, a: Action): ActResult {
       const cost = long ? 1 : 1;
       if (!spend(pl, cost)) return { ok: false, text: 'Plus de créneaux cette semaine.' };
       if (long) delete pl.flags['inv:' + a.mediaId];
-      const r = resolveInterview(s, pl, a.mediaId, a.answers, long);
+      const r = resolveInterview(s, pl, a.mediaId, a.answers, long, a.perf);
       logPl(s, pl, r.headline);
       return { ok: true, text: r.summary, data: r };
     }

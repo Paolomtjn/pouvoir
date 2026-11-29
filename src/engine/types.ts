@@ -542,7 +542,7 @@ export interface GameState {
 export type Action =
   | { t: 'choose'; msgId: string; choice: string }
   | { t: 'read'; msgId: string }
-  | { t: 'interview'; mediaId: string; answers: string[]; qids: string[] }
+  | { t: 'interview'; mediaId: string; answers: string[]; qids: string[]; perf?: number[] }
   | { t: 'social'; platform: string; theme: string; stance: string; tone: string }
   | { t: 'act'; act: string; target?: string; extra?: any }
   | { t: 'law'; lawId: string; use493?: boolean; param?: number; deals?: Record<string, string> }

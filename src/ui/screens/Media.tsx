@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, lazy, Suspense } from 'react';
 import { useGame, useMe } from '../../store';
-import { buildInterview, lean, coherence, type Interview } from '../../engine/media';
+import { buildInterview, lean, coherence, deliveryOdds, type Interview } from '../../engine/media';
 import { randomAvatar } from '../../engine/world';
 import { Rng, hashStr } from '../../engine/rng';
 
@@ -16,6 +16,7 @@ import { dist } from '../../engine/ideology';
 import { fmtDay } from '../../engine/core';
 import { THEMES, TONES, PLATFORMS } from '../../data/themes';
 import { Bar, Tabs, leanColor, Safe } from '../components';
+import { TimingBar } from '../TimingGame';
 
 const PLAT_ICON: Record<string, string> = { x: '𝕏', tiktok: '♪', instagram: '◎', youtube: '▶', facebook: 'f' };
 
@@ -104,6 +105,9 @@ function InterviewView({ iv, onClose }: { iv: Interview; onClose: () => void }) 
   const dispatch = useGame((x) => x.dispatch);
   const [i, setI] = useState(0);
   const [answers, setAnswers] = useState<string[]>([]);
+  const [perf, setPerf] = useState<number[]>([]);
+  /** la réponse choisie, en attente du mini-jeu de timing */
+  const [pending, setPending] = useState<string | null>(null);
   const [result, setResult] = useState<any>(null);
   const [busy, setBusy] = useState(false);
   const [speaking, setSpeaking] = useState<'me' | 'them' | null>('them');
@@ -117,20 +121,26 @@ function InterviewView({ iv, onClose }: { iv: Interview; onClose: () => void }) 
     const id = setTimeout(() => setSpeaking(null), 700 + (q?.text.length ?? 60) * 9);
     return () => clearTimeout(id);
   }, [i, result]);
-  const answer = async (aid: string) => {
+  // le mini-jeu : ta zone dorée dépend de ton éloquence, le curseur va plus vite face à un journaliste hostile
+  const odds = q ? deliveryOdds(ctx.s, ctx.pl, ctx.pol, iv.hostility, q.kind) : 0.5;
+  const answer = async (aid: string, score: number) => {
     const next = [...answers, aid];
+    const nextPerf = [...perf, score];
     setAnswers(next);
+    setPerf(nextPerf);
+    setPending(null);
     // ta réponse : la caméra passe sur toi un instant
     setSpeaking('me');
-    await new Promise((r) => setTimeout(r, 1100));
+    await new Promise((r) => setTimeout(r, 900));
     if (i + 1 < iv.questions.length) setI(i + 1);
     else {
       setBusy(true);
-      const r = await dispatch({ t: 'interview', mediaId: iv.mediaId, answers: next, qids: iv.questions.map((x) => x.id) });
+      const r = await dispatch({ t: 'interview', mediaId: iv.mediaId, answers: next, qids: iv.questions.map((x) => x.id), perf: nextPerf });
       setBusy(false);
       setResult(r);
     }
   };
+  const chosen = pending ? q.answers.find((a) => a.id === pending) : undefined;
   return (
     <div className="fadein" style={{ maxWidth: 860, margin: '0 auto' }}>
       <div className="row" style={{ marginBottom: 16 }}>
@@ -154,10 +164,25 @@ function InterviewView({ iv, onClose }: { iv: Interview; onClose: () => void }) 
             <div className="tiny muted" style={{ marginBottom: 6 }}>{iv.journalist} :</div>
             <Typing text={q.text} />
           </div>
-          <div className="row tiny muted" style={{ margin: '0 4px 8px' }}><span>◀ gauche</span><span className="right">droite ▶</span></div>
           {busy && <p className="muted">Fin de l'émission…</p>}
-          {!busy && q.answers.map((a) => (
-            <button key={a.id} className="answer" onClick={() => answer(a.id)}>
+          {!busy && chosen && (
+            <div className="card hl fadein" key={'t' + i}>
+              <div className="tiny gold" style={{ textTransform: 'uppercase', letterSpacing: '.08em' }}>Ta réponse</div>
+              <p style={{ margin: '6px 0 4px' }}><b>{chosen.label}</b> <span className="small muted">{chosen.text}</span></p>
+              <TimingBar
+                key={'tb' + i}
+                half={0.07 + odds * 0.17}
+                speed={0.0019 + iv.hostility * 0.0011 + (q.kind === 'casserole' ? 0.0004 : 0)}
+                label="Répondre !"
+                hint="Réponds quand le curseur passe dans la zone dorée (clic, Espace ou Entrée). Ton éloquence élargit la zone ; un journaliste hostile accélère le curseur. Raté, tu bafouilles."
+                onDone={(sc) => answer(chosen.id, sc)}
+              />
+              <button className="btn sm ghost" style={{ marginTop: 8 }} onClick={() => setPending(null)}>← Choisir une autre réponse</button>
+            </div>
+          )}
+          {!busy && !chosen && <div className="row tiny muted" style={{ margin: '0 4px 8px' }}><span>◀ gauche</span><span className="right">droite ▶</span></div>}
+          {!busy && !chosen && q.answers.map((a) => (
+            <button key={a.id} className="answer" onClick={() => setPending(a.id)}>
               <span className="lean" style={{ background: a.lean !== undefined ? leanColor(a.lean) : '#555' }} />
               <span className="body">
                 <b>{a.label}</b>

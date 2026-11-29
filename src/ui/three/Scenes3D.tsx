@@ -238,28 +238,36 @@ function Town({ seed }: { seed: number }) {
   );
 }
 
-function MeetingCamera({ amb }: { amb: number }) {
-  const { camera } = useThree();
+function MeetingCamera({ amb, focusY = 0.5 }: { amb: number; focusY?: number }) {
+  const { camera, size } = useThree();
+  // en plein écran, la scène est cadrée plus haut pour rester visible au-dessus du panneau de jeu
+  useEffect(() => {
+    const cam = camera as THREE.PerspectiveCamera;
+    if (focusY !== 0.5) cam.setViewOffset(size.width, size.height, 0, (0.5 - focusY) * size.height, size.width, size.height);
+    else cam.clearViewOffset();
+    cam.updateProjectionMatrix();
+    return () => { cam.clearViewOffset(); cam.updateProjectionMatrix(); };
+  }, [camera, size.width, size.height, focusY]);
   useFrame(({ clock }) => {
     const t = clock.getElapsedTime();
     // la caméra recule quand la foule grossit, avec un léger mouvement de grue
-    const back = 6.8 + (amb / 100) * 2.2;
-    camera.position.set(Math.sin(t * 0.12) * 1.6, 3 + (amb / 100) * 0.8, back);
-    camera.lookAt(0, 1.1, -2.6);
+    const back = 6.2 + (amb / 100) * 2.4;
+    camera.position.set(Math.sin(t * 0.12) * 1.4, 2.7 + (amb / 100) * 0.9, back);
+    camera.lookAt(0, 1.35, -2.8);
   });
   return null;
 }
 
-export function MeetingScene({ me, color, amb, mood, city, name, height = 340 }: { me: Avatar; color: string; amb: number; mood: 'cheer' | 'boo' | null; city: string; name: string; height?: number | string }) {
+export function MeetingScene({ me, color, amb, mood, city, name, height = 340, full, focusY }: { me: Avatar; color: string; amb: number; mood: 'cheer' | 'boo' | null; city: string; name: string; height?: number | string; full?: boolean; focusY?: number }) {
   const banner = useMemo(() => textTexture([name.toUpperCase(), `MEETING · ${city.toUpperCase()}`], color), [name, city, color]);
   return (
-    <div style={{ height, borderRadius: 14, overflow: 'hidden', background: 'linear-gradient(180deg, #1b2a4a 0%, #3a2f4a 45%, #0c111c 100%)' }}>
-      <Canvas camera={{ position: [0, 3.2, 7.5], fov: 42 }} dpr={[1, 1.75]}>
+    <div style={{ height, borderRadius: full ? 0 : 14, overflow: 'hidden', background: 'linear-gradient(180deg, #1b2a4a 0%, #3a2f4a 45%, #0c111c 100%)' }}>
+      <Canvas camera={{ position: [0, 3.2, 7.5], fov: full ? 46 : 42 }} dpr={[1, 1.75]}>
         <fog attach="fog" args={['#1a2236', 10, 26]} />
         <hemisphereLight args={['#9fb4ff', '#2a2018', 0.5]} />
         <directionalLight position={[-4, 6, 4]} intensity={0.6} color="#ffd9b0" />
         <spotLight position={[0, 6, 1]} angle={0.45} penumbra={0.5} intensity={60} color="#fff2d6" target-position={[0, 1, -3]} />
-        <MeetingCamera amb={amb} />
+        <MeetingCamera amb={amb} focusY={focusY} />
         <Town seed={city.length * 97 + 13} />
         {/* l'estrade, le pupitre et la bannière */}
         <group position={[0, 0, -3.2]}>
@@ -281,14 +289,14 @@ export function MeetingScene({ me, color, amb, mood, city, name, height = 340 }:
               <meshStandardMaterial color="#cfcfcf" metalness={0.7} roughness={0.3} />
             </mesh>
           ))}
-          <group position={[0, 1.42, 0.1]} scale={0.55}>
+          <group position={[0, 1.36, 0.1]} scale={0.7}>
             <Bust a={me} color={color} sway={0.25} talking />
           </group>
-          <mesh position={[0, 1.0, 0.55]}>
-            <boxGeometry args={[0.8, 0.85, 0.4]} />
+          <mesh position={[0, 0.93, 0.62]}>
+            <boxGeometry args={[0.7, 0.66, 0.36]} />
             <meshStandardMaterial color="#e8e6e0" roughness={0.5} />
           </mesh>
-          <mesh position={[0, 1.05, 0.76]}>
+          <mesh position={[0, 0.98, 0.81]}>
             <planeGeometry args={[0.7, 0.3]} />
             <meshStandardMaterial color={color} emissive={color} emissiveIntensity={0.4} />
           </mesh>

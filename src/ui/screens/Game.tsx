@@ -423,6 +423,7 @@ function Comfort() {
   const [epoque, setEpoque] = useState(localStorage.getItem('pouvoir_style') ?? '');
   const [txt, setTxt] = useState(localStorage.getItem('pouvoir_txt') ?? '');
   const [contrast, setContrast] = useState(!!localStorage.getItem('pouvoir_contrast'));
+  const [easy, setEasy] = useState(!!localStorage.getItem('pouvoir_easygames'));
   const setText = (id: string) => {
     document.body.classList.remove('txt-l', 'txt-xl');
     if (id) { document.body.classList.add('txt-' + id); localStorage.setItem('pouvoir_txt', id); } else localStorage.removeItem('pouvoir_txt');
@@ -439,6 +440,7 @@ function Comfort() {
         <span className="small muted">Taille du texte :</span>
         {([['', 'Normale'], ['l', 'Grande'], ['xl', 'Très grande']] as const).map(([id, l]) => <button key={id} className={'btn sm ' + (txt === id ? 'primary' : '')} onClick={() => setText(id)}>{l}</button>)}
         <button className={'btn sm ' + (contrast ? 'primary' : '')} onClick={() => { const v = !contrast; setContrast(v); document.body.classList.toggle('contrast', v); if (v) localStorage.setItem('pouvoir_contrast', '1'); else localStorage.removeItem('pouvoir_contrast'); }}>{contrast ? '✓ Contraste renforcé' : 'Contraste renforcé'}</button>
+        <button className={'btn sm ' + (easy ? 'primary' : '')} title="Zone dorée plus large et curseur plus lent dans les meetings et les interviews" onClick={() => { const v = !easy; setEasy(v); if (v) localStorage.setItem('pouvoir_easygames', '1'); else localStorage.removeItem('pouvoir_easygames'); }}>{easy ? '✓ Mini-jeux plus faciles' : 'Mini-jeux plus faciles'}</button>
       </div>
       <div className="row wrap" style={{ gap: 6 }}>
         <button className={'btn sm ' + (noanim ? 'primary' : '')} onClick={() => { const v = !noanim; setNoanim(v); if (v) { localStorage.setItem('pouvoir_noanim', '1'); document.body.classList.add('noanim'); } else { localStorage.removeItem('pouvoir_noanim'); document.body.classList.remove('noanim'); } }}>{noanim ? 'Animations coupées' : 'Couper les animations'}</button>

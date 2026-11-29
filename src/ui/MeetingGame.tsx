@@ -1,11 +1,12 @@
 // I-21 · Le meeting en mini-jeu : 5 passages, une jauge d'ambiance, le bon moment pour lancer la phrase.
-import { useEffect, useMemo, useRef, useState, lazy, Suspense } from 'react';
+import { useEffect, useMemo, useState, lazy, Suspense } from 'react';
 import type { GameState, Ideo, Politician } from '../engine/types';
 import { dist, mix } from '../engine/ideology';
 import { THEMES, THEME_BY_ID, type Stance } from '../data/themes';
 import { lean } from '../engine/media';
 import { crowd as crowdSound, tick } from './sound';
 import { Safe } from './components';
+import { TimingBar, type Zone } from './TimingGame';
 
 // la place de la ville en 3D (chargée à part, comme les autres scènes 3D)
 const MeetingScene = lazy(() => import('./three/Scenes3D').then((m) => ({ default: m.MeetingScene })));
@@ -62,7 +63,6 @@ export default function MeetingGame({ s, me, city, onDone, onCancel }: { s: Game
   const [pick, setPick] = useState<Opt | null>(null);
   const [fb, setFb] = useState<string | null>(null);
   const [slogan, setSlogan] = useState<string | null>(null);
-  const [pos, setPos] = useState(0);
   const [heckled, setHeckled] = useState(false);
   const [guest, setGuest] = useState<string | null>(null);
   const [mood, setMood] = useState<'cheer' | 'boo' | null>(null);
@@ -87,25 +87,10 @@ export default function MeetingGame({ s, me, city, onDone, onCancel }: { s: Game
     setMood(d > 6 ? 'cheer' : d < 0 ? 'boo' : null);
     setTimeout(() => setMood(null), 1600);
   };
-  const raf = useRef(0);
   const opts = round < 5 ? roundOptions(me, crowdIdeo, themes[round]) : [];
-  // le curseur de timing va et vient pendant qu'on choisit le moment
-  useEffect(() => {
+  const launch = (zone: Zone) => {
     if (!pick || fb) return;
-    const t0 = performance.now();
-    const speed = 0.0016 + round * 0.00035;
-    const loop = (t: number) => {
-      setPos((Math.sin((t - t0) * speed - Math.PI / 2) + 1) / 2);
-      raf.current = requestAnimationFrame(loop);
-    };
-    raf.current = requestAnimationFrame(loop);
-    return () => cancelAnimationFrame(raf.current);
-  }, [pick, fb, round]);
-  const launch = () => {
-    if (!pick || fb) return;
-    cancelAnimationFrame(raf.current);
-    const p = pos;
-    const timing = p > 0.42 && p < 0.58 ? 1.35 : p > 0.27 && p < 0.73 ? 1 : 0.55;
+    const timing = zone === 'parfait' ? 1.35 : zone === 'bon' ? 1 : 0.55;
     const fit = 1 - dist(crowdIdeo, pick.st.ideo) * 2.2;
     let d = 18 * fit * timing - 4;
     if (pick.choc) d = fit > 0.5 ? d * 1.5 : -14;
@@ -132,7 +117,7 @@ export default function MeetingGame({ s, me, city, onDone, onCancel }: { s: Game
       <div className="meeting-stage">
         <Safe>
           <Suspense fallback={<div className="meeting-scene-wait">La place se remplit…</div>}>
-            <MeetingScene me={me.avatar} color={party?.color ?? '#d4af37'} amb={amb} mood={mood} city={city} name={me.name} height="100%" />
+            <MeetingScene me={me.avatar} color={party?.color ?? '#d4af37'} amb={amb} mood={mood} city={city} name={me.name} height="100%" full focusY={0.34} />
           </Suspense>
         </Safe>
         {!(round >= 5 && slogan) && (
@@ -179,15 +164,7 @@ export default function MeetingGame({ s, me, city, onDone, onCancel }: { s: Game
               <>
                 <p style={{ margin: '12px 0 6px' }}>« {pick.st.quote} »</p>
                 {!fb ? (
-                  <>
-                    <p className="tiny muted">Lance ta phrase au bon moment : quand le curseur passe dans la zone dorée.</p>
-                    <div style={{ position: 'relative', height: 26, borderRadius: 8, background: 'var(--bg2)', border: '1px solid var(--line)', margin: '10px 0', overflow: 'hidden' }}>
-                      <div style={{ position: 'absolute', left: '27%', width: '46%', top: 0, bottom: 0, background: 'rgba(212,175,55,.15)' }} />
-                      <div style={{ position: 'absolute', left: '42%', width: '16%', top: 0, bottom: 0, background: 'rgba(212,175,55,.45)' }} />
-                      <div style={{ position: 'absolute', left: `calc(${pos * 100}% - 3px)`, width: 6, top: 0, bottom: 0, background: '#fff', borderRadius: 3 }} />
-                    </div>
-                    <button className="btn primary lg block" onClick={launch}>Lancer la phrase !</button>
-                  </>
+                  <TimingBar key={'m' + round} half={0.23} perfect={0.08} speed={0.0016 + round * 0.00035} instant label="Lancer la phrase !" hint="Lance ta phrase au bon moment : quand le curseur passe dans la zone dorée (clic, Espace ou Entrée)." onDone={(_, z) => launch(z)} />
                 ) : (
                   <p className="fadein" style={{ marginTop: 10 }}><b>{fb}</b></p>
                 )}

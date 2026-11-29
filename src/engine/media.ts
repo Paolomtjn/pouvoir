@@ -282,7 +282,21 @@ function audienceW(media: { audience: Record<string, number> }, segId: string) {
 }
 
 /** Applique les réponses choisies. Retourne un compte-rendu. */
-export function resolveInterview(s: GameState, pl: Player, mediaId: string, answers: string[], long = false): { feedback: AnswerFeedback[]; headline: string; summary: string } {
+/** Tes chances de bien sortir ta réponse (éloquence, charisme, fatigue, hostilité…). Sert à régler le mini-jeu :
+ *  plus elles sont hautes, plus la zone dorée est large. */
+export function deliveryOdds(s: GameState, pl: Player, me: Politician, hostility: number, kind?: string): number {
+  const skill = (me.stats.eloquence * 0.55 + me.stats.charisme * 0.25 + me.stats.competence * 0.2) / 100;
+  let p = 0.32 + skill * 0.62 - hostility * 0.28 - (kind === 'casserole' ? 0.15 : 0);
+  if (me.traits.includes('mediatique')) p += 0.08;
+  if (me.traits.includes('gaffeur')) p -= 0.1;
+  if (me.fatigue > 70) p -= 0.1;
+  p += staffB(pl, 'dircom') * 0.06;
+  return clamp(p, 0.08, 0.93);
+}
+
+/** perf : le score du mini-jeu pour chaque réponse (0 à 1, réussi à partir de 0,5). Sans lui (personnage géré par
+ *  l'ordinateur, anciens appels), on retombe sur le tirage selon les chances. */
+export function resolveInterview(s: GameState, pl: Player, mediaId: string, answers: string[], long = false, perf?: number[]): { feedback: AnswerFeedback[]; headline: string; summary: string } {
   const iv = buildInterview(s, pl, mediaId, long);
   const media = s.medias[mediaId];
   const me = s.pols[pl.polId];
@@ -305,15 +319,11 @@ export function resolveInterview(s: GameState, pl: Player, mediaId: string, answ
       worst = true;
     }
     prevEsquive = a.style === 'esquive';
-    const skill = (me.stats.eloquence * 0.55 + me.stats.charisme * 0.25 + me.stats.competence * 0.2) / 100;
-    let p = 0.32 + skill * 0.62 - iv.hostility * 0.28 - (q.kind === 'casserole' ? 0.15 : 0);
-    if (me.traits.includes('mediatique')) p += 0.08;
-    if (me.traits.includes('gaffeur')) p -= 0.1;
-    if (me.fatigue > 70) p -= 0.1;
-    p += staffB(pl, 'dircom') * 0.06;
-    p = clamp(p, 0.08, 0.93);
-    const success = R.chance(p);
-    const quality = success ? R.range(0.6, 1) : R.range(0, 0.45);
+    // le mini-jeu décide : tu bafouilles seulement si tu as raté ton timing
+    const played = typeof perf?.[i] === 'number' && isFinite(perf[i]);
+    const score = played ? clamp(perf![i], 0, 1) : 0;
+    const success = played ? score >= 0.5 : R.chance(deliveryOdds(s, pl, me, iv.hostility, q.kind));
+    const quality = played ? (success ? 0.6 + (score - 0.5) * 0.8 : Math.min(0.45, score)) : success ? R.range(0.6, 1) : R.range(0, 0.45);
     let note = '';
     if (a.style === 'stance' && a.ideo) {
       const seg: Record<string, number> = {};
