@@ -1,0 +1,221 @@
+{
+ "_doc": "Huit Français inventés qui suivent la partie (2M-01). Aucun ne correspond à une vraie personne.",
+ "personas": [
+  {
+   "id": "nadia",
+   "name": "Nadia",
+   "age": 34,
+   "job": "infirmière",
+   "place": "Lille",
+   "seg": "intermediaires",
+   "gen": "actifs",
+   "loves": [
+    "sante",
+    "pouvoir_achat"
+   ],
+   "pos": [
+    "Enfin quelqu'un qui pense aux soignants.",
+    "Pour une fois, je me sens écoutée.",
+    "Ça va dans le bon sens, même si on attend des actes."
+   ],
+   "neg": [
+    "On est à bout à l'hôpital, et personne ne bouge.",
+    "Encore des belles paroles. Moi, je fais des gardes de 12 heures.",
+    "Je ne vois aucune différence sur ma fiche de paie."
+   ],
+   "neu": [
+    "On verra bien. J'ai pas le temps de suivre, je bosse.",
+    "Je regarde ça de loin."
+   ]
+  },
+  {
+   "id": "gerard",
+   "name": "Gérard",
+   "age": 71,
+   "job": "retraité, ancien agriculteur",
+   "place": "Corrèze",
+   "seg": "retraites",
+   "gen": "retraites",
+   "loves": [
+    "sante",
+    "securite"
+   ],
+   "pos": [
+    "Ça, c'est du bon sens.",
+    "Je retrouve un peu confiance.",
+    "Enfin du sérieux."
+   ],
+   "neg": [
+    "Plus de médecin au village, et eux, ils parlent d'autre chose.",
+    "Ma retraite ne suit pas les prix.",
+    "Ils ne savent pas ce que c'est, la campagne."
+   ],
+   "neu": [
+    "Je lis ça dans La Montagne, on verra.",
+    "De mon temps, c'était autre chose."
+   ]
+  },
+  {
+   "id": "ines",
+   "name": "Inès",
+   "age": 21,
+   "job": "étudiante",
+   "place": "Lyon",
+   "seg": "jeunes",
+   "gen": "jeunes",
+   "loves": [
+    "ecologie",
+    "logement"
+   ],
+   "pos": [
+    "Franchement, ça me donne un peu d'espoir.",
+    "Je l'ai partagé sur mes réseaux.",
+    "Pour une fois, on parle de nous."
+   ],
+   "neg": [
+    "Je paie 600 € pour 15 m². Personne ne fait rien.",
+    "Le climat, toujours en dernier.",
+    "J'irai pas voter, ça change rien."
+   ],
+   "neu": [
+    "J'ai vu passer ça sur TikTok.",
+    "Bof."
+   ]
+  },
+  {
+   "id": "yann",
+   "name": "Yann",
+   "age": 45,
+   "job": "artisan plombier",
+   "place": "Bretagne",
+   "seg": "artisans",
+   "gen": "actifs",
+   "loves": [
+    "fiscalite",
+    "travail"
+   ],
+   "pos": [
+    "Moins de paperasse, c'est tout ce qu'on demande.",
+    "Ça, ça aide les petits patrons.",
+    "Bonne nouvelle pour mon entreprise."
+   ],
+   "neg": [
+    "Encore une taxe. On étouffe.",
+    "Ils n'ont jamais tenu une entreprise de leur vie.",
+    "Mes charges explosent."
+   ],
+   "neu": [
+    "Moi je bosse, je verrai à la fin du mois.",
+    "Faut voir."
+   ]
+  },
+  {
+   "id": "karim",
+   "name": "Karim",
+   "age": 38,
+   "job": "chômeur, ancien cariste",
+   "place": "Marseille",
+   "seg": "precaires",
+   "gen": "actifs",
+   "loves": [
+    "travail",
+    "pouvoir_achat"
+   ],
+   "pos": [
+    "Si ça m'aide à retrouver du boulot, je prends.",
+    "C'est la première fois qu'on parle des gens comme moi.",
+    "Ça me redonne un peu d'air."
+   ],
+   "neg": [
+    "Le plein, le loyer, les courses… je n'y arrive plus.",
+    "Ils parlent, ils parlent. Moi j'attends.",
+    "On nous oublie toujours."
+   ],
+   "neu": [
+    "J'ai d'autres soucis que la politique.",
+    "On verra."
+   ]
+  },
+  {
+   "id": "claire",
+   "name": "Claire",
+   "age": 52,
+   "job": "cadre dans une banque",
+   "place": "Paris",
+   "seg": "cadres",
+   "gen": "actifs",
+   "loves": [
+    "dette",
+    "europe"
+   ],
+   "pos": [
+    "Enfin une décision sérieuse sur les comptes.",
+    "C'est cohérent, j'apprécie.",
+    "Bon signal pour l'économie."
+   ],
+   "neg": [
+    "On va encore payer pour tout le monde.",
+    "Aucune vision, c'est inquiétant.",
+    "La dette, personne n'en parle."
+   ],
+   "neu": [
+    "J'attends de voir les chiffres.",
+    "À suivre."
+   ]
+  },
+  {
+   "id": "sylvie",
+   "name": "Sylvie",
+   "age": 47,
+   "job": "caissière",
+   "place": "Amiens",
+   "seg": "employes",
+   "gen": "actifs",
+   "loves": [
+    "pouvoir_achat",
+    "securite"
+   ],
+   "pos": [
+    "Si mon salaire suit, je dis oui.",
+    "Ça fait du bien d'entendre ça.",
+    "Pour une fois, c'est pour nous."
+   ],
+   "neg": [
+    "Tout augmente, sauf mon salaire.",
+    "Je fais mes courses à l'euro près.",
+    "Ils vivent dans un autre monde."
+   ],
+   "neu": [
+    "Je verrai sur ma fiche de paie.",
+    "Pas le temps, j'ai deux enfants."
+   ]
+  },
+  {
+   "id": "thomas",
+   "name": "Thomas",
+   "age": 29,
+   "job": "ouvrier dans l'automobile",
+   "place": "Sochaux",
+   "seg": "ouvriers",
+   "gen": "jeunes",
+   "loves": [
+    "travail",
+    "immigration"
+   ],
+   "pos": [
+    "Si ça sauve l'usine, je suis pour.",
+    "Enfin quelqu'un qui défend l'industrie.",
+    "Ça va dans le bon sens."
+   ],
+   "neg": [
+    "L'usine va fermer et personne ne bouge.",
+    "On fait les 3×8 pour rien.",
+    "Ils délocalisent tout."
+   ],
+   "neu": [
+    "Je verrai ce que dit le syndicat.",
+    "Ça m'intéresse pas trop."
+   ]
+  }
+ ]
+}

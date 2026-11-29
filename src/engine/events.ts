@@ -1704,6 +1704,9 @@ export function ctxOf(s: GameState, pl: Player): Ctx {
   return { s, pl, me, party: pl.partyId ? s.parties[pl.partyId] ?? null : null, c, gov: s.govs[c.id], chef };
 }
 
+/** Crochets du metteur en scène (2E-01), des saisons (2E-02) et du rythme (2E-14). */
+export const RATE_HOOKS: ((s: GameState, pl: Player, rate: number) => number)[] = [];
+export const WEIGHT_HOOKS: ((s: GameState, pl: Player, t: Tpl, w: number) => number)[] = [];
 /** Crochets appelés à chaque événement envoyé (sujets qui bougent, etc.). */
 export const DELIVER_HOOKS: ((s: GameState, pl: Player, tplId: string) => void)[] = [];
 /** Réponses spéciales enregistrées par d'autres modules (ex. « _pacte »). */
@@ -1742,7 +1745,8 @@ export function dailyEvents(s: GameState) {
         resolveChoice(s, pl, m.id, m.choices[m.choices.length - 1].id, true);
       }
     }
-    const rate = x.chef ? 0.42 : 0.34;
+    let rate = x.chef ? 0.42 : 0.34;
+    for (const h of RATE_HOOKS) rate = h(s, pl, rate);
     if (!R.chance(rate)) continue;
     const pool = TEMPLATES.filter((t) => {
       if (t.followup || t.w <= 0) return false;
@@ -1758,7 +1762,7 @@ export function dailyEvents(s: GameState) {
     });
     if (!pool.length) continue;
     for (let tries = 0; tries < 3; tries++) {
-      const t = R.pickW(pool, (z) => z.w);
+      const t = R.pickW(pool, (z) => WEIGHT_HOOKS.reduce((w, h) => h(s, pl, z, w), z.w));
       if (deliver(s, pl, t, {})) break;
     }
   }

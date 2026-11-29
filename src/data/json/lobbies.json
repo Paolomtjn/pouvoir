@@ -1,0 +1,525 @@
+{
+ "_doc": "Groupes d'intérêt (2C-01). power, money et street de 0 à 100. demands : type law (ils veulent cette loi), against (ils ne veulent pas de cette loi), tax (k+ ou k- : hausse ou baisse d'un impôt). Les organisations sont réelles, mais tous les événements qui les mettent en scène sont fictifs.",
+ "lobbies": [
+  {
+   "id": "cgt",
+   "name": "CGT",
+   "kind": "syndicat",
+   "power": 70,
+   "money": 40,
+   "street": 85,
+   "ideo": {
+    "eco": -60
+   },
+   "segs": {
+    "ouvriers": 1.5,
+    "employes": 1
+   },
+   "demands": [
+    {
+     "text": "Abroger la retraite à 64 ans",
+     "type": "law",
+     "ref": "retraites62"
+    },
+    {
+     "text": "Augmenter le SMIC",
+     "type": "law",
+     "ref": "smic"
+    },
+    {
+     "text": "Pas de retraite à 65 ans",
+     "type": "against",
+     "ref": "retraites65"
+    }
+   ],
+   "rival": "medef"
+  },
+  {
+   "id": "cfdt",
+   "name": "CFDT",
+   "kind": "syndicat",
+   "power": 65,
+   "money": 35,
+   "street": 55,
+   "ideo": {
+    "eco": -25
+   },
+   "segs": {
+    "employes": 1.2,
+    "intermediaires": 1
+   },
+   "demands": [
+    {
+     "text": "Prise en compte de la pénibilité",
+     "type": "law",
+     "ref": "penibilite"
+    },
+    {
+     "text": "Prime de partage de la valeur",
+     "type": "law",
+     "ref": "prime_partage"
+    },
+    {
+     "text": "Pas de plan d'économies brutal",
+     "type": "against",
+     "ref": "rigueur"
+    }
+   ]
+  },
+  {
+   "id": "fo",
+   "name": "Force ouvrière",
+   "kind": "syndicat",
+   "power": 50,
+   "money": 30,
+   "street": 60,
+   "ideo": {
+    "eco": -40
+   },
+   "segs": {
+    "ouvriers": 1,
+    "employes": 1
+   },
+   "demands": [
+    {
+     "text": "Hausse des salaires des fonctionnaires",
+     "type": "law",
+     "ref": "salaire_profs"
+    },
+    {
+     "text": "Retraite progressive",
+     "type": "law",
+     "ref": "retraite_progressive"
+    },
+    {
+     "text": "Pas de retraite à 65 ans",
+     "type": "against",
+     "ref": "retraites65"
+    }
+   ]
+  },
+  {
+   "id": "medef",
+   "name": "Le patronat",
+   "kind": "patronat",
+   "power": 85,
+   "money": 90,
+   "street": 10,
+   "ideo": {
+    "eco": 65
+   },
+   "segs": {
+    "artisans": 1.2,
+    "cadres": 1
+   },
+   "demands": [
+    {
+     "text": "Baisse de l'impôt sur les sociétés",
+     "type": "tax",
+     "ref": "is-"
+    },
+    {
+     "text": "Pas de taxe sur les hauts patrimoines",
+     "type": "against",
+     "ref": "taxe_riches"
+    },
+    {
+     "text": "Plan IA",
+     "type": "law",
+     "ref": "ia"
+    }
+   ],
+   "rival": "cgt"
+  },
+  {
+   "id": "cpme",
+   "name": "Les petites entreprises",
+   "kind": "patronat",
+   "power": 55,
+   "money": 45,
+   "street": 20,
+   "ideo": {
+    "eco": 50
+   },
+   "segs": {
+    "artisans": 1.5
+   },
+   "demands": [
+    {
+     "text": "Plafonner les loyers commerciaux",
+     "type": "law",
+     "ref": "loyers_commerciaux"
+    },
+    {
+     "text": "Moins de charges",
+     "type": "tax",
+     "ref": "csg-"
+    },
+    {
+     "text": "Pas de hausse du SMIC trop forte",
+     "type": "against",
+     "ref": "smic"
+    }
+   ]
+  },
+  {
+   "id": "fnsea",
+   "name": "Le syndicat agricole majoritaire",
+   "kind": "agricole",
+   "power": 75,
+   "money": 55,
+   "street": 80,
+   "ideo": {
+    "eco": 30,
+    "env": -40,
+    "souv": 20
+   },
+   "segs": {
+    "agriculteurs": 3
+   },
+   "demands": [
+    {
+     "text": "Loi d'urgence agricole",
+     "type": "law",
+     "ref": "agri"
+    },
+    {
+     "text": "Pas d'interdiction des pesticides",
+     "type": "against",
+     "ref": "pesticides"
+    },
+    {
+     "text": "Moratoire sur l'éolien",
+     "type": "law",
+     "ref": "moratoire_eolien"
+    }
+   ],
+   "rival": "ecolos"
+  },
+  {
+   "id": "ecolos",
+   "name": "Les associations écologistes",
+   "kind": "association",
+   "power": 55,
+   "money": 25,
+   "street": 60,
+   "ideo": {
+    "env": 80,
+    "eco": -30
+   },
+   "segs": {
+    "jeunes": 1.5,
+    "cadres": 0.8
+   },
+   "demands": [
+    {
+     "text": "Planification écologique",
+     "type": "law",
+     "ref": "planif_eco"
+    },
+    {
+     "text": "Interdire les pesticides près des maisons",
+     "type": "law",
+     "ref": "pesticides"
+    },
+    {
+     "text": "Pas de moratoire sur l'éolien",
+     "type": "against",
+     "ref": "moratoire_eolien"
+    }
+   ],
+   "rival": "fnsea"
+  },
+  {
+   "id": "medecins",
+   "name": "L'Ordre et les syndicats de médecins",
+   "kind": "profession",
+   "power": 60,
+   "money": 50,
+   "street": 40,
+   "ideo": {
+    "eco": 30
+   },
+   "segs": {
+    "cadres": 0.8,
+    "retraites": 0.5
+   },
+   "demands": [
+    {
+     "text": "Pas d'obligation d'installation",
+     "type": "against",
+     "ref": "hopital"
+    },
+    {
+     "text": "Revaloriser la consultation",
+     "type": "law",
+     "ref": "franchises"
+    },
+    {
+     "text": "Liberté d'installation",
+     "type": "against",
+     "ref": "medecine_4e"
+    }
+   ]
+  },
+  {
+   "id": "taxis",
+   "name": "Les taxis et les routiers",
+   "kind": "profession",
+   "power": 45,
+   "money": 30,
+   "street": 85,
+   "ideo": {
+    "eco": 10,
+    "souv": 20
+   },
+   "segs": {
+    "artisans": 1,
+    "ouvriers": 0.5
+   },
+   "demands": [
+    {
+     "text": "Baisser les taxes sur le carburant",
+     "type": "law",
+     "ref": "carburant"
+    },
+    {
+     "text": "Pas de hausse des péages",
+     "type": "tax",
+     "ref": "tva-"
+    },
+    {
+     "text": "Contre l'interdiction des voitures thermiques",
+     "type": "against",
+     "ref": "leasing_social"
+    }
+   ]
+  },
+  {
+   "id": "parents",
+   "name": "Les fédérations de parents d'élèves",
+   "kind": "association",
+   "power": 45,
+   "money": 15,
+   "street": 45,
+   "ideo": {
+    "eco": -20
+   },
+   "segs": {
+    "intermediaires": 1,
+    "employes": 0.6
+   },
+   "demands": [
+    {
+     "text": "Salaire des enseignants",
+     "type": "law",
+     "ref": "salaire_profs"
+    },
+    {
+     "text": "Pas de groupes de niveau",
+     "type": "against",
+     "ref": "groupes_niveau"
+    },
+    {
+     "text": "Interdire les réseaux avant 15 ans",
+     "type": "law",
+     "ref": "reseaux15"
+    }
+   ]
+  },
+  {
+   "id": "droits",
+   "name": "Les associations de défense des droits",
+   "kind": "association",
+   "power": 40,
+   "money": 15,
+   "street": 55,
+   "ideo": {
+    "soc": -60,
+    "souv": -40
+   },
+   "segs": {
+    "jeunes": 1,
+    "cadres": 0.6
+   },
+   "demands": [
+    {
+     "text": "Régularisation des sans-papiers",
+     "type": "law",
+     "ref": "regularisation"
+    },
+    {
+     "text": "Pas de loi immigration restrictive",
+     "type": "against",
+     "ref": "immigration"
+    },
+    {
+     "text": "Liberté de la presse",
+     "type": "law",
+     "ref": "liberte_presse"
+    }
+   ]
+  },
+  {
+   "id": "nucleaire",
+   "name": "L'industrie nucléaire et de l'énergie",
+   "kind": "industrie",
+   "power": 70,
+   "money": 85,
+   "street": 15,
+   "ideo": {
+    "eco": 30,
+    "souv": 20
+   },
+   "segs": {
+    "ouvriers": 0.6
+   },
+   "demands": [
+    {
+     "text": "Programme de nouveaux EPR",
+     "type": "law",
+     "ref": "nucleaire"
+    },
+    {
+     "text": "Moratoire sur l'éolien",
+     "type": "law",
+     "ref": "moratoire_eolien"
+    },
+    {
+     "text": "Pas de taxe sur les superprofits",
+     "type": "tax",
+     "ref": "is-"
+    }
+   ]
+  },
+  {
+   "id": "pharma",
+   "name": "L'industrie pharmaceutique",
+   "kind": "industrie",
+   "power": 65,
+   "money": 90,
+   "street": 10,
+   "ideo": {
+    "eco": 50
+   },
+   "segs": {
+    "cadres": 0.6
+   },
+   "demands": [
+    {
+     "text": "Plan hôpital",
+     "type": "law",
+     "ref": "hopital"
+    },
+    {
+     "text": "Pas de fin des franchises",
+     "type": "against",
+     "ref": "franchises"
+    },
+    {
+     "text": "Baisse de l'impôt sur les sociétés",
+     "type": "tax",
+     "ref": "is-"
+    }
+   ]
+  },
+  {
+   "id": "tech",
+   "name": "La tech et les start-up",
+   "kind": "industrie",
+   "power": 55,
+   "money": 80,
+   "street": 20,
+   "ideo": {
+    "eco": 45,
+    "soc": -20
+   },
+   "segs": {
+    "cadres": 1,
+    "jeunes": 0.6
+   },
+   "demands": [
+    {
+     "text": "Plan IA",
+     "type": "law",
+     "ref": "ia"
+    },
+    {
+     "text": "Pas d'identité numérique obligatoire",
+     "type": "against",
+     "ref": "identite_numerique"
+    },
+    {
+     "text": "Moins d'impôt sur les sociétés",
+     "type": "tax",
+     "ref": "is-"
+    }
+   ]
+  },
+  {
+   "id": "chasseurs",
+   "name": "Chasseurs, pêcheurs et ruraux",
+   "kind": "association",
+   "power": 45,
+   "money": 40,
+   "street": 60,
+   "ideo": {
+    "souv": 30,
+    "env": -40,
+    "soc": 30
+   },
+   "segs": {
+    "agriculteurs": 1.2,
+    "retraites": 0.8
+   },
+   "demands": [
+    {
+     "text": "Moratoire sur l'éolien",
+     "type": "law",
+     "ref": "moratoire_eolien"
+    },
+    {
+     "text": "Contre l'interdiction des pesticides",
+     "type": "against",
+     "ref": "pesticides"
+    },
+    {
+     "text": "Baisser les taxes sur le carburant",
+     "type": "law",
+     "ref": "carburant"
+    }
+   ]
+  },
+  {
+   "id": "commercants",
+   "name": "Restaurateurs et commerçants",
+   "kind": "profession",
+   "power": 50,
+   "money": 40,
+   "street": 40,
+   "ideo": {
+    "eco": 40
+   },
+   "segs": {
+    "artisans": 1.5
+   },
+   "demands": [
+    {
+     "text": "Plafonner les loyers commerciaux",
+     "type": "law",
+     "ref": "loyers_commerciaux"
+    },
+    {
+     "text": "Baisser la TVA",
+     "type": "tax",
+     "ref": "tva-"
+    },
+    {
+     "text": "Pas de jour férié supprimé",
+     "type": "law",
+     "ref": "prime_partage"
+    }
+   ]
+  }
+ ]
+}

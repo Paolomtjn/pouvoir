@@ -91,3 +91,8 @@ export function familyOfParty(partyId: string, ideo?: { eco: number; auth: numbe
   if (ideo.eco > 35) return 'd';
   return 'c';
 }
+
+/** Ville → département (pour la carte des déplacements, 2A-37). */
+export const CITY_DEPT: Record<string, string> = { Paris: '75', Marseille: '13', Lyon: '69', Toulouse: '31', Nice: '06', Nantes: '44', Montpellier: '34', Strasbourg: '67', Bordeaux: '33', Lille: '59', Rennes: '35', Reims: '51', 'Le Havre': '76', 'Saint-Étienne': '42', Toulon: '83', Grenoble: '38', Dijon: '21', Angers: '49', Nîmes: '30', 'Clermont-Ferrand': '63', Brest: '29', Limoges: '87', Perpignan: '66', Metz: '57', Besançon: '25', Orléans: '45', Rouen: '76', Mulhouse: '68', Caen: '14', Nancy: '54', Amiens: '80', Roubaix: '59', 'Saint-Denis': '93', Calais: '62', Ajaccio: '2A' };
+/** Nom de région (tel qu'affiché dans l'agenda) → code de région. */
+export const REGION_CODE: Record<string, string> = { 'Hauts-de-France': 'HDF', 'Grand Est': 'GES', Normandie: 'NOR', Bretagne: 'BRE', 'Pays de la Loire': 'PDL', 'Centre-Val de Loire': 'CVL', 'Bourgogne-Franche-Comté': 'BFC', 'Auvergne-Rhône-Alpes': 'ARA', 'Nouvelle-Aquitaine': 'NAQ', Occitanie: 'OCC', "Provence-Alpes-Côte d'Azur": 'PAC', Corse: 'COR', 'Île-de-France': 'IDF' };

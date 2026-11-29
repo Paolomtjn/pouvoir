@@ -33,7 +33,7 @@ export function deptMap(s: GameState, shares: Record<string, number>, partyOf: (
   return out;
 }
 
-function partyOptions(s: GameState): Option[] {
+export function partyOptions(s: GameState): Option[] {
   const fr = s.countries['250'];
   const ch = fr.chambers[0];
   return fr.parties

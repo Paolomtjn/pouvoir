@@ -1,6 +1,8 @@
 // État de l'application : partie en cours, rôle (solo / hôte / invité), réseau, avancée du temps.
 import { create } from 'zustand';
 import type { Action, GameState } from './engine/types';
+import { applySetupOptions } from './engine/v4';
+import { makeJournalist } from './engine/roles';
 import { createGame, addPlayer, type PlayerSetup } from './engine/world';
 import { advanceDay, applyAction, blockers, type ActResult } from './engine/sim';
 import { migrate } from './engine/v2';
@@ -126,6 +128,7 @@ export const useGame = create<Store>((set, get) => {
     if (msg.type === 'hello') {
       if (s.players.length < 2) {
         addPlayer(s, msg.setup, 'p2');
+        if (msg.setup.role === 'journaliste') makeJournalist(s, s.players[1], msg.setup.media ?? 'monde');
         get().notify(`${msg.setup.pseudo || 'Le joueur 2'} a rejoint la partie !`);
         set({ screen: 'game' });
       }
@@ -182,11 +185,13 @@ export const useGame = create<Store>((set, get) => {
     setTab: (tab) => set({ tab }),
     startSolo: (setup) => {
       const s = migrate(createGame((Math.random() * 2 ** 31) | 0, [setup]));
+      applySetupOptions(s, [setup]);
       set({ s, role: 'solo', me: 'p1', screen: 'game', tab: 'accueil' });
       get().save();
     },
     startHotseat: (setups) => {
       const s = migrate(createGame((Math.random() * 2 ** 31) | 0, setups.slice(0, 2)));
+      applySetupOptions(s, setups.slice(0, 2));
       set({ s, role: 'hotseat', me: 'p1', screen: 'game', tab: 'accueil', handoff: null });
       get().save();
     },
@@ -197,6 +202,7 @@ export const useGame = create<Store>((set, get) => {
     hostGame: (setup, kind) => {
       const code = makeCode();
       const s = migrate(createGame((Math.random() * 2 ** 31) | 0, [setup]));
+      applySetupOptions(s, [setup]);
       const t = kind === 'ws' ? wsConnect(code, 'host') : peerHost(code);
       t.onMessage(handleHostMessage);
       t.onStatus((status, info) => {

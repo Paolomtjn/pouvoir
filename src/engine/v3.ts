@@ -88,8 +88,10 @@ export const STAFF_ROLES: { id: string; name: string; effect: string }[] = [
   { id: 'conseiller', name: 'Conseiller·e politique', effect: 'Tu cernes plus vite les personnalités (loyauté, ambition).' },
   { id: 'numerique', name: 'Responsable du numérique', effect: 'Tes posts touchent plus de monde et font moins de bad buzz.' },
   { id: 'porteparole', name: 'Porte-parole', effect: 'Ta notoriété monte un peu chaque semaine.' },
+  { id: 'avocat', name: 'Avocat·e pénaliste', effect: 'Fait traîner les procédures et baisser les peines si une affaire arrive devant les juges.' },
+  { id: 'stagiaire', name: 'Stagiaire', effect: 'Pas cher et progresse vite… mais peut faire une bourde sur les réseaux.' },
 ];
-function mkStaff(rng: Rng, role: string, region: string, base = 50): StaffMember {
+export function mkStaff(rng: Rng, role: string, region: string, base = 50): StaffMember {
   const g = rng.chance(0.5) ? 'F' : 'H';
   const talent = clamp(Math.round(rng.normal(base, 15)), 15, 98);
   return { id: 'st' + rng.int(1e5, 1e6), role, name: genName(rng, g, region), talent, loyalty: clamp(Math.round(rng.normal(60, 15)), 15, 98), discretion: clamp(Math.round(rng.normal(55, 18)), 10, 98), network: clamp(Math.round(rng.normal(50, 15)), 10, 95), salary: Math.round(3 + talent / 12 + rng.next() * 2) };

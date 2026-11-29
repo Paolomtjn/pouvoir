@@ -11,6 +11,7 @@ import { BALANCE } from '../data/balance';
 import { FR_DATES, SEGMENTS } from '../data/france';
 import { majorityParties } from './politics';
 import { registerDataEvents, TOPIC_BASE, ensureStaff } from './v3';
+import { migrateV4 } from './v4';
 
 registerTemplates(V2_TEMPLATES);
 
@@ -28,6 +29,7 @@ export function migrate(s: GameState): GameState {
   if (s.packEvents?.length) registerDataEvents(s.packEvents);
   s.fr.topics ??= { ...TOPIC_BASE };
   for (const pl of s.players) ensureStaff(s, pl);
+  migrateV4(s);
   s.front ??= BALANCE.front;
   const P = s.fr.pres;
   P.year ??= 2027;

@@ -5,7 +5,7 @@ import { dist } from './ideology';
 import {
   R, addNews, addPost, candidacyOf, dayOf, isHeadOfState, logPl, nudge, playerById, pollOf, presShares, saveRng, sendMsg, useRng, weekday, fmtDay, computeShares,
 } from './core';
-import { dailyEvents, resolveChoice, ctxOf, losePower } from './events';
+import { dailyEvents, resolveChoice, ctxOf, losePower, schedule } from './events';
 import { frenchDaily, monthlyWorld, proposeLaw, legislativeElection, withdraw, expectedParrainages, majorityParties, can493, TAX_BASE, TAX_LINES, taxSegments } from './politics';
 import { dailyV2, migrate } from './v2';
 import { BALANCE } from '../data/balance';
@@ -20,6 +20,20 @@ import { SEGMENTS } from '../data/france';
 import { genName } from './names';
 import { dailyV3, hireStaff, fireStaff, staffBonus, proposePact, applyPack, checkPacts, DOMAINE_RESERVE } from './v3';
 import { cohabPM } from './core';
+import { dailyV4 } from './v4';
+import { onAttack, onLunch, onAppoint } from './rel';
+import { microTrottoir, bump, unlock, markSeen } from './vie';
+import { rebelsOf } from './parlement';
+import { currentsReact } from './partis';
+import { lobbiesOnLaw, lobbiesOnTaxes, consult } from './societe';
+import { observe, denounce } from './equipe2';
+import { negoStep, openNego } from './monde2';
+import { journalistAct, JOURNALIST_ACTS, passToHeir, makeJournalist } from './roles';
+import { draftPick, traitorCheck, accuse, aiAgainstOther } from './multi2';
+import { addRel, favor, relOf } from './rel';
+import { LAW_BY_ID as LAWS_BY_ID2, lawWithParam as lawWithParam2 } from '../data/laws';
+import { buriedNews } from './rythme';
+import { CITY_DEPT, REGION_CODE, DEPTS } from '../data/departements';
 
 export interface ActResult {
   ok: boolean;
@@ -36,6 +50,7 @@ export function blockers(s: GameState, pl: Player) {
       ((m.choices && m.urgent) ||
         (m.kind === 'debate' && !m.read) ||
         (m.kind === 'election' && !m.read) ||
+        (m.kind === 'nego' && !m.resolved) ||
         (!m.read && m.day === s.day && al?.polls && m.kind === 'poll') ||
         (!m.read && m.day === s.day && al?.unes && m.from === 'Revue de presse') ||
         (!m.read && m.day === s.day && al?.infos && (m.kind === 'info' || m.kind === 'report') && m.from !== 'Revue de presse')),
@@ -57,6 +72,11 @@ export function advanceDay(s: GameState) {
   }
   try {
     dailyV3(s);
+  } catch (e) {
+    console.error(e);
+  }
+  try {
+    dailyV4(s);
   } catch (e) {
     console.error(e);
   }
@@ -203,9 +223,9 @@ export interface ActDef {
   label: string;
   cost: number;
   money?: number;
-  who: 'candidat' | 'chef' | 'any';
+  who: 'candidat' | 'chef' | 'any' | 'journaliste';
   desc: string;
-  target?: 'city' | 'theme' | 'pol' | 'party' | 'country' | 'region' | 'law' | 'stance' | 'player' | 'media';
+  target?: 'city' | 'theme' | 'pol' | 'party' | 'country' | 'region' | 'law' | 'stance' | 'player' | 'media' | 'lobby';
 }
 
 export const ACTS: ActDef[] = [
@@ -233,6 +253,21 @@ export const ACTS: ActDef[] = [
   { id: 'pleins_pouvoirs', label: 'Pleins pouvoirs (art. 16)', cost: 1, who: 'chef', desc: 'Tu gouvernes par décret, sans le Parlement. Énorme glissement autoritaire, colère dans la rue. Relance l\'action pour y renoncer.' },
   { id: 'dissoudre', label: 'Dissoudre l\'Assemblée', cost: 0, who: 'chef', desc: 'Législatives anticipées dans 5 semaines. Une fois par an maximum.' },
   { id: 'referendum', label: 'Référendum', cost: 2, who: 'chef', target: 'law', desc: 'Soumettre directement une loi au peuple.' },
+  { id: 'observer', label: 'Rapport d\'observation', cost: 1, money: 0.05, who: 'any', target: 'pol', desc: 'Faire étudier un rival : sa tactique, ses forces, ses failles… et parfois ses secrets.' },
+  { id: 'denoncer', label: 'Dénoncer un rival', cost: 1, who: 'any', target: 'pol', desc: 'Refiler discrètement le secret d\'un rival à un journaliste. Risque : qu\'on remonte jusqu\'à toi.' },
+  { id: 'preparer_attaque', label: 'Préparer une attaque', cost: 1, who: 'candidat', target: 'pol', desc: 'Préparer un chiffre, une contradiction, une citation contre un adversaire. Bonus au prochain débat contre lui.' },
+  { id: 'consulter', label: 'Recevoir un groupe d\'intérêt', cost: 1, who: 'any', target: 'lobby', desc: 'Écouter un syndicat, le patronat, les agriculteurs… Ça améliore la relation, mais tout est noté au registre public.' },
+  { id: 'faveur', label: 'Encaisser une faveur', cost: 0, who: 'any', target: 'pol', desc: 'Quelqu\'un te doit un service : demande-lui un soutien public maintenant.' },
+  { id: 'reconcilier', label: 'Se réconcilier', cost: 2, who: 'any', target: 'pol', desc: 'Un geste public envers un ennemi (hommage, poignée de main). Rare et puissant.' },
+  { id: 'negocier_syndicats', label: 'Négocier avec les syndicats', cost: 1, who: 'chef', desc: 'Une vraie négociation : offres, contre-offres, et une ligne rouge cachée.' },
+  { id: 'enqueter', label: 'Enquêter', cost: 1, who: 'journaliste', target: 'pol', desc: 'Creuser sur une personnalité. Une piste solide peut devenir un scoop.' },
+  { id: 'scoop', label: 'Sortir un scoop', cost: 1, who: 'journaliste', target: 'pol', desc: 'Publier ce que tu as trouvé. Trop léger : procès en diffamation.' },
+  { id: 'interview_pol', label: 'Décrocher une interview', cost: 1, who: 'journaliste', target: 'pol', desc: 'Interviewer une personnalité. Plus elle est connue, plus l\'audience monte.' },
+  { id: 'edito', label: 'Écrire un édito', cost: 1, who: 'journaliste', desc: 'Donner ton avis. Ça fait de l\'audience, parfois au prix de la confiance.' },
+  { id: 'factcheck', label: 'Fact-checker', cost: 1, who: 'journaliste', target: 'pol', desc: 'Vérifier les chiffres d\'une personnalité. Bon pour la confiance.' },
+  { id: 'defier', label: 'Défier en débat', cost: 0, who: 'any', target: 'player', desc: 'Défier l\'autre joueur en débat télévisé. Refuser lui coûtera en image.' },
+  { id: 'accuser', label: 'Accuser de trahison', cost: 0, who: 'any', target: 'player', desc: 'Si tu penses que l\'autre joueur est le traître caché. Une seule fois.' },
+  { id: 'p2_ia', label: 'Pousser une IA contre l\'autre joueur', cost: 1, money: 0.1, who: 'any', target: 'pol', desc: 'Convaincre un candidat géré par l\'ordinateur d\'attaquer l\'autre joueur.' },
   { id: 'p2_alliance', label: 'Proposer une alliance', cost: 0, who: 'any', target: 'player', desc: 'Proposer un pacte écrit à l\'autre joueur : on ne s\'attaque plus, désistements, Matignon, argent… Le jeu repère les trahisons.' },
   { id: 'p2_financer', label: 'Financer en secret', cost: 1, who: 'any', target: 'player', desc: 'Verser 0,5 M€ au parti de l\'autre joueur. Personne ne doit le savoir…' },
   { id: 'p2_destab', label: 'Opération de déstabilisation', cost: 2, who: 'any', target: 'player', desc: 'Faux comptes, fuites, rumeurs contre l\'autre joueur. Si ça se sait, c\'est un scandale.' },
@@ -294,6 +329,7 @@ function doAction(s: GameState, pl: Player, a: Action): ActResult {
       if (used > 3 && !spend(pl, 1)) return { ok: false, text: 'Tu as déjà posté 3 fois cette semaine et tu n\'as plus de créneaux.' };
       pl.flags['posts' + Math.floor(s.day / 7)] = used;
       const r = resolveSocial(s, pl, a.platform, a.theme, a.stance, a.tone);
+      if (r.stats.viral) unlock(s, pl, 'viral');
       return { ok: true, text: r.text, data: r.stats };
     }
     case 'debate': {
@@ -321,6 +357,11 @@ function doAction(s: GameState, pl: Player, a: Action): ActResult {
         return { ok: true, text: r.headline, data: r };
       }
       const r = resolveDebate(s, pl, rivals, a.picks, final, { opening: a.opening, closing: a.closing });
+      bump(pl, 'debats');
+      if (Object.entries(r.verdict).sort((x, y) => y[1] - x[1])[0]?.[0] === me.id) {
+        bump(pl, 'debatsGagnes');
+        unlock(s, pl, 'debat_gagne');
+      }
       if (m) {
         m.resolved = 'joue';
         m.read = true;
@@ -373,7 +414,9 @@ function doAction(s: GameState, pl: Player, a: Action): ActResult {
       if (ups > 10) nudge(me, { cred: -1 });
       if (g.budget.taxes) {
         const seg = taxSegments(before, g.budget.taxes);
-        nudge(me, { seg });
+        nudge(me, { seg: Object.fromEntries(Object.entries(seg).map(([k, v]) => [k, v * buriedNews(s)])) });
+        lobbiesOnTaxes(s, pl, before as any, g.budget.taxes as any);
+        if (Object.values(seg).some((v) => Math.abs(v) > 0.5)) microTrottoir(s, pl, 'les impôts', seg);
         const up = TAX_LINES.filter((l) => g.budget.taxes![l.k] > before[l.k]).map((l) => l.name);
         const down = TAX_LINES.filter((l) => g.budget.taxes![l.k] < before[l.k]).map((l) => l.name);
         if (up.length) addNews(s, c.id, `Budget : hausse de ${up.join(', ').toLowerCase()}`, 'eco', 'Les Échos', 'neg');
@@ -403,6 +446,7 @@ function doAction(s: GameState, pl: Player, a: Action): ActResult {
         p.role = `Ministre (${a.portfolio})`;
       }
       g.ministers = g.ministers.filter((m) => m.polId !== g.pmId);
+      onAppoint(s, pl, p.id);
       if (p.partyId && p.partyId !== me.partyId) addNews(s, c.id, `Ouverture : ${p.name} (${s.parties[p.partyId]?.short}) entre au gouvernement`, 'gouvernement');
       else addNews(s, c.id, `Remaniement : ${p.name} nommé·e ${a.portfolio === 'Premier ministre' ? 'Premier ministre' : 'ministre (' + a.portfolio + ')'}`, 'gouvernement');
       return { ok: true, text: `${p.name} est nommé·e.` };
@@ -422,11 +466,21 @@ function doAction(s: GameState, pl: Player, a: Action): ActResult {
         else s.fr.pres.candidates.push({ polId: me.id, partyId: me.partyId ?? 'fr_re', status: 'declare', bias: -0.5, momentum: 0, parrainages: 0, promesses: 800, validated: false });
         addNews(s, '250', `${me.name} pourra se représenter : la limite de mandats est supprimée`, 'institutions', 'Le Monde', 'neg');
       }
-      return { ok: r.ok, text: r.text, data: r };
+      if (r.ok) {
+        const law = lawWithParam2(LAWS_BY_ID2[a.lawId], a.param);
+        lobbiesOnLaw(s, pl, a.lawId);
+        currentsReact(s, pl, law.ideo);
+        bump(pl, 'lois');
+        if (a.lawId !== 'loi_finances') microTrottoir(s, pl, `la loi « ${law.name} »`, Object.fromEntries(Object.entries(law.fx.seg ?? {}).map(([k, v]) => [k, (v as number) / 3])));
+      }
+      const rebels = r.an?.byGroup ? rebelsOf(s, c, r.an.byGroup) : [];
+      return { ok: r.ok, text: r.text + (rebels.length ? `\nParmi les frondeurs : ${rebels.join(', ')}.` : ''), data: r };
     }
     case 'act':
       return doAct(s, pl, a.act, a.target, a.extra);
     case 'strategy': {
+      if (pl.strategy && (pl.flags.stratDay ?? -999) > s.day - 30 && (pl.strategy.ligne !== a.strategy.ligne || pl.strategy.ton !== a.strategy.ton)) nudge(me, { cred: -1.5 });
+      pl.flags.stratDay = s.day;
       pl.strategy = { ...a.strategy };
       return { ok: true, text: 'Nouvelle stratégie de campagne. Les effets se font sentir chaque semaine.' };
     }
@@ -436,6 +490,27 @@ function doAction(s: GameState, pl: Player, a: Action): ActResult {
     }
     case 'pack':
       return { ok: true, text: applyPack(s, a.pack) };
+    case 'nego': {
+      const r = negoStep(s, pl, a.msgId, Math.round(clamp(a.offer, 0, 100)), a.tactic);
+      return { ok: true, text: r.text, data: r };
+    }
+    case 'draft':
+      return { ok: true, text: draftPick(s, pl, a.pick) };
+    case 'dauphin':
+      return { ok: true, text: passToHeir(s, pl, a.polId) };
+    case 'reconversion': {
+      makeJournalist(s, pl, a.media);
+      pl.gameOver = undefined;
+      return { ok: true, text: 'Nouvelle vie : te voilà journaliste politique.' };
+    }
+    case 'pace': {
+      s.pace = clamp(a.pace, 0.5, 1.6);
+      return { ok: true, text: 'Rythme des événements réglé.' };
+    }
+    case 'seen': {
+      markSeen(s, pl);
+      return { ok: true, text: '' };
+    }
     case 'pacte': {
       if (!a.clauses.length) return { ok: false, text: 'Choisis au moins une clause.' };
       return { ok: true, text: proposePact(s, pl, a.clauses, clamp(a.days, 14, 2000)) };
@@ -459,9 +534,11 @@ function doAct(s: GameState, pl: Player, act: string, target?: string, extra?: a
   switch (act) {
     case 'meeting': {
       const city = target ?? 'Lyon';
+      if (CITY_DEPT[city]) (pl.visits ??= {})[CITY_DEPT[city]] = (pl.visits[CITY_DEPT[city]] ?? 0) + 2;
       const crowd = Math.round((300 + me.notoriete * 60 + (cand ? pollOf(s, me.id) * 300 : 0)) * R.range(0.6, 1.4));
       const score = typeof extra?.score === 'number' ? clamp(extra.score, 0, 1) : null;
       const good = score !== null ? score >= 0.55 || R.chance(score * 0.4) : R.chance(0.35 + me.stats.charisme / 200 + staffBonus(pl, 'plume') * 0.08);
+      if (score !== null && score >= 0.99) unlock(s, pl, 'meeting_100');
       if (score !== null && score >= 0.8) {
         nudge(me, { noto: 1.5, symp: 1 });
         if (extra?.slogan) addPost(s, me.name, '@' + me.name.toLowerCase().replace(/[^a-z]/g, ''), 'x', `« ${extra.slogan} » 🔥 Merci ${target ?? 'Lyon'} !`, Math.round(1000 + me.notoriete * 300));
@@ -504,6 +581,8 @@ function doAct(s: GameState, pl: Player, act: string, target?: string, extra?: a
       const k = (act === 'allocution' ? 2.2 : 1.4) * (1 + staffBonus(pl, 'plume') * 0.25);
       for (const sg of SEGMENTS) seg[sg.id] = clamp((1 - 2.6 * dist(sg.ideo, st.ideo)) * k, -3, 3);
       nudge(me, { seg, noto: 0.8 });
+      currentsReact(s, pl, st.ideo, 0.5);
+      if (act === 'allocution') microTrottoir(s, pl, `l'allocution sur ${th.name.toLowerCase()}`, seg);
       const fit = 1 - dist(me.ideo, st.ideo) * 2.3;
       if (fit < 0.35) nudge(me, { cred: -2 });
       if (act === 'allocution') {
@@ -524,6 +603,7 @@ function doAct(s: GameState, pl: Player, act: string, target?: string, extra?: a
     case 'dejeuner': {
       const p = s.pols[target ?? ''];
       if (!p) return { ok: false, text: 'Personne choisie.' };
+      onLunch(s, pl, p.id);
       pl.knowledge[p.id] = clamp((pl.knowledge[p.id] ?? 20) + 30, 0, 100);
       me.stats.reseau = clamp(me.stats.reseau + 1, 0, 99);
       return { ok: true, text: `Déjeuner avec ${p.name}. Tu cernes mieux le personnage : ambition ${p.stats.ambition}, loyauté envers son camp ${p.stats.loyaute}, imprévisibilité ${p.stats.imprevisibilite}.` };
@@ -579,7 +659,12 @@ function doAct(s: GameState, pl: Player, act: string, target?: string, extra?: a
     case 'attaque': {
       const p = s.pols[target ?? ''];
       if (!p) return { ok: false, text: '' };
-      if (s.players.some((o) => o.id !== pl.id && o.polId === p.id)) checkPacts(s, pl.id);
+      if (s.players.some((o) => o.id !== pl.id && o.polId === p.id)) {
+        checkPacts(s, pl.id);
+      traitorCheck(s, pl);
+        traitorCheck(s, pl);
+      }
+      onAttack(s, pl, p.id);
       const ok = R.chance(0.3 + me.stats.eloquence / 200 - p.stats.eloquence / 300);
       const rc = candidacyOf(s, p.id);
       if (ok) {
@@ -593,6 +678,58 @@ function doAct(s: GameState, pl: Player, act: string, target?: string, extra?: a
       if (rc) rc.momentum += 0.01;
       return { ok: true, text: `${p.name} retourne l'attaque contre toi avec humour. Raté.` };
     }
+    case 'observer':
+      return { ok: true, text: observe(s, pl, target ?? '') };
+    case 'denoncer': {
+      const r = denounce(s, pl, target ?? '');
+      if (s.players.some((o) => o.id !== pl.id && o.polId === target)) traitorCheck(s, pl);
+      return { ok: true, text: r };
+    }
+    case 'preparer_attaque': {
+      const p = s.pols[target ?? ''];
+      if (!p) return { ok: false, text: 'Choisis un adversaire.' };
+      pl.flags['atk_' + p.id] = Math.min(2, (pl.flags['atk_' + p.id] ?? 0) + 1);
+      return { ok: true, text: `Attaque préparée contre ${p.name} (${pl.flags['atk_' + p.id]}/2) : un chiffre, une contradiction, une citation. Bonus au prochain débat face à lui.` };
+    }
+    case 'consulter':
+      return { ok: true, text: consult(s, pl, target ?? '') };
+    case 'faveur': {
+      const p = s.pols[target ?? ''];
+      if (!p) return { ok: false, text: '' };
+      if ((pl.favors?.[p.id] ?? 0) < 1) return { ok: false, text: `${p.name} ne te doit rien.` };
+      favor(pl, p.id, -1);
+      nudge(me, { cred: 1, noto: 1 });
+      if (cand) cand.momentum += p.notoriete / 2500;
+      addNews(s, c.id, `${p.name} apporte son soutien à ${me.name}`, 'politique', undefined, 'pos');
+      return { ok: true, text: `${p.name} paie sa dette : un soutien public qui tombe à pic.` };
+    }
+    case 'reconcilier': {
+      const p = s.pols[target ?? ''];
+      if (!p) return { ok: false, text: '' };
+      if (relOf(s, pl, p.id) > -25) return { ok: false, text: 'Vous n\'êtes pas fâchés.' };
+      if (R.chance(0.45 + me.stats.charisme / 300)) {
+        addRel(s, pl, p.id, 50, 'Une réconciliation publique');
+        if (pl.grudges?.[p.id]) delete pl.grudges[p.id];
+        nudge(me, { symp: 2, cred: 2 });
+        addNews(s, c.id, `Réconciliation spectaculaire entre ${me.name} et ${p.name}`, 'politique', 'Le Monde', 'pos');
+        return { ok: true, text: 'Poignée de main historique. Vous tournez la page.' };
+      }
+      addRel(s, pl, p.id, 5, 'Une tentative de réconciliation');
+      return { ok: true, text: `${p.name} refuse ta main tendue. Le geste est quand même remarqué.` };
+    }
+    case 'negocier_syndicats':
+      openNego(s, pl, 'syndicats', 'L\'intersyndicale', 'les salaires et les conditions de travail');
+      return { ok: true, text: 'La négociation t\'attend dans ta boîte de réception.' };
+    case 'defier': {
+      const other = s.players.find((o) => o.id !== pl.id);
+      if (!other) return { ok: false, text: '' };
+      schedule(s, other, 'defi_debat', 0, { from: pl.id });
+      return { ok: true, text: 'Défi lancé. L\'autre joueur doit répondre.' };
+    }
+    case 'accuser':
+      return { ok: true, text: accuse(s, pl) };
+    case 'p2_ia':
+      return { ok: true, text: aiAgainstOther(s, pl, target ?? '') };
     case 'attaque_media': {
       const m = s.medias[target ?? ''];
       if (!m) return { ok: false, text: 'Choisis un média.' };
@@ -672,7 +809,19 @@ function doAct(s: GameState, pl: Player, act: string, target?: string, extra?: a
       addNews(s, '250', `${me.name} retire sa candidature${target ? ' et soutient ' + s.pols[target].name : ''}`, 'campagne');
       return { ok: true, text: 'Candidature retirée.' };
     }
+    case 'enqueter':
+    case 'scoop':
+    case 'interview_pol':
+    case 'edito':
+    case 'factcheck':
+      if (!pl.journalist) {
+        pl.creneaux += def.cost;
+        return { ok: false, text: 'Réservé aux journalistes.' };
+      }
+      return { ok: true, text: journalistAct(s, pl, act, target) };
     case 'deplacement': {
+      const rc = REGION_CODE[target ?? ''];
+      if (rc) for (const d of DEPTS.filter((x) => x.region === rc)) (pl.visits ??= {})[d.code] = (pl.visits[d.code] ?? 0) + 1;
       const good = R.chance(0.55 + me.stats.charisme / 300);
       c.approval = clamp(c.approval + (good ? 1.2 : -0.8), 1, 97);
       nudge(me, { seg: { ouvriers: good ? 1 : -1, retraites: good ? 1 : 0 } });
@@ -685,6 +834,7 @@ function doAct(s: GameState, pl: Player, act: string, target?: string, extra?: a
         if (!g.mods) g.mods = { growth: 0, unemployment: 0, deficit: 0, tension: 30 };
         g.mods.tension = clamp(g.mods.tension - R.range(6, 14), 0, 100);
       }
+      if (R.chance(0.5)) schedule(s, pl, 'syndicats_choix', 0, {});
       return { ok: true, text: 'Réunion à l\'Élysée avec les partenaires sociaux. La tension baisse un peu.' };
     }
     case 'visite':

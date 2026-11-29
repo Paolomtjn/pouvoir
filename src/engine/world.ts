@@ -37,6 +37,9 @@ export interface PlayerSetup {
   joinParty?: string; // rejoindre un parti existant
   newParty?: NewParty; // ou créer son parti
   program?: string[];
+  role?: 'politique' | 'journaliste'; // 2B-01
+  media?: string; // pour un·e journaliste
+  options?: GameState['gameOptions']; // W-15, W-16, 2P-01, 2P-02, 2P-03, 2P-08
 }
 
 const ECON: Record<string, [number, number, number, number, number]> = {

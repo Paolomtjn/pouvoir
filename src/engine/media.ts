@@ -64,6 +64,9 @@ const staffB = (pl: Player, role: string) => {
   return m ? (m.talent - 50) / 50 : -0.2;
 };
 
+/** G-01 : le style des intervieweurs vedettes de chaque média (personnages du jeu). */
+export const JOURNALIST_STYLE: Record<string, 'dur' | 'complaisant' | 'technique' | 'provocateur' | 'neutre'> = { tf1: 'neutre', fr2: 'technique', bfm: 'provocateur', cnews: 'provocateur', lci: 'technique', franceinfo: 'technique', inter: 'dur', rtl: 'neutre', europe1: 'provocateur', rmc: 'dur', monde: 'technique', figaro: 'technique', libe: 'dur', parisien: 'neutre', mediapart: 'dur', hugo: 'complaisant', brut: 'complaisant', quotidien: 'provocateur', huma: 'dur', marianne: 'dur' };
+
 function hotTheme(s: GameState, rng: Rng): string {
   // B-11 : les journalistes parlent des sujets qui préoccupent les Français en ce moment
   const t = s.fr.topics;
@@ -99,7 +102,9 @@ export function buildInterview(s: GameState, pl: Player, mediaId: string, long =
   const rng = new Rng(hashStr(`${s.day}|${mediaId}|${me.id}|${pl.flags.interviews ?? 0}`));
   // G-02 : une rédaction que tu ménages est moins dure avec toi, et inversement
   const rel = pl.flags['rel_' + mediaId] ?? 0;
-  const hostility = clamp(dist(me.ideo, media.ideo) * 1.6 + (media.tone === 'investigation' ? 0.15 : 0) - rel / 200, 0, 1);
+  const jStyle = JOURNALIST_STYLE[mediaId] ?? 'neutre';
+  const diff = s.difficulty === 'facile' ? -0.1 : s.difficulty === 'difficile' ? 0.08 : s.difficulty === 'realiste' ? 0.15 : 0;
+  const hostility = clamp(dist(me.ideo, media.ideo) * 1.6 + (media.tone === 'investigation' ? 0.15 : 0) - rel / 200 + (jStyle === 'dur' ? 0.15 : jStyle === 'complaisant' ? -0.15 : jStyle === 'provocateur' ? 0.1 : 0) + diff, 0, 1);
   const n = long || media.tone === 'jeune' ? 5 : 3;
   const qs: IQuestion[] = [];
   const used = new Set<string>();
@@ -179,8 +184,15 @@ export function resolveInterview(s: GameState, pl: Player, mediaId: string, answ
   let scoreTot = 0;
   const before = presShares(s).shares[me.id] ?? 0;
   const b0 = { cred: me.credibilite, symp: me.sympathie, noto: me.notoriete };
+  let prevEsquive = false;
   iv.questions.forEach((q, i) => {
     const a = q.answers.find((x) => x.id === answers[i]) ?? q.answers[q.answers.length - 1];
+    // I-01 : le journaliste relance ; deux esquives de suite font un moment gênant
+    if (a.style === 'esquive' && prevEsquive) {
+      nudge(me, { cred: -2.5, symp: -1 });
+      worst = true;
+    }
+    prevEsquive = a.style === 'esquive';
     const skill = (me.stats.eloquence * 0.55 + me.stats.charisme * 0.25 + me.stats.competence * 0.2) / 100;
     let p = 0.32 + skill * 0.62 - iv.hostility * 0.28 - (q.kind === 'casserole' ? 0.15 : 0);
     if (me.traits.includes('mediatique')) p += 0.08;
@@ -440,6 +452,8 @@ export function resolveDebate(s: GameState, pl: Player, rivals: string[], picks:
     let a = base(me) + (1 - dist(mv, st.ideo) * 2.5) * 14 + fitOf(me, st.ideo) * 8 + R.normal(0, 9) - (me.fatigue > 70 ? 8 : 0);
     let b = base(rp) + (1 - dist(mv, rst.ideo) * 2.5) * 14 + (hp ? fitOf(rp, rst.ideo) * 8 + Math.min(3, H!.pl.flags.debatePrep ?? 0) * 4 - (rp.fatigue > 70 ? 8 : 0) : 6) + R.normal(0, 9);
     a += Math.min(3, pl.flags.debatePrep ?? 0) * 4;
+    // I-11 : une attaque préparée contre ce rival
+    if (pick.tactic === 'attaque' && pl.flags['atk_' + rv]) a += 8 * pl.flags['atk_' + rv];
     if (i === 0) {
       a += openA;
       b += openB;
@@ -455,6 +469,7 @@ export function resolveDebate(s: GameState, pl: Player, rivals: string[], picks:
     rounds.push({ theme: th.name, me: `${tl} · « ${st.quote} »`, rival: `${rp.name} : ${rl} · « ${rst.quote} »`, rivalTactic: rTactic, win, text: win === true ? 'Tu remportes cet échange.' : win === false ? `${rp.name.split(' ').slice(-1)[0]} prend le dessus.` : 'Match nul sur ce thème.' });
   });
   pl.flags.debatePrep = 0;
+  for (const r of rivals) delete pl.flags['atk_' + r];
   if (H) H.pl.flags.debatePrep = 0;
   const total = rounds.length;
   let myPct = clamp(Math.round(((myScore + 0.5) / (total + 1)) * 100 + R.normal(0, 5)), 8, 85);

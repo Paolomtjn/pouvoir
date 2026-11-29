@@ -39,7 +39,7 @@ function play(s: any, days: number, stats: { errors: number }) {
         }
         if (rnd() < 0.5) {
           const chef = isHeadOfState(s, pl);
-          const pool = ACTS.filter((a) => (a.who === 'any' || (a.who === 'chef') === chef) && !['dissoudre', 'pleins_pouvoirs', 'referendum', 'retirer'].includes(a.id));
+          const pool = ACTS.filter((a) => a.who !== 'journaliste' && (a.who === 'any' || (a.who === 'chef') === chef) && !['dissoudre', 'pleins_pouvoirs', 'referendum', 'retirer'].includes(a.id));
           const a = pick(pool);
           const target = a.target === 'pol' ? pick(Object.values(s.pols).filter((p: any) => p.countryId === pl.countryId && p.id !== pl.polId) as any[]).id : a.target === 'country' ? pick(Object.keys(s.countries)) : a.target === 'theme' || a.target === 'stance' ? pick(THEMES).id : a.target === 'city' ? 'Lyon' : a.target === 'region' ? 'Bretagne' : undefined;
           applyAction(s, pl.id, { t: 'act', act: a.id, target, extra: a.target === 'stance' ? undefined : undefined });
@@ -102,6 +102,7 @@ for (let i = 0; i < N; i++) {
     check(e2.results[0].pct < 88, `partie ${i} : 2nd tour ${e2.results[0].name} ${e2.results[0].pct} % contre ${e2.results[1].name}`);
   }
   secrets += s.players[0].secrets?.length ?? 0;
+  if (process.env.DEBUG) for (const k of s.players[0].secrets ?? []) (globalThis as any).__kinds = { ...((globalThis as any).__kinds ?? {}), [k.kind]: (((globalThis as any).__kinds ?? {})[k.kind] ?? 0) + 1 };
   const ind = indicators(s, s.players[0]);
   check(ind.rejet >= 0 && ind.rejet <= 100 && ind.stature >= 0 && ind.stature <= 100, `partie ${i} : jauges hors limites`);
 }
@@ -153,6 +154,7 @@ console.log(`\n${N} parties + 1 partie de 6 ans en ${((Date.now() - t0) / 1000).
 console.log('Vainqueurs de la présidentielle 2027 :', Object.entries(winners).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v}`).join(', '));
 console.log('Seconds tours :', duels.join(' · '));
 console.log(`Score moyen du 1er au 1er tour : ${avg.toFixed(1)} % (min ${Math.min(...r1max).toFixed(1)}, max ${Math.max(...r1max).toFixed(1)})`);
+if (process.env.DEBUG) console.log((globalThis as any).__kinds);
 console.log(`Secrets accumulés par le joueur test : ${(secrets / N).toFixed(1)} par partie`);
 console.log(`Présidentielles dans la partie longue : ${pres.join(', ')}`);
 if (fails.length) {

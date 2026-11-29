@@ -84,6 +84,8 @@ export interface Politician {
 }
 
 export interface Party {
+  currents?: { id: string; name: string; leaderId?: string; weight: number; mood: number; ideo: Partial<Ideo> }[]; // E-01
+  congressDay?: number; // E-02
   id: string;
   countryId: string;
   name: string;
@@ -184,7 +186,7 @@ export interface Message {
   role: string;
   subject: string;
   body: string;
-  kind: 'event' | 'info' | 'poll' | 'interview' | 'debate' | 'election' | 'social' | 'chat' | 'report' | 'law';
+  kind: 'event' | 'info' | 'poll' | 'interview' | 'debate' | 'election' | 'social' | 'chat' | 'report' | 'law' | 'nego' | 'hours';
   choices?: Choice[];
   resolved?: string; // id du choix ou 'auto'
   outcome?: string;
@@ -349,6 +351,24 @@ export interface Player {
   mandatsLocaux?: string[];
   pp?: { quote: string; day: number; good: boolean };
   snap?: { day: number; seg: Record<string, number>; total: number; approval: number };
+  // ---------- V4 (tome 2) ----------
+  role?: 'politique' | 'journaliste';
+  mentorId?: string; // parrain de carrière (2D-13)
+  rel?: Record<string, number>; // relation avec chaque personnalité, de −100 à +100 (2D-01)
+  relLog?: { day: number; polId: string; d: number; why: string }[];
+  grudges?: Record<string, { v: number; why: string; day: number }>; // rancunes (2D-04)
+  favors?: Record<string, number>; // > 0 : on te doit un service ; < 0 : tu dois un service (2D-02)
+  sms?: { id: string; day: number; from: string; text: string; read?: boolean; tone?: 'pos' | 'neg' | 'neu' }[]; // 2D-10
+  hist?: { day: number; noto: number; symp: number; cred: number; poll?: number; approval?: number }[]; // T-05
+  achievements?: Record<string, number>; // W-13
+  lobbies?: Record<string, number>; // relation avec les groupes d'intérêt (2C-01)
+  visits?: Record<string, number>; // départements visités (2A-37)
+  minister?: { portfolio: string; since: number; goal: string; score: number }; // C-13
+  journalist?: { media: string; audience: number; trust: number; scoops: number; leads: Record<string, number>; prize?: number }; // 2B-01
+  lastSeen?: { day: number; poll: number; approval: number; noto: number; symp: number };
+  meetingWeek?: number; // réunion d'équipe du lundi (2A-16)
+  quotes?: { day: number; text: string; by: string }[]; // musée des petites phrases (2A-42)
+  stats2?: Record<string, number>; // statistiques de carrière (2K-06)
 }
 
 export interface Pact {
@@ -462,6 +482,23 @@ export interface GameState {
   pvp?: Record<string, Record<string, any>>;
   packEvents?: any[];
   packs?: string[];
+  // ---------- V4 (tome 2) ----------
+  difficulty?: 'facile' | 'normal' | 'difficile' | 'realiste';
+  pace?: number; // 2E-14 : 0.6 souffler … 1.5 plus de décisions
+  director?: { lastCrisis: number; crises: number };
+  rates?: Record<string, number>; // taux d'emprunt à 10 ans par pays (A-29)
+  wars?: { a: string; b: string; intensity: number; phase: 'guerre' | 'treve' | 'paix'; since: number }[]; // Q-25
+  movements?: { id: string; name: string; strength: number; since: number }[]; // 2G-02
+  aiSecrets?: Record<string, { label: string; level: number; day: number; known?: string[] }>; // 2A-09
+  projects?: { id: string; name: string; start: number; end: number; cost: number; budget: number; owner: string; done?: boolean; countryId: string }[]; // 2L-04
+  draft?: { pool: { kind: 'staff' | 'allie' | 'region'; id: string; label: string; data?: any }[]; picks: Record<string, string[]>; turn: string; round: number; done?: boolean }; // 2P-01
+  traitor?: { playerId: string; from: number; to: number; done?: boolean; accused?: string }; // 2P-02
+  aiGovDay?: number; // 2J-01
+  elections2?: { euro2029?: boolean; muni2032?: boolean };
+  quotesAll?: { day: number; text: string; by: string }[];
+  budgetLate?: number;
+  priceIdx?: number; // indice des prix depuis le 29/11/2026 (2L-01)
+  gameOptions?: { difficulty?: string; random?: boolean; draft?: boolean; traitor?: boolean; handicap?: 'p1' | 'p2' | ''; coop?: boolean; applied?: Record<string, boolean> };
   front?: number; // force du front républicain (s'use avec le temps)
   idc: number;
   running: boolean;
@@ -485,4 +522,11 @@ export type Action =
   | { t: 'strategy'; strategy: { ligne: string; ton: string; cible: string } }
   | { t: 'pack'; pack: any }
   | { t: 'pacte'; clauses: string[]; days: number }
-  | { t: 'staff'; hire?: string; fire?: string };
+  | { t: 'staff'; hire?: string; fire?: string }
+  | { t: 'nego'; msgId: string; offer: number; tactic: string }
+  | { t: 'draft'; pick: string }
+  | { t: 'dauphin'; polId: string }
+  | { t: 'reconversion'; media: string }
+  | { t: 'pace'; pace: number }
+  | { t: 'seen' }
+  | { t: 'hours'; msgId: string; choice: string };

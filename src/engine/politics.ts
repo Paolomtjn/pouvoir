@@ -824,7 +824,10 @@ export function governmentFalls(s: GameState, pl: Player, c: Country, gov: Gover
   if (pm) pm.role = 'Ancien Premier ministre';
   addNews(s, c.id, `Le gouvernement ${pm ? pm.name.split(' ').slice(-1)[0] : ''} est renversé par l'Assemblée`, 'institutions', 'franceinfo', 'neg');
   formGovernment(s, c, gov, gov.headId);
-  sendMsg(s, pl, { kind: 'event', urgent: true, from: pl.staff.conseiller, role: 'Secrétaire général·e', subject: 'Ton gouvernement est tombé', body: `Un nouveau gouvernement a été formé autour de ${s.pols[gov.pmId!].name}. Va dans l'onglet Gouvernement pour le remanier.` });
+  sendMsg(s, pl, { kind: 'info', urgent: false, from: pl.staff.conseiller, role: 'Secrétaire général·e', subject: 'Ton gouvernement est tombé', body: `Un gouvernement intérimaire est formé autour de ${s.pols[gov.pmId!].name}. Il va falloir trouver un Premier ministre qui ne sera pas censuré.` });
+  (pl.stats2 ??= {}).censures = (pl.stats2.censures ?? 0) + 1;
+  // M-05 : choisir un Premier ministre capable de survivre à la censure
+  s.scheduled.push({ day: s.day + 1, playerId: pl.id, tpl: 'choisir_pm', p: {} });
 }
 
 // ======================================================================

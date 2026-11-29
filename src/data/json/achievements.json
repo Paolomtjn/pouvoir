@@ -1,0 +1,105 @@
+{
+ "_doc": "Les succès (W-13).",
+ "achievements": [
+  {
+   "id": "premier_tour",
+   "name": "Élu·e au premier tour",
+   "desc": "Gagner une présidentielle dès le premier tour."
+  },
+  {
+   "id": "president",
+   "name": "Au sommet",
+   "desc": "Devenir président·e de la République."
+  },
+  {
+   "id": "sans_493",
+   "name": "Président·e sans 49.3",
+   "desc": "Passer un an au pouvoir sans jamais utiliser le 49.3."
+  },
+  {
+   "id": "dix_censures",
+   "name": "Indestructible",
+   "desc": "Survivre à 10 motions de censure."
+  },
+  {
+   "id": "echelons",
+   "name": "De conseiller municipal à l'Élysée",
+   "desc": "Avoir eu un mandat local avant d'être élu·e président·e."
+  },
+  {
+   "id": "parrainages",
+   "name": "Les 500",
+   "desc": "Valider tes 500 parrainages."
+  },
+  {
+   "id": "debat_gagne",
+   "name": "Bête de plateau",
+   "desc": "Gagner un débat télévisé."
+  },
+  {
+   "id": "viral",
+   "name": "Viral",
+   "desc": "Faire un post viral sur les réseaux."
+  },
+  {
+   "id": "propre",
+   "name": "Mains propres",
+   "desc": "Passer deux ans de jeu sans aucun secret."
+  },
+  {
+   "id": "trahi",
+   "name": "Et tu, Brute",
+   "desc": "Être trahi·e par un allié de toujours."
+  },
+  {
+   "id": "meeting_100",
+   "name": "Salle en délire",
+   "desc": "Finir un meeting avec 100 d'ambiance."
+  },
+  {
+   "id": "cinq_lois",
+   "name": "Législateur",
+   "desc": "Faire adopter 5 lois."
+  },
+  {
+   "id": "popularite_60",
+   "name": "Aimé·e",
+   "desc": "Dépasser 60 % de popularité au pouvoir."
+  },
+  {
+   "id": "democrate",
+   "name": "Démocrate exemplaire",
+   "desc": "Garder la démocratie au-dessus de 85 pendant deux ans de pouvoir."
+  },
+  {
+   "id": "dictateur",
+   "name": "Pleins pouvoirs",
+   "desc": "Faire tomber la démocratie sous 30."
+  },
+  {
+   "id": "reseau",
+   "name": "Carnet d'adresses",
+   "desc": "Avoir 5 amis dans la classe politique."
+  },
+  {
+   "id": "ennemis",
+   "name": "Seul contre tous",
+   "desc": "Avoir 5 ennemis en même temps."
+  },
+  {
+   "id": "dauphin",
+   "name": "La relève",
+   "desc": "Continuer la partie avec ton dauphin."
+  },
+  {
+   "id": "scoop",
+   "name": "Prix Albert-Londres (ou presque)",
+   "desc": "Sortir 5 scoops en tant que journaliste."
+  },
+  {
+   "id": "maire",
+   "name": "Monsieur ou Madame le Maire",
+   "desc": "Gagner une mairie."
+  }
+ ]
+}
