@@ -4,7 +4,7 @@ import { LAWS, lawWithParam, DEALS } from '../../data/laws';
 import { PORTFOLIOS } from '../../data/france';
 import { PolPortrait, Stat, Tabs, democracyLabel, knownRange, leanColor, reliability } from '../components';
 import { lean } from '../../engine/media';
-import { majorityParties, campSeats, voteChamber, can493, dealBonus, TAX_BASE, TAX_LINES, taxEffects } from '../../engine/politics';
+import { majorityParties, campSeats, voteChamber, can493, dealBonus, TAX_BASE, TAX_LINES, taxEffects, NICHES, nichesEffects } from '../../engine/politics';
 import { cohabPM } from '../../engine/core';
 import type { Taxes } from '../../engine/types';
 import foyersJson from '../../data/json/foyers.json';
@@ -103,6 +103,7 @@ function Team() {
           );
         })}
       </div>
+      <Puzzle team={team} />
       <div className="row" style={{ marginTop: 12 }}>
         <select className="input" style={{ maxWidth: 260 }} defaultValue="" onChange={(e) => e.target.value && setPick(e.target.value)}>
           <option value="" disabled>Ajouter / changer un ministère…</option>
@@ -167,6 +168,7 @@ function Laws() {
             </Suspense>
           </div>
           <p className="pre" style={{ marginTop: 10 }}>{lastVote.text}</p>
+          {/adopt|passe sans vote|décret/i.test(lastVote.text) && <SignaturePad title={lastVote.title} />}
         </div>
       )}
       {prep && <LawPrep lawId={prep} busy={busy} onClose={() => setPrep(null)} onVote={(use493, param, deals) => propose(prep, use493, param, deals)} />}
@@ -347,7 +349,7 @@ function Estimate({ lawId }: { lawId: string }) {
   return <span className={'chip ' + (ok ? 'green' : 'red')} title="Estimation avant le vote : ça peut bouger">≈ {v.pour} pour / {v.contre} contre</span>;
 }
 
-const BUDGET_LINES: [Exclude<keyof Budget, 'taxes'>, string][] = [
+const BUDGET_LINES: [Exclude<keyof Budget, 'taxes' | 'niches' | 'fraude' | 'livretA'>, string][] = [
   ['impots', 'Pression fiscale'],
   ['social', 'Social et retraites'],
   ['education', 'Éducation'],
@@ -365,7 +367,9 @@ function BudgetView() {
   const [b, setB] = useState<Budget>({ ...g.budget });
   const [t, setT] = useState<Taxes>({ ...(g.budget.taxes ?? TAX_BASE) });
   const spend = b.social + b.education + b.sante + b.defense + b.securite + b.ecologie;
-  const tx = taxEffects(t);
+  const tx0 = taxEffects(t);
+  const ni = nichesEffects(b);
+  const tx = { ...tx0, recettes: tx0.recettes - ni.deficit, deficit: tx0.deficit + ni.deficit, growth: tx0.growth + ni.growth, approval: tx0.approval + ni.approval };
   const deficitFx = -b.impots * 0.18 + spend * 0.09 + tx.deficit;
   const growthFx = -b.impots * 0.04 + spend * 0.012 + tx.growth;
   const approvalFx = -b.impots * 0.06 + (b.social + b.sante + b.education) * 0.025 + tx.approval;
@@ -392,6 +396,16 @@ function BudgetView() {
           </div>
         ))}
         <button className="btn sm ghost" onClick={() => setT({ ...TAX_BASE })}>Revenir aux taux actuels</button>
+        <div className="sep" />
+        <b className="small">Les niches fiscales</b>
+        {NICHES.map((n) => <label key={n.id} className="row small" style={{ gap: 8, cursor: 'pointer', marginTop: 4 }}><input type="checkbox" checked={!!b.niches?.[n.id]} onChange={(e) => setB({ ...b, niches: { ...(b.niches ?? {}), [n.id]: e.target.checked } })} /> Supprimer : {n.name} <span className="tiny muted right">+{n.recettes.toFixed(2).replace('.', ',')} pt de PIB</span></label>)}
+        <div className="sep" />
+        <div className="row small"><span>Contrôleurs du fisc en plus</span><b className="right num">{b.fraude ?? 0}</b></div>
+        <input type="range" min={0} max={3} value={b.fraude ?? 0} onChange={(e) => setB({ ...b, fraude: +e.target.value })} />
+        <div className="tiny dim">Ça coûte tout de suite, ça rapporte plus six mois plus tard.</div>
+        <div className="row small" style={{ marginTop: 8 }}><span>Taux du Livret A</span><b className="right num">{(b.livretA ?? 2.4).toFixed(1).replace('.', ',')} %</b></div>
+        <input type="range" min={0.5} max={5} step={0.1} value={b.livretA ?? 2.4} onChange={(e) => setB({ ...b, livretA: +e.target.value })} />
+        <div className="tiny dim">Le monter fait plaisir aux épargnants ; le baisser aide le logement social.</div>
       </div>
       <div className="card" style={{ gridColumn: '1 / -1' }}>
         <h3>Effets attendus</h3>
@@ -458,6 +472,63 @@ function Regime() {
         {g.mods && <Stat label="Tension sociale" v={g.mods.tension} color="var(--orange)" />}
         <p className="tiny muted" style={{ marginTop: 8 }}>Les mesures d'exception sont dans l'onglet Lois.</p>
       </div>
+    </div>
+  );
+}
+
+/** 2F-06 · le remaniement puzzle : parité, alliés, poids lourds, fidèles. */
+function Puzzle({ team }: { team: { portfolio: string; polId: string }[] }) {
+  const ctx = useMe()!;
+  const { s, pl } = ctx;
+  const pols = team.map((t) => s.pols[t.polId]).filter(Boolean);
+  const women = pols.filter((p) => p.gender === 'F').length;
+  const parties = new Set(pols.map((p) => p.partyId));
+  const heavy = pols.filter((p) => p.notoriete > 60).length;
+  const loyal = pols.filter((p) => (pl.rel?.[p.id] ?? 0) >= 25 || p.partyId === pl.partyId).length;
+  const g = s.govs[ctx.country.id]!;
+  const maj = majorityParties(s, g);
+  const forgotten = [...maj].filter((pid) => !parties.has(pid) && s.parties[pid]);
+  const warn: string[] = [];
+  if (pols.length && Math.abs(women / pols.length - 0.5) > 0.15) warn.push(`La parité n'est pas respectée (${women} femmes sur ${pols.length}).`);
+  for (const pid of forgotten) warn.push(`${s.parties[pid].short}, membre de ta majorité, n'a aucun ministre : ils vont bouder.`);
+  if (heavy < 3) warn.push('Peu de poids lourds : le gouvernement manque de visages connus.');
+  if (loyal < pols.length / 2) warn.push('Peu de fidèles : gare aux trahisons.');
+  return (
+    <div className="card" style={{ marginTop: 12 }}>
+      <h3>L'équilibre du gouvernement</h3>
+      <div className="grid g4" style={{ gap: 8 }}>
+        <div><div className="tiny muted">Parité</div><b className="num">{women} F / {pols.length - women} H</b></div>
+        <div><div className="tiny muted">Partis représentés</div><b className="num">{parties.size}</b></div>
+        <div><div className="tiny muted">Poids lourds</div><b className="num">{heavy}</b></div>
+        <div><div className="tiny muted">Fidèles</div><b className="num">{loyal}</b></div>
+      </div>
+      {warn.map((w, i) => <p key={i} className="small bad" style={{ marginTop: 4 }}>⚠️ {w}</p>)}
+      {!warn.length && <p className="small good" style={{ marginTop: 4 }}>Un gouvernement équilibré.</p>}
+    </div>
+  );
+}
+
+/** 2F-10 · signer la loi au doigt ou à l'Apple Pencil, comme une vraie promulgation. */
+function SignaturePad({ title }: { title: string }) {
+  const [done, setDone] = useState(false);
+  const draw = (cv: HTMLCanvasElement | null) => {
+    if (!cv || (cv as any)._ready) return;
+    (cv as any)._ready = true;
+    const ctx2 = cv.getContext('2d')!;
+    ctx2.strokeStyle = '#0f172a';
+    ctx2.lineWidth = 2.5;
+    ctx2.lineCap = 'round';
+    let on = false;
+    const pos = (e: PointerEvent) => { const r = cv.getBoundingClientRect(); return [((e.clientX - r.left) / r.width) * cv.width, ((e.clientY - r.top) / r.height) * cv.height]; };
+    cv.onpointerdown = (e) => { on = true; const [x, y] = pos(e); ctx2.beginPath(); ctx2.moveTo(x, y); };
+    cv.onpointermove = (e) => { if (!on) return; const [x, y] = pos(e); ctx2.lineTo(x, y); ctx2.stroke(); };
+    cv.onpointerup = () => { on = false; setDone(true); };
+  };
+  return (
+    <div style={{ marginTop: 10, background: '#f4f1e8', borderRadius: 8, padding: 10, color: '#111' }}>
+      <div className="tiny" style={{ letterSpacing: '.1em', textTransform: 'uppercase' }}>Promulgation — {title}</div>
+      <canvas ref={draw} width={520} height={110} style={{ width: '100%', height: 110, touchAction: 'none', borderBottom: '1px solid #999' }} />
+      <div className="tiny" style={{ color: '#555' }}>{done ? 'Signé. La loi est promulguée au Journal officiel.' : 'Signe ici avec le doigt, la souris ou l\'Apple Pencil.'}</div>
     </div>
   );
 }

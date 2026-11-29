@@ -74,7 +74,7 @@ export function isHeadOfState(s: GameState, pl: Player): boolean {
   if (c.leaderId === pl.polId) return true;
   // cohabitation entre joueurs : le Premier ministre gouverne la politique intérieure
   const g = s.govs[c.id];
-  return !!g && g.pmId === pl.polId && s.players.some((o) => o.id !== pl.id && o.polId === c.leaderId);
+  return !!g && g.pmId === pl.polId && (s.players.some((o) => o.id !== pl.id && o.polId === c.leaderId) || !!pl.flags.pmIA);
 }
 /** Cohabitation entre les deux joueurs : renvoie le joueur Premier ministre. */
 export function cohabPM(s: GameState, countryId: string): Player | undefined {

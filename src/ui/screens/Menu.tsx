@@ -1,3 +1,4 @@
+import { useGame } from '../../store';
 import { useEffect, useState, lazy, Suspense } from 'react';
 import { hasAnySave, loadAuto, listSlots, loadSlot, importSave, type SlotMeta } from '../../store';
 import { WORLD } from '../../data/world';
@@ -44,6 +45,9 @@ export default function Menu({ onSolo, onHost, onJoin, onHotseat }: { onSolo: ()
             ▶ Continuer la partie
           </button>
         )}
+        <button className="btn lg block" onClick={() => { localStorage.setItem('pouvoir_tuto', '0'); useGame.getState().startSolo({ pseudo: 'Élève', mode: 'carriere', countryId: '250', custom: { name: 'Camille Durand', gender: 'F', age: 38, background: 'avocat', traits: ['mediatique'], ideo: { eco: 0, auth: 0, souv: 0, soc: -10, env: 20 }, avatar: { skin: 1, hair: 4, hairColor: 2, face: 0, glasses: false, beard: false, suit: 0, outfit: 'costume' } as any }, newParty: { name: 'Nouvel Élan', short: 'NÉ', color: '#14b8a6', slogan: 'Le temps du renouveau' } }); }}>
+          🎓 Tutoriel : une première partie guidée
+        </button>
         <button className={'btn lg block ' + (save ? '' : 'primary')} onClick={onSolo}>
           Nouvelle partie solo
         </button>

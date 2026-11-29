@@ -7,19 +7,22 @@ import { encyclopedia, ACHIEVEMENTS } from '../../engine/vie';
 import { fmtDay } from '../../engine/core';
 import { PolPortrait, Tabs } from '../components';
 
-type T = 'wiki' | 'journal' | 'courbes' | 'succes' | 'phrases' | 'stats';
+type T = 'wiki' | 'journal' | 'carnet' | 'courbes' | 'succes' | 'phrases' | 'musee' | 'stats';
 export default function Histoire() {
   const [tab, setTab] = useState<T>('wiki');
   return (
     <div className="fadein">
       <div className="page-title"><div><h1>Ton histoire</h1><div className="sub">Tout ce que tu as vécu dans cette partie.</div></div><BookButton /></div>
-      <Tabs value={tab} onChange={setTab} items={[{ id: 'wiki', label: 'Encyclopédie' }, { id: 'journal', label: 'Journal de bord' }, { id: 'courbes', label: 'Courbes' }, { id: 'succes', label: 'Succès' }, { id: 'phrases', label: 'Petites phrases' }, { id: 'stats', label: 'Statistiques' }]} />
+      <Tabs value={tab} onChange={setTab} items={[{ id: 'wiki', label: 'Encyclopédie' }, { id: 'journal', label: 'Journal de bord' }, { id: 'carnet', label: 'Carnet intime' }, { id: 'courbes', label: 'Courbes' }, { id: 'succes', label: 'Succès' }, { id: 'phrases', label: 'Petites phrases' }, { id: 'musee', label: 'Musée' }, { id: 'stats', label: 'Statistiques' }]} />
+      <Documentary />
       {tab === 'wiki' && <Wiki />}
       {tab === 'journal' && <Journal />}
       {tab === 'courbes' && <Courbes />}
       {tab === 'succes' && <Succes />}
       {tab === 'phrases' && <Phrases />}
       {tab === 'stats' && <Stats />}
+      {tab === 'carnet' && <Carnet />}
+      {tab === 'musee' && <Musee />}
     </div>
   );
 }
@@ -186,4 +189,61 @@ ${e.sections.map((x) => `<h2>${esc(x.t)}</h2>${x.lines.map((l) => `<p>${esc(l)}<
     }
   };
   return <button className="btn" onClick={make}>📖 Le livre de ta vie (PDF)</button>;
+}
+
+/** 2K-05 · le carnet de campagne : le journal intime de ton personnage, écrit par le jeu. */
+function Carnet() {
+  const { s, pl, pol } = useMe()!;
+  const moods = (t: string) => (/victoire|élu|gagn|adopt|triomphe|recrut/i.test(t) ? 'Je n\'arrive pas à dormir tellement je suis heureux·se.' : /affaire|scandale|perd|battu|rejet|trahi|censure/i.test(t) ? 'Soirée difficile. Je me demande parfois pourquoi je fais tout ça.' : 'Une journée de plus. Il faut tenir.');
+  const entries = pl.log.slice(0, 40);
+  return (
+    <div className="card" style={{ maxWidth: 720, fontFamily: 'Georgia, serif', background: '#f4f1e8', color: '#1f1a12' }}>
+      <h3 style={{ fontFamily: 'Georgia, serif', color: '#1f1a12' }}>Carnet de {pol.name}</h3>
+      {!entries.length && <p className="small">Les pages sont encore blanches.</p>}
+      {entries.map((l, i) => <p key={i} className="small" style={{ marginTop: 8, fontStyle: 'italic' }}><b style={{ fontStyle: 'normal' }}>{fmtDay(s, l.day)}.</b> {l.text}. {moods(l.text)}</p>)}
+    </div>
+  );
+}
+/** 2K-08 · le musée de la partie : des souvenirs débloqués. */
+function Musee() {
+  const { s, pl } = useMe()!;
+  const g = s.govs[pl.countryId];
+  const items: [boolean, string, string][] = [
+    [(pl.stats2?.lois ?? 0) > 0, '🖋️ Le stylo de ta première loi', 'Celui qui a signé ton premier texte.'],
+    [(pl.stats2?.debats ?? 0) > 0, '👔 La cravate (ou le foulard) du grand débat', 'Portée devant des millions de téléspectateurs.'],
+    [(pl.stats2?.elections ?? 0) > 0, '🗳️ L\'affiche de ta première campagne', 'Un peu jaunie déjà.'],
+    [(pl.quotes ?? []).length > 0, '🎙️ Le micro de ta première petite phrase', '« ' + ((pl.quotes ?? [])[0]?.text ?? '') + ' »'],
+    [!!g && g.headId === pl.polId, '🏛️ La clé du bureau de l\'Élysée', 'Le bureau d\'angle.'],
+    [Object.keys(pl.achievements ?? {}).length >= 5, '🏆 La vitrine des succès', 'Cinq succès débloqués.'],
+    [(pl.journalist?.scoops ?? 0) > 0, '📰 La une de ton premier scoop', 'Encadrée au-dessus de ton bureau.'],
+  ];
+  return (
+    <div className="grid g3">
+      {items.map(([ok, t, d], i) => <div key={i} className="card" style={{ opacity: ok ? 1 : 0.4 }}><b>{ok ? t : '🔒 ???'}</b><p className="tiny muted" style={{ marginTop: 4 }}>{ok ? d : 'À débloquer au fil de ta carrière.'}</p></div>)}
+    </div>
+  );
+}
+/** 2K-12 · le documentaire de ta carrière : un diaporama de titres et de chiffres, en musique. */
+function Documentary() {
+  const { s, pl, pol } = useMe()!;
+  const [i, setI] = useState(-1);
+  const slides = [
+    `${pol.name}. Un destin politique.`,
+    ...pl.log.slice().reverse().filter((l) => /élu|nommé|candidat|loi|victoire|affaire|président|maire/i.test(l.text)).slice(0, 8).map((l) => `${fmtDay(s, l.day)} — ${l.text}`),
+    ...(s.unes ?? []).flatMap((d) => d.items.filter((u) => u.about === pol.id).map((u) => `« ${u.title} » (${u.media})`)).slice(0, 4),
+    `${(pl.stats2?.victoires ?? 0)} victoire(s), ${(pl.stats2?.lois ?? 0)} loi(s), ${Object.keys(pl.achievements ?? {}).length} succès.`,
+    'Fin.',
+  ];
+  const play = () => {
+    setI(0);
+    import('../sound').then((m) => m.jingle?.());
+    let k = 0;
+    const id = setInterval(() => { k++; if (k >= slides.length) { clearInterval(id); setI(-1); } else setI(k); }, 2600);
+  };
+  return (
+    <>
+      <button className="btn sm" style={{ margin: '0 0 10px' }} onClick={play}>🎬 Le documentaire de ta carrière</button>
+      {i >= 0 && <div className="overlay" onClick={() => setI(-1)} style={{ background: '#000' }}><h1 key={i} className="fadein" style={{ fontFamily: 'Georgia, serif', maxWidth: 800, textAlign: 'center', fontSize: 30 }}>{slides[i]}</h1></div>}
+    </>
+  );
 }

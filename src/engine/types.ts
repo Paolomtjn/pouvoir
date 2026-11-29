@@ -288,6 +288,9 @@ export interface Taxes {
 
 export interface Budget {
   taxes?: Taxes;
+  niches?: Record<string, boolean>; // niches fiscales supprimées (2A-32)
+  fraude?: number; // contrôleurs du fisc en plus, 0 à 3 (2A-33)
+  livretA?: number; // taux du Livret A (2L-03)
   impots: number; // -10..10 (variation de pression fiscale)
   social: number;
   education: number;
@@ -379,6 +382,7 @@ export interface Pact {
   day: number;
   until: number;
   status: 'propose' | 'actif' | 'trahi' | 'expire' | 'refuse';
+  secret?: boolean; // 2A-36
   breaker?: string;
 }
 
@@ -521,7 +525,7 @@ export type Action =
   | { t: 'alerts'; alerts: { polls: boolean; infos: boolean; unes: boolean } }
   | { t: 'strategy'; strategy: { ligne: string; ton: string; cible: string } }
   | { t: 'pack'; pack: any }
-  | { t: 'pacte'; clauses: string[]; days: number }
+  | { t: 'pacte'; clauses: string[]; days: number; secret?: boolean }
   | { t: 'staff'; hire?: string; fire?: string }
   | { t: 'nego'; msgId: string; offer: number; tactic: string }
   | { t: 'draft'; pick: string }
@@ -529,4 +533,6 @@ export type Action =
   | { t: 'reconversion'; media: string }
   | { t: 'pace'; pace: number }
   | { t: 'seen' }
-  | { t: 'hours'; msgId: string; choice: string };
+  | { t: 'hours'; msgId: string; choice: string }
+  | { t: 'redemption' }
+  | { t: 'memoires'; choice: 'comptes' | 'secrets' | 'digne' };

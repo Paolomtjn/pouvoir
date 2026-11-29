@@ -5,6 +5,7 @@ import Setup from './ui/screens/Setup';
 import Lobby, { Join } from './ui/screens/Lobby';
 import Game from './ui/screens/Game';
 import type { PlayerSetup } from './engine/world';
+import { UpdateBanner } from './ui/Overlays';
 
 export type Purpose = 'solo' | 'host' | 'join' | 'hotseat';
 
@@ -68,6 +69,7 @@ export default function App() {
       {screen === 'setup' && <Setup key={purpose + hot.length} purpose={purpose} label={purpose === 'hotseat' ? `Joueur ${hot.length + 1} sur 2` : undefined} onDone={onDone} onBack={() => { setHot([]); setScreen('menu'); }} />}
       {screen === 'lobby' && <Lobby />}
       {screen === 'game' && <Game />}
+      <UpdateBanner />
       {toast && <div className="toast">{toast}</div>}
     </>
   );

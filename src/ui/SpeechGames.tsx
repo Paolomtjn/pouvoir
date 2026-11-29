@@ -22,11 +22,14 @@ export function SpeechWriter({ s, pl, me, onDone, onCancel }: { s: GameState; pl
   const topics = s.fr.topics ?? {};
   const themeList = THEMES.slice().sort((a, b) => (topics[b.id] ?? 20) - (topics[a.id] ?? 20)).slice(0, 8);
   const [sel, setSel] = useState<{ o?: string; t: string[]; st: Record<string, string>; a?: string; choc?: string; c?: string }>({ t: [], st: {} });
+  const [moment, setMoment] = useState<'matinale' | '20h' | 'nuit'>('20h');
   const done = sel.o && sel.t.length === 3 && sel.t.every((t) => sel.st[t]) && sel.a && sel.choc && sel.c;
   const score = () => {
     let sc = 0.3 + talent / 300;
     for (const t of sel.t) sc += (0.5 - dist(me.ideo, THEME_BY_ID[t].stances.find((x) => x.id === sel.st[t])!.ideo)) * 0.25 + ((topics[t] ?? 20) / 100) * 0.12;
     if (sel.choc) sc += 0.08;
+    // 2E-04 : la matinale fixe le sujet, le 20 h l'installe, la nuit les réseaux s'enflamment
+    sc += moment === '20h' ? 0.08 : moment === 'matinale' ? 0.04 : Math.random() < 0.5 ? 0.15 : -0.1;
     return Math.max(0, Math.min(1, sc));
   };
   return (
@@ -48,6 +51,10 @@ export function SpeechWriter({ s, pl, me, onDone, onCancel }: { s: GameState; pl
         <Block title="3. L'anecdote" items={an} v={sel.a} on={(x) => setSel({ ...sel, a: x })} />
         <Block title="4. La phrase choc" items={sel.t.map((t) => (sel.st[t] ? `« ${THEME_BY_ID[t].stances.find((x) => x.id === sel.st[t])!.quote} »` : '')).filter(Boolean)} v={sel.choc} on={(x) => setSel({ ...sel, choc: x })} />
         <Block title="5. La conclusion" items={cc} v={sel.c} on={(x) => setSel({ ...sel, c: x })} />
+        <b className="small">6. Le moment de l'annonce</b>
+        <div className="row wrap" style={{ gap: 6, margin: '6px 0' }}>
+          {[['matinale', 'La matinale (fixe le sujet du jour)'], ['20h', 'Le 20 h (l\'installe, plus d\'audience)'], ['nuit', 'Le soir sur les réseaux (peut s\'enflammer… dans un sens ou l\'autre)']].map(([k, l]) => <button key={k} className={'btn sm ' + (moment === k ? 'primary' : 'ghost')} onClick={() => setMoment(k as any)}>{l}</button>)}
+        </div>
         <div className="row" style={{ marginTop: 12 }}>
           <button className="btn ghost" onClick={onCancel}>Annuler</button>
           <button className="btn primary right" disabled={!done} onClick={() => onDone(sel.t[0], sel.st[sel.t[0]], score())}>Prononcer le discours</button>

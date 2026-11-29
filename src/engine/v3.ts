@@ -317,6 +317,11 @@ export const CLAUSES: { id: string; label: string; who: 'A' | 'B' | 'AB' }[] = [
   { id: 'finance', label: 'Je verse 0,5 M€ à ton parti dès la signature', who: 'A' },
   { id: 'lois', label: 'Tes députés votent mes lois', who: 'B' },
   { id: 'desist', label: 'Accord de désistement aux législatives', who: 'AB' },
+  { id: 'circos', label: 'On se partage les circonscriptions', who: 'AB' },
+  { id: 'referendum', label: 'Référendum commun sur une grande réforme', who: 'AB' },
+  { id: 'soutien2t', label: 'Celui qui est éliminé soutient l\'autre au 2nd tour', who: 'AB' },
+  { id: 'ministere', label: 'Si je gagne, tu as un grand ministère', who: 'A' },
+  { id: 'nodebauche', label: 'On ne débauche pas les élus de l\'autre', who: 'AB' },
 ];
 /** Le texte d'une clause, vu par celui qui reçoit le pacte. */
 export function clauseForReceiver(id: string, fromName: string): string {
@@ -327,13 +332,18 @@ export function clauseForReceiver(id: string, fromName: string): string {
     finance: `${fromName} verse 0,5 M€ à ton parti dès la signature`,
     lois: `Tes députés votent les lois de ${fromName}`,
     desist: 'Accord de désistement aux législatives',
+    circos: 'Vous vous partagez les circonscriptions',
+    referendum: 'Un référendum commun sur une grande réforme',
+    soutien2t: 'Celui qui est éliminé soutient l\'autre au 2nd tour',
+    ministere: `Si ${fromName} gagne, tu as un grand ministère`,
+    nodebauche: 'Vous ne débauchez pas les élus de l\'autre',
   };
   return m[id] ?? id;
 }
-export function proposePact(s: GameState, pl: Player, clauses: string[], days: number): string {
+export function proposePact(s: GameState, pl: Player, clauses: string[], days: number, secret = false): string {
   const other = s.players.find((p) => p.id !== pl.id);
   if (!other) return 'Pas d\'autre joueur.';
-  const pact: Pact = { id: uid(s, 'pact'), from: pl.id, to: other.id, clauses, day: s.day, until: s.day + days, status: 'propose' };
+  const pact: Pact = { id: uid(s, 'pact'), from: pl.id, to: other.id, clauses, day: s.day, until: s.day + days, status: 'propose', secret };
   (s.pacts ??= []).push(pact);
   const me = s.pols[pl.polId];
   sendMsg(s, other, {
@@ -368,7 +378,16 @@ export function answerPact(s: GameState, pl: Player, pactId: string, ok: boolean
       pl.ally = A.partyId;
     }
   }
-  addNews(s, '250', `${s.pols[A.polId].name} et ${s.pols[pl.polId].name} scellent un accord`, 'politique');
+  // 2A-36 : un pacte public rapporte en crédibilité ; un pacte secret peut fuiter
+  if (!pact.secret) {
+    addNews(s, '250', `${s.pols[A.polId].name} et ${s.pols[pl.polId].name} scellent un accord`, 'politique');
+    nudge(s.pols[A.polId], { cred: 2 });
+    nudge(s.pols[pl.polId], { cred: 2 });
+  }
+  if (pact.clauses.includes('circos') && A.partyId && pl.partyId) {
+    A.ally = pl.partyId;
+    pl.ally = A.partyId;
+  }
   sendMsg(s, A, { kind: 'info', from: s.pols[pl.polId].name, role: 'Réponse', subject: 'Pacte signé', body: `${s.pols[pl.polId].name} signe ton pacte.` });
   return 'Pacte signé et enregistré.';
 }
@@ -399,6 +418,23 @@ export function checkPacts(s: GameState, attackerId?: string) {
     if (pact.clauses.includes('retrait') && s.day >= Math.min(pact.until, s.fr.pres.parrClose) && candidacyOf(s, B.polId)) betray(s, pact, B.id, 'il/elle ne s\'est pas retiré·e de la présidentielle');
     const g = s.govs['250'];
     if (pact.clauses.includes('pm') && g && g.headId === A.polId && s.day - g.since > 30 && g.pmId !== B.polId) betray(s, pact, A.id, 'il/elle n\'a pas nommé son partenaire à Matignon');
+    if (pact.clauses.includes('ministere') && g && g.headId === A.polId && s.day - g.since > 30 && !g.ministers.some((m) => m.polId === B.polId) && g.pmId !== B.polId) betray(s, pact, A.id, 'il/elle n\'a pas donné de ministère à son partenaire');
+    // soutien au 2nd tour : l'éliminé soutient automatiquement l'autre
+    const P = s.fr.pres;
+    if (pact.clauses.includes('soutien2t') && P.finalists && s.day === P.round1 + 1) {
+      for (const [x, y] of [[A, B], [B, A]] as const) if (!P.finalists.includes(x.polId) && P.finalists.includes(y.polId)) {
+        const cy = candidacyOf(s, y.polId);
+        if (cy) cy.momentum += ((P.r1?.[x.polId] ?? 5) / 100) * 0.8;
+        addNews(s, '250', `Comme promis, ${s.pols[x.polId].name} appelle à voter pour ${s.pols[y.polId].name}`, 'election');
+      }
+    }
+    // pacte secret : risque de fuite chaque mois
+    if (pact.secret && s.day % 30 === 8 && R.chance(0.05)) {
+      pact.secret = false;
+      nudge(s.pols[A.polId], { cred: -4, symp: -2 });
+      nudge(s.pols[B.polId], { cred: -4, symp: -2 });
+      addNews(s, '250', `Révélations : un pacte secret liait ${s.pols[A.polId].name} et ${s.pols[B.polId].name}`, 'polemique', 'Le Canard enchaîné', 'neg');
+    }
   }
 }
 /** Bonus de vote pour les députés d'un partenaire (clause « lois »). */
@@ -633,6 +669,8 @@ const V3_TEMPLATES: Tpl[] = [
     },
     res: {
       a: (x, p) => {
+        const key: Record<string, string> = { 'Le budget de ta collectivité': 'ecole', 'Un projet de tramway': 'tram', 'La police municipale': 'police', 'Un centre d\'accueil': 'accueil' };
+        if (key[p.i]) x.pl.flags['ville_' + key[p.i]] = x.s.day;
         const seg: Record<string, Record<string, number>> = { 'Le budget de ta collectivité': { intermediaires: 1, retraites: -1 }, 'Un projet de tramway': { jeunes: 2, artisans: -1 }, 'La police municipale': { retraites: 2, jeunes: -1 }, 'Un centre d\'accueil': { cadres: 1, retraites: -2 } };
         nudge(x.me, { seg: seg[p.i] ?? {}, cred: 1 });
         return 'Ta décision fait parler localement. Tu gagnes en expérience.';

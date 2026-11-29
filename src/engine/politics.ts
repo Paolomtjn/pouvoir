@@ -1,6 +1,6 @@
 // La mécanique politique : campagne présidentielle, parrainages, élections, Parlement, économie, monde.
-import type { Candidacy, Chamber, Country, GameState, Government, LawState, Player, Politician , Taxes } from './types';
-import { clamp } from './rng';
+import type { Budget, Candidacy, Chamber, Country, GameState, Government, LawState, Player, Politician , Taxes } from './types';
+import { clamp, hashStr } from './rng';
 import { dist, I } from './ideology';
 import {
   R, addNews, addPost, candidacyOf, computeShares, fmtDay, isHeadOfState, logPl, nudge, playerOfPol, pollOf, presShares,
@@ -173,6 +173,9 @@ function aiCampaignMoment(s: GameState) {
   // W-24 · chaque personnalité a son style de campagne
   const prof = (id: string) => AI_PROFILES[id] ?? DEFAULT_PROFILE;
   const c = R.pickW(active, (x) => (1 + pollOf(s, x.polId) / 4) / (1 + prof(x.polId).prudence * 0.5));
+  // 2J-11 : le niveau des IA dépend de la difficulté ; 2J-10 : elles font aussi des erreurs
+  const lvl = s.difficulty === 'facile' ? 0.8 : s.difficulty === 'difficile' ? 1.2 : s.difficulty === 'realiste' ? 1.3 : 1;
+  const m0 = c.momentum;
   const p = s.pols[c.polId];
   const pr = prof(c.polId);
   const tp = topics(s);
@@ -180,7 +183,7 @@ function aiCampaignMoment(s: GameState) {
   const { theme, stance } = closestStance(p, themeId && THEMES.some((t) => t.id === themeId) ? themeId : undefined);
   const media = R.pick(['TF1', 'France 2', 'BFMTV', 'CNews', 'France Inter', 'RTL', 'LCI', 'franceinfo', 'Le Parisien', 'Le Figaro', 'Le Monde', 'RMC', 'Europe 1']);
   const kinds = ['tv', 'meeting', 'programme', 'polemique', 'attaque', 'social'] as const;
-  const kind = R.pickW([...kinds], (k) => pr[k]);
+  const kind = R.pickW([...kinds], (k) => pr[k] * (k === 'polemique' ? (s.difficulty === 'facile' ? 1.6 : s.difficulty === 'difficile' || s.difficulty === 'realiste' ? 0.7 : 1) : 1));
   const roll = kind === 'tv' ? 0.2 : kind === 'meeting' ? 0.6 : kind === 'programme' ? 0.75 : kind === 'polemique' ? 0.85 : kind === 'attaque' ? 0.95 : -1;
   const short = p.name;
   if (roll < 0) {
@@ -210,13 +213,19 @@ function aiCampaignMoment(s: GameState) {
     c.momentum -= R.range(0.03, 0.08);
     nudge(p, { symp: -2 });
   } else {
-    const other = R.pick(active.filter((x) => x.polId !== c.polId) || active);
+    // 2A-45 : des rivalités entre IA ; 2J-12 : si un joueur domine, les IA s'allient contre lui
+    const all = s.fr.pres.candidates.filter((x) => x.status !== 'retire' && x.polId !== c.polId);
+    const leader = all.slice().sort((a, b) => pollOf(s, b.polId) - pollOf(s, a.polId))[0];
+    const second = all.slice().sort((a, b) => pollOf(s, b.polId) - pollOf(s, a.polId))[1];
+    const gangUp = leader && playerOfPol(s, leader.polId) && second && pollOf(s, leader.polId) - pollOf(s, second.polId) > 8 && R.chance(0.5);
+    const other = gangUp ? leader : R.pickW(all.length ? all : active, (x) => 1 + (hashStr([c.polId, x.polId].sort().join('|')) % 5) + pollOf(s, x.polId) / 10);
     if (other && other.polId !== c.polId) {
       addNews(s, '250', `${short} attaque ${s.pols[other.polId].name} : « ${R.pick(['Un programme irréaliste', 'Une imposture', 'Le candidat du système', 'Un danger pour la France', 'Le roi des volte-face'])} »`, 'campagne', media);
       other.momentum -= 0.015;
       c.momentum += R.normal(0, 0.02);
     }
   }
+  if (c.momentum > m0) c.momentum = m0 + (c.momentum - m0) * lvl;
 }
 
 // ---------- Parrainages ----------
@@ -886,11 +895,32 @@ export function budgetEffects(gov: Government) {
   const b = gov.budget;
   const spend = b.social + b.education + b.sante + b.defense + b.securite + b.ecologie;
   const t = taxEffects(b.taxes);
+  const n = nichesEffects(b);
   return {
-    growth: -b.impots * 0.04 + spend * 0.012 + t.growth,
-    deficit: -b.impots * 0.18 + spend * 0.09 + t.deficit,
-    approval: -b.impots * 0.06 + (b.social + b.sante + b.education) * 0.025 + t.approval,
+    growth: -b.impots * 0.04 + spend * 0.012 + t.growth + n.growth,
+    deficit: -b.impots * 0.18 + spend * 0.09 + t.deficit + n.deficit,
+    approval: -b.impots * 0.06 + (b.social + b.sante + b.education) * 0.025 + t.approval + n.approval,
   };
+}
+
+// ---------- 2A-32 niches fiscales, 2A-33 lutte contre la fraude, 2L-03 Livret A ----------
+export const NICHES: { id: string; name: string; recettes: number; seg: Record<string, number>; growth?: number }[] = [
+  { id: 'emploi_domicile', name: 'Crédit d\'impôt pour l\'emploi à domicile', recettes: 0.17, seg: { retraites: -2, cadres: -1.5 } },
+  { id: 'dons', name: 'Réduction d\'impôt pour les dons', recettes: 0.06, seg: { cadres: -1, retraites: -0.5 } },
+  { id: 'locatif', name: 'Avantages pour l\'investissement locatif', recettes: 0.05, seg: { retraites: -1, cadres: -0.8 }, growth: -0.02 },
+  { id: 'cir', name: 'Crédit d\'impôt recherche', recettes: 0.25, seg: { cadres: -1, artisans: -0.5 }, growth: -0.06 },
+];
+export function nichesEffects(b: Budget) {
+  let deficit = 0;
+  let growth = 0;
+  for (const n of NICHES) if (b.niches?.[n.id]) {
+    deficit -= n.recettes;
+    growth += n.growth ?? 0;
+  }
+  deficit += (b.fraude ?? 0) * 0.012;
+  const la = (b.livretA ?? 2.4) - 2.4;
+  growth -= la * 0.02;
+  return { deficit, growth, approval: la * 0.03 };
 }
 
 // ---------- M-10 · Les vrais impôts ----------

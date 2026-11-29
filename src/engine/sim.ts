@@ -6,7 +6,7 @@ import {
   R, addNews, addPost, candidacyOf, dayOf, isHeadOfState, logPl, nudge, playerById, pollOf, presShares, saveRng, sendMsg, useRng, weekday, fmtDay, computeShares,
 } from './core';
 import { dailyEvents, resolveChoice, ctxOf, losePower, schedule } from './events';
-import { frenchDaily, monthlyWorld, proposeLaw, legislativeElection, withdraw, expectedParrainages, majorityParties, can493, TAX_BASE, TAX_LINES, taxSegments } from './politics';
+import { frenchDaily, monthlyWorld, proposeLaw, legislativeElection, withdraw, expectedParrainages, majorityParties, can493, TAX_BASE, TAX_LINES, taxSegments, NICHES } from './politics';
 import { dailyV2, migrate } from './v2';
 import { BALANCE } from '../data/balance';
 import { normAvatar } from './style';
@@ -18,7 +18,7 @@ import { THEME_BY_ID } from '../data/themes';
 import { LAW_BY_ID } from '../data/laws';
 import { SEGMENTS } from '../data/france';
 import { genName } from './names';
-import { dailyV3, hireStaff, fireStaff, staffBonus, proposePact, applyPack, checkPacts, DOMAINE_RESERVE } from './v3';
+import { dailyV3, hireStaff, fireStaff, staffBonus, proposePact, applyPack, checkPacts, DOMAINE_RESERVE, betray } from './v3';
 import { cohabPM } from './core';
 import { dailyV4 } from './v4';
 import { onAttack, onLunch, onAppoint } from './rel';
@@ -33,6 +33,7 @@ import { draftPick, traitorCheck, accuse, aiAgainstOther } from './multi2';
 import { addRel, favor, relOf } from './rel';
 import { LAW_BY_ID as LAWS_BY_ID2, lawWithParam as lawWithParam2 } from '../data/laws';
 import { buriedNews } from './rythme';
+import { launchProject, motionCensure, introduce, passFief, childHeir } from './extras';
 import { hoursStep } from './hours';
 import { CITY_DEPT, REGION_CODE, DEPTS } from '../data/departements';
 
@@ -226,7 +227,7 @@ export interface ActDef {
   money?: number;
   who: 'candidat' | 'chef' | 'any' | 'journaliste';
   desc: string;
-  target?: 'city' | 'theme' | 'pol' | 'party' | 'country' | 'region' | 'law' | 'stance' | 'player' | 'media' | 'lobby';
+  target?: 'city' | 'theme' | 'pol' | 'party' | 'country' | 'region' | 'law' | 'stance' | 'player' | 'media' | 'lobby' | 'chantier';
 }
 
 export const ACTS: ActDef[] = [
@@ -266,6 +267,13 @@ export const ACTS: ActDef[] = [
   { id: 'interview_pol', label: 'Décrocher une interview', cost: 1, who: 'journaliste', target: 'pol', desc: 'Interviewer une personnalité. Plus elle est connue, plus l\'audience monte.' },
   { id: 'edito', label: 'Écrire un édito', cost: 1, who: 'journaliste', desc: 'Donner ton avis. Ça fait de l\'audience, parfois au prix de la confiance.' },
   { id: 'factcheck', label: 'Fact-checker', cost: 1, who: 'journaliste', target: 'pol', desc: 'Vérifier les chiffres d\'une personnalité. Bon pour la confiance.' },
+  { id: 'marche', label: 'Le marché du dimanche', cost: 1, who: 'any', desc: 'Serrer des mains, éviter les râleurs, ne pas rater la photo.' },
+  { id: 'chantier', label: 'Lancer un grand chantier', cost: 2, who: 'chef', target: 'chantier', desc: 'TGV, métro, centrale, canal… Des années de travaux, des coûts qui dérapent, une inauguration parfois par ton successeur.' },
+  { id: 'meeting_multi', label: 'Meeting dans plusieurs villes', cost: 3, money: 0.6, who: 'candidat', desc: 'Un meeting retransmis sur écrans géants dans dix villes à la fois. Très cher, effet spectaculaire.' },
+  { id: 'motion_censure', label: 'Déposer une motion de censure', cost: 1, who: 'any', desc: 'Il faut 58 députés de ton camp. Si 289 députés la votent, le gouvernement tombe.' },
+  { id: 'presenter', label: 'Présenter deux personnes', cost: 1, who: 'any', target: 'pol', desc: 'Mettre en relation un allié avec un autre de tes alliés. Une alliance qui te sert.' },
+  { id: 'preparer_succession', label: 'Préparer ta succession', cost: 1, who: 'any', desc: 'Former un héritier dans ton parti. Sans ça, ton parti risque de se déchirer après toi.' },
+  { id: 'transmettre_fief', label: 'Transmettre ta mairie', cost: 1, who: 'any', desc: 'Passer ta mairie à un proche, au risque d\'être accusé·e de népotisme.' },
   { id: 'defier', label: 'Défier en débat', cost: 0, who: 'any', target: 'player', desc: 'Défier l\'autre joueur en débat télévisé. Refuser lui coûtera en image.' },
   { id: 'accuser', label: 'Accuser de trahison', cost: 0, who: 'any', target: 'player', desc: 'Si tu penses que l\'autre joueur est le traître caché. Une seule fois.' },
   { id: 'p2_ia', label: 'Pousser une IA contre l\'autre joueur', cost: 1, money: 0.1, who: 'any', target: 'pol', desc: 'Convaincre un candidat géré par l\'ordinateur d\'attaquer l\'autre joueur.' },
@@ -410,7 +418,19 @@ function doAction(s: GameState, pl: Player, a: Action): ActResult {
       if (!g || !isHeadOfState(s, pl)) return { ok: false, text: 'Tu ne diriges pas le pays.' };
       if (cohabPM(s, c.id) && cohabPM(s, c.id)!.id !== pl.id) return { ok: false, text: 'Cohabitation : c\'est ton Premier ministre (l\'autre joueur) qui fait le budget.' };
       const before = g.budget.taxes ?? { ...TAX_BASE };
+      const prevB = { ...g.budget };
       g.budget = { ...g.budget, ...a.budget };
+      // 2A-32 : supprimer une niche fâche ceux qui en profitent
+      for (const n of NICHES) if (g.budget.niches?.[n.id] && !prevB.niches?.[n.id]) {
+        nudge(me, { seg: n.seg });
+        addNews(s, c.id, `Budget : suppression du ${n.name.toLowerCase()}`, 'eco', 'Les Échos', 'neg');
+      }
+      // 2A-33 : les contrôleurs du fisc rapportent quelques mois plus tard
+      const df = (g.budget.fraude ?? 0) - (prevB.fraude ?? 0);
+      if (df > 0) (s.delayed ??= []).push({ day: s.day + 180, countryId: c.id, label: 'la lutte contre la fraude fiscale', fx: { deficit: -0.07 * df } });
+      // 2L-03 : le Livret A
+      const dl = (g.budget.livretA ?? 2.4) - (prevB.livretA ?? 2.4);
+      if (dl) nudge(me, { seg: { retraites: dl * 1.5, employes: dl * 0.5 } });
       const ups = Object.entries(g.budget).reduce((x: number, [k, y]) => x + (k === 'taxes' ? 0 : Math.abs(y as number)), 0);
       if (ups > 10) nudge(me, { cred: -1 });
       if (g.budget.taxes) {
@@ -497,8 +517,16 @@ function doAction(s: GameState, pl: Player, a: Action): ActResult {
     }
     case 'draft':
       return { ok: true, text: draftPick(s, pl, a.pick) };
-    case 'dauphin':
-      return { ok: true, text: passToHeir(s, pl, a.polId) };
+    case 'dauphin': {
+      // 2K-15 : sans succession préparée, le parti se déchire
+      if (!pl.flags.succession && party) {
+        party.members = Math.round(party.members * 0.75);
+        party.cohesion = clamp(party.cohesion - 15, 0, 100);
+        addNews(s, c.id, `Sans successeur préparé, ${party.short} se déchire`, 'politique', undefined, 'neg');
+      }
+      const heir = a.polId === 'enfant' ? childHeir(s, pl) : a.polId;
+      return { ok: true, text: passToHeir(s, pl, heir) };
+    }
     case 'reconversion': {
       makeJournalist(s, pl, a.media);
       pl.gameOver = undefined;
@@ -510,13 +538,30 @@ function doAction(s: GameState, pl: Player, a: Action): ActResult {
     }
     case 'hours':
       return { ok: true, text: hoursStep(s, pl, a.msgId, a.choice) };
+    case 'memoires': {
+      if (pl.flags.memoires) return { ok: false, text: 'Tes mémoires sont déjà écrites.' };
+      pl.flags.memoires = 1;
+      if (a.choice === 'comptes') { for (const id of Object.keys(pl.grudges ?? {}).slice(0, 3)) nudge(s.pols[id], { symp: -3 }); pl.score += 10; return { ok: true, text: 'Un best-seller : tes anciens rivaux en prennent pour leur grade.' }; }
+      if (a.choice === 'secrets') { for (const id of Object.keys(s.aiSecrets ?? {}).slice(0, 2)) nudge(s.pols[id], { cred: -4 }); pl.score += 15; return { ok: true, text: 'Tes révélations font scandale : plusieurs carrières vacillent.' }; }
+      pl.score += 5;
+      return { ok: true, text: 'Des mémoires dignes, saluées par la critique.' };
+    }
+    case 'redemption': {
+      if (!pl.gameOver) return { ok: false, text: '' };
+      pl.gameOver = undefined;
+      pl.flags.redemption = s.day + 540;
+      nudge(me, { noto: -25, cred: -15, symp: -10 });
+      me.role = 'Ancien·ne responsable politique';
+      for (const k of s.fr.pres.candidates) if (k.polId === me.id) k.status = 'retire';
+      return { ok: true, text: 'La longue remontée commence : excuses, terrain, un livre… Tu ne pourras pas te présenter avant un an et demi.' };
+    }
     case 'seen': {
       markSeen(s, pl);
       return { ok: true, text: '' };
     }
     case 'pacte': {
       if (!a.clauses.length) return { ok: false, text: 'Choisis au moins une clause.' };
-      return { ok: true, text: proposePact(s, pl, a.clauses, clamp(a.days, 14, 2000)) };
+      return { ok: true, text: proposePact(s, pl, a.clauses, clamp(a.days, 14, 2000), !!a.secret) };
     }
   }
   return { ok: false, text: 'Action inconnue.' };
@@ -532,6 +577,8 @@ function doAct(s: GameState, pl: Player, act: string, target?: string, extra?: a
   if (def.money && party && party.treasury < def.money) return { ok: false, text: `Pas assez d'argent (il faut ${def.money} M€).` };
   if (!spend(pl, def.cost)) return { ok: false, text: 'Plus de créneaux cette semaine. Appuie sur Continuer.' };
   if (def.money && party) party.treasury = Math.round((party.treasury - def.money) * 1000) / 1000;
+  (pl.stats2 ??= {})['act_' + act] = (pl.stats2['act_' + act] ?? 0) + 1;
+  const adapted = pl.flags['adapt_' + act] ? 0.85 : 1;
   const fatigue = (n: number) => (me.fatigue = clamp(me.fatigue + n, 0, 100));
   const P = s.fr.pres;
   switch (act) {
@@ -547,7 +594,7 @@ function doAct(s: GameState, pl: Player, act: string, target?: string, extra?: a
         if (extra?.slogan) addPost(s, me.name, '@' + me.name.toLowerCase().replace(/[^a-z]/g, ''), 'x', `« ${extra.slogan} » 🔥 Merci ${target ?? 'Lyon'} !`, Math.round(1000 + me.notoriete * 300));
       }
       nudge(me, { noto: 1.5, symp: good ? 1.5 : 0, seg: { ouvriers: good ? 1 : 0, employes: good ? 1 : 0, retraites: 0.5 } });
-      if (cand) cand.momentum += good ? 0.02 : 0.004;
+      if (cand) cand.momentum += (good ? 0.02 : 0.004) * adapted;
       if (party) party.members += Math.round(crowd * 0.04);
       if (cand) {
         cand.spent = (cand.spent ?? 0) + BALANCE.coutMeeting;
@@ -622,6 +669,7 @@ function doAct(s: GameState, pl: Player, act: string, target?: string, extra?: a
       return { ok: true, text: `Après deux heures avec ${p.name}, tu en sais plus : loyauté ${p.stats.loyaute}, ambition ${p.stats.ambition}, imprévisibilité ${p.stats.imprevisibilite}.` };
     }
     case 'debaucher': {
+      { const tp = s.pols[target ?? '']; const oth = s.players.find((o) => o.id !== pl.id); if (tp && oth?.partyId && tp.partyId === oth.partyId) for (const pact of s.pacts ?? []) if (pact.status === 'actif' && pact.clauses.includes('nodebauche')) betray(s, pact, pl.id, 'il/elle a tenté de débaucher un élu de son partenaire'); }
       const p = s.pols[target ?? ''];
       if (!p || !party) return { ok: false, text: 'Il te faut un parti.' };
       if (p.partyId === party.id) return { ok: false, text: 'Cette personne est déjà dans ton parti.' };
@@ -687,6 +735,31 @@ function doAct(s: GameState, pl: Player, act: string, target?: string, extra?: a
     }
     case 'observer':
       return { ok: true, text: observe(s, pl, target ?? '') };
+    case 'chantier':
+      return { ok: true, text: launchProject(s, pl, target ?? '') };
+    case 'marche': {
+      const sc = typeof extra?.score === 'number' ? clamp(extra.score, 0, 1) : R.next() * 0.6 + me.stats.charisme / 250;
+      nudge(me, { symp: sc * 2.5 - 0.5, noto: 0.6, seg: { retraites: sc, employes: sc * 0.6 } });
+      fatigue(4);
+      return { ok: true, text: sc > 0.7 ? 'Un marché parfait : poignées de main, sourires, et la bonne photo.' : sc > 0.4 ? 'Un marché sympathique.' : 'Un râleur t\'a coincé·e devant les caméras.' };
+    }
+    case 'meeting_multi': {
+      const good = R.chance(0.55 + me.stats.charisme / 250);
+      nudge(me, { noto: 4, symp: good ? 2.5 : 0.5 });
+      if (cand) { cand.momentum += good ? 0.04 : 0.01; cand.enthusiasm = clamp((cand.enthusiasm ?? 50) + 6, 0, 100); cand.spent = (cand.spent ?? 0) + 0.6; }
+      fatigue(14);
+      addNews(s, c.id, `Meeting géant de ${me.name}, retransmis dans dix villes`, 'campagne', undefined, good ? 'pos' : 'neu');
+      return { ok: true, text: good ? 'Un show spectaculaire : des dizaines de milliers de personnes devant les écrans géants.' : 'Spectaculaire, mais la technique a eu des ratés.' };
+    }
+    case 'motion_censure':
+      return { ok: true, text: motionCensure(s, pl) };
+    case 'presenter':
+      return { ok: true, text: introduce(s, pl, target ?? '') };
+    case 'preparer_succession':
+      pl.flags.succession = (pl.flags.succession ?? 0) + 1;
+      return { ok: true, text: 'Tu formes la relève. Ton parti survivra mieux à ton départ.' };
+    case 'transmettre_fief':
+      return { ok: true, text: passFief(s, pl) };
     case 'denoncer': {
       const r = denounce(s, pl, target ?? '');
       if (s.players.some((o) => o.id !== pl.id && o.polId === target)) traitorCheck(s, pl);
@@ -775,6 +848,10 @@ function doAct(s: GameState, pl: Player, act: string, target?: string, extra?: a
     }
     case 'declarer': {
       if (c.id !== '250') return { ok: false, text: 'Pas d\'élection présidentielle prévue pour l\'instant dans ton pays.' };
+      if ((pl.flags.redemption ?? 0) > s.day) {
+        pl.creneaux += def.cost;
+        return { ok: false, text: `Ta traversée du désert n'est pas finie : tu pourras revenir après le ${fmtDay(s, pl.flags.redemption!)}.` };
+      }
       if ((pl.flags.ineligibleUntil ?? 0) > s.day) {
         pl.creneaux += def.cost;
         return { ok: false, text: `Tu es inéligible jusqu'au ${fmtDay(s, pl.flags.ineligibleUntil!)}.` };
@@ -848,6 +925,11 @@ function doAct(s: GameState, pl: Player, act: string, target?: string, extra?: a
     case 'sanctions': {
       const t = s.countries[target ?? ''];
       if (!t) return { ok: false, text: '' };
+      const otherChef = s.players.find((o) => o.id !== pl.id && o.countryId === t.id && isHeadOfState(s, o));
+      if (otherChef && act === 'sanctions') {
+        t.approval = clamp(t.approval - 1.5, 1, 97);
+        sendMsg(s, otherChef, { kind: 'info', urgent: false, from: 'Ministère des Affaires étrangères', role: 'Sanctions', subject: `${me.name} sanctionne ton pays`, body: `${c.name} impose des droits de douane et gèle des accords avec ton pays. Tu peux répliquer avec les mêmes armes.`, read: false });
+      }
       const key = c.id < t.id ? `${c.id}|${t.id}` : `${t.id}|${c.id}`;
       const cur = s.rel[key] ?? 0;
       if (act === 'visite') {

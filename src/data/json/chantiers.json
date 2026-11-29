@@ -1,0 +1,54 @@
+{
+ "_doc": "Les grands chantiers (2L-04). years : durée prévue ; cost : coût prévu en milliards.",
+ "chantiers": [
+  {
+   "id": "tgv",
+   "name": "Une nouvelle ligne de TGV",
+   "years": 8,
+   "cost": 12,
+   "gain": {
+    "growth": 0.15,
+    "approval": 3
+   }
+  },
+  {
+   "id": "metro",
+   "name": "Un grand métro régional",
+   "years": 6,
+   "cost": 8,
+   "gain": {
+    "growth": 0.1,
+    "approval": 2
+   }
+  },
+  {
+   "id": "centrale",
+   "name": "Une nouvelle centrale nucléaire",
+   "years": 10,
+   "cost": 15,
+   "gain": {
+    "growth": 0.2,
+    "approval": 2
+   }
+  },
+  {
+   "id": "canal",
+   "name": "Un grand canal fluvial",
+   "years": 7,
+   "cost": 6,
+   "gain": {
+    "growth": 0.08,
+    "approval": 1
+   }
+  },
+  {
+   "id": "hopitaux",
+   "name": "Cent hôpitaux de proximité",
+   "years": 5,
+   "cost": 7,
+   "gain": {
+    "approval": 4
+   }
+  }
+ ]
+}

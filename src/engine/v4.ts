@@ -13,8 +13,10 @@ import { RYTHME_TEMPLATES, rythmeDaily } from './rythme';
 import { MONDE_TEMPLATES, mondeDaily } from './monde2';
 import { ROLES_TEMPLATES, rolesDaily } from './roles';
 import { hoursDaily } from './hours';
+import { extrasDaily } from './extras';
 import { MULTI2_TEMPLATES, multi2Daily, startDraft, setupTraitor, applyHandicap } from './multi2';
 import { makeJournalist } from './roles';
+import { addRealNames } from './names';
 import type { PlayerSetup } from './world';
 
 registerTemplates([...REL_TEMPLATES, ...VIE_TEMPLATES, ...PARLEMENT_TEMPLATES, ...PARTIS_TEMPLATES, ...SOCIETE_TEMPLATES, ...EQUIPE_TEMPLATES, ...RYTHME_TEMPLATES, ...MONDE_TEMPLATES, ...ROLES_TEMPLATES, ...MULTI2_TEMPLATES]);
@@ -23,6 +25,7 @@ SPECIAL_HOOKS._hours = () => '';
 
 /** Initialise les nouveautés dans une partie existante (les vieilles sauvegardes restent valables). */
 export function migrateV4(s: GameState) {
+  addRealNames(Object.values(s.pols).filter((p) => p.real).map((p) => p.name));
   s.priceIdx ??= 1;
   s.difficulty ??= 'normal';
   s.pace ??= 1;
@@ -92,6 +95,7 @@ export function dailyV4(s: GameState) {
   tryRun(() => rolesDaily(s));
   tryRun(() => multi2Daily(s));
   tryRun(() => hoursDaily(s));
+  tryRun(() => extrasDaily(s));
   if (s.day % 30 === 15) tryRun(() => societeMonthly(s));
   if (s.day % 30 === 2) tryRun(() => pricesMonthly(s));
   for (const pl of s.players) {
@@ -99,6 +103,19 @@ export function dailyV4(s: GameState) {
     if (s.day % 7 === 0) tryRun(() => snapshotHist(s, pl));
     if (s.day % 7 === 4) tryRun(() => checkAchievements(s, pl));
     if (s.day % 30 === 17) tryRun(() => relMonthly(s, pl));
+    // 2I-01 / 2I-02 : le premier Conseil des ministres et le portrait officiel
+    if (isHeadOfState(s, pl) && s.countries[pl.countryId].leaderId === pl.polId && !pl.flags.elyseeStart) {
+      pl.flags.elyseeStart = 1;
+      if (s.day > 5) {
+        schedule(s, pl, '2i_conseil1', 1, {});
+        schedule(s, pl, '2i_portrait', 6, {});
+      }
+    }
+    // 2F-13 : la réunion de crise du parti après une élimination
+    const P = s.fr.pres;
+    if (s.day === P.round1 + 1 && P.r1 && P.r1[pl.polId] !== undefined && !P.finalists?.includes(pl.polId) && pl.partyId) schedule(s, pl, '2f_crise_parti', 0, {});
+    // 2D-09 : la promo d'école pour les anciens des grandes écoles
+    if (s.day === 20 && ['enarque', 'avocat', 'haut_fonctionnaire'].includes(s.pols[pl.polId].background)) schedule(s, pl, '2d_promo', 0, {});
     // 2N-21 : les promesses intenables reviennent hanter
     if (s.day % 30 === 25 && (pl.flags.promessesIntenables ?? 0) >= 3 && R.chance(0.3)) schedule(s, pl, 'promesse_rappel', 0, {});
     // G-29 / 2N-22 : le fact-checking du lendemain

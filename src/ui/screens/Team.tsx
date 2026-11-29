@@ -76,6 +76,19 @@ export default function Team() {
           <b className="small">Tes mandats</b>
           {local.length ? local.map((m) => <p key={m} className="small" style={{ marginTop: 4 }}>• {m === 'depute' ? 'Député·e' : m.replace(':', ' — ').replace('maire', 'Maire').replace('conseiller_departemental', 'Conseiller·e départemental·e').replace('conseiller_regional', 'Conseiller·e régional·e')}</p>) : <p className="small muted" style={{ marginTop: 4 }}>Aucun mandat local. Les élections partielles arrivent de temps en temps dans ta boîte de réception.</p>}
           <p className="tiny dim" style={{ marginTop: 8 }}>Un mandat local te donne du réseau, des élus qui parrainent et une base. Mais pas de cumul : on ne peut pas être député·e et maire.</p>
+          {local.some((m) => m.startsWith('maire:')) && (
+            <>
+              <div className="sep" />
+              <b className="small">Ta ville qui change</b>
+              {[['tram', '🚋 Le tramway', 400], ['ecole', '🏫 La nouvelle école', 300], ['police', '👮 La police municipale renforcée', 60], ['accueil', '🏠 Le centre d\'accueil', 120]].map(([k, l, dur]) => {
+                const d0 = pl.flags['ville_' + k];
+                if (d0 === undefined) return null;
+                const done = s.day - d0 >= (dur as number);
+                return <p key={k as string} className="small" style={{ marginTop: 4 }}>{l} : {done ? <b className="good">réalisé</b> : <span className="muted">en travaux ({Math.round(((s.day - d0) / (dur as number)) * 100)} %)</span>}</p>;
+              })}
+              <p className="tiny muted">Population de ta ville : {(42000 + Object.keys(pl.flags).filter((k) => k.startsWith('ville_')).length * 1300 + Math.round(s.day * 1.2)).toLocaleString('fr-FR')} habitants.</p>
+            </>
+          )}
         </div>
       </div>
     </div>

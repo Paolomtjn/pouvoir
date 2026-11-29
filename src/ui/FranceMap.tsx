@@ -8,7 +8,7 @@ import outline from '../data/json/france-outline.json';
 const W = 420;
 const H = 420;
 
-export default function FranceMap({ map, animate = true, legend }: { map: Record<string, string>; animate?: boolean; legend?: { color: string; label: string }[] }) {
+export default function FranceMap({ map, animate = true, legend, onSelect, selected }: { map: Record<string, string>; animate?: boolean; legend?: { color: string; label: string }[]; onSelect?: (code: string) => void; selected?: string | null }) {
   const [lit, setLit] = useState(!animate);
   useEffect(() => {
     if (!animate) return;
@@ -41,7 +41,7 @@ export default function FranceMap({ map, animate = true, legend }: { map: Record
         <path d={geo.outline} fill="#0f172a" />
         <g clipPath="url(#fr-clip)">
           {geo.cells.map((c) => (
-            <path key={c.code} d={c.path} fill={lit ? map[c.code] ?? '#334155' : '#1e293b'} stroke="#0b1220" strokeWidth={0.8} style={{ transition: 'fill .5s ease', transitionDelay: animate ? `${c.delay}ms` : '0ms' }}>
+            <path key={c.code} d={c.path} fill={lit ? map[c.code] ?? '#334155' : '#1e293b'} stroke={selected === c.code ? '#fff' : '#0b1220'} strokeWidth={selected === c.code ? 2.5 : 0.8} onClick={() => onSelect?.(c.code)} style={{ transition: 'fill .5s ease', transitionDelay: animate ? `${c.delay}ms` : '0ms', cursor: onSelect ? 'pointer' : undefined }}>
               <title>{c.name}</title>
             </path>
           ))}

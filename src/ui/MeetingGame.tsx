@@ -6,6 +6,8 @@ import { THEMES, THEME_BY_ID, type Stance } from '../data/themes';
 import { lean } from '../engine/media';
 import { crowd as crowdSound, tick } from './sound';
 
+/** 2A-25 : le sujet qui parle à chaque ville. */
+const CITY_THEME: Record<string, string> = { Bordeaux: 'agriculture', 'Le Havre': 'travail', Marseille: 'securite', Lille: 'travail', Toulouse: 'tech', Brest: 'ecologie', Calais: 'immigration', Nice: 'securite', Strasbourg: 'europe', Metz: 'travail', Perpignan: 'immigration', 'Saint-Étienne': 'travail', Lyon: 'sante', Nantes: 'ecologie', Rennes: 'logement', Montpellier: 'logement', Grenoble: 'ecologie', Amiens: 'travail', Roubaix: 'pouvoir_achat', 'Saint-Denis': 'securite', Ajaccio: 'institutions', Mulhouse: 'travail', Reims: 'agriculture', Dijon: 'agriculture', Caen: 'agriculture', Nancy: 'travail', Toulon: 'securite', Nîmes: 'drogues', Limoges: 'sante', Besançon: 'travail', Orléans: 'ecole', Rouen: 'travail', Angers: 'logement', 'Clermont-Ferrand': 'travail' };
 const BIG_CITIES = ['Paris', 'Lyon', 'Bordeaux', 'Nantes', 'Rennes', 'Strasbourg', 'Toulouse', 'Grenoble', 'Lille', 'Montpellier'];
 
 type Opt = { tags: string[]; choc: boolean; ligne: boolean; st: Stance };
@@ -43,11 +45,13 @@ export default function MeetingGame({ s, me, city, onDone, onCancel }: { s: Game
     const top = ordered.slice(0, 8);
     const out: string[] = [];
     let k = (s.day * 31 + me.id.length) % top.length;
+    const local = CITY_THEME[city];
+    if (local && THEME_BY_ID[local]) out.push(local);
     while (out.length < 5) {
       if (!out.includes(top[k % top.length])) out.push(top[k % top.length]);
       k += 3;
     }
-    return out;
+    return [out[1] ?? out[0], out[0], ...out.slice(2)];
   }, []);
   const [round, setRound] = useState(0);
   const [amb, setAmb] = useState(30);
@@ -55,6 +59,8 @@ export default function MeetingGame({ s, me, city, onDone, onCancel }: { s: Game
   const [fb, setFb] = useState<string | null>(null);
   const [slogan, setSlogan] = useState<string | null>(null);
   const [pos, setPos] = useState(0);
+  const [heckled, setHeckled] = useState(false);
+  const [guest, setGuest] = useState<string | null>(null);
   const raf = useRef(0);
   const opts = round < 5 ? roundOptions(me, crowdIdeo, themes[round]) : [];
   // le curseur de timing va et vient pendant qu'on choisit le moment
@@ -78,12 +84,14 @@ export default function MeetingGame({ s, me, city, onDone, onCancel }: { s: Game
     let d = 18 * fit * timing - 4;
     if (pick.choc) d = fit > 0.5 ? d * 1.5 : -14;
     if (pick.ligne) d += 3;
+    const local = CITY_THEME[city] === themes[round];
+    if (local) d += 5;
     d = Math.round(Math.max(-25, Math.min(30, d)));
     setAmb((a) => Math.max(0, Math.min(100, a + d)));
     if (d > 12) crowdSound(1.2, true);
     else tick();
     setFb(
-      `${timing > 1.2 ? 'Parfait timing ! ' : timing < 0.8 ? 'Tu as marché sur les applaudissements. ' : ''}` +
+      `${local ? 'Sujet local : la salle apprécie. ' : ''}${timing > 1.2 ? 'Parfait timing ! ' : timing < 0.8 ? 'Tu as marché sur les applaudissements. ' : ''}` +
         (d > 18 ? 'La salle explose, les drapeaux s\'agitent.' : d > 8 ? 'Belle ovation.' : d > 0 ? 'Applaudissements polis.' : 'Un silence gênant… quelques sifflets au fond.') +
         ` (ambiance ${d >= 0 ? '+' : ''}${d})`,
     );
@@ -103,9 +111,24 @@ export default function MeetingGame({ s, me, city, onDone, onCancel }: { s: Game
         <div className="center" style={{ fontSize: 34, margin: '8px 0', letterSpacing: 2 }}>{Array.from({ length: 9 }, (_, i) => <span key={i} style={{ opacity: i < Math.round(amb / 11) ? 1 : 0.25 }}>{emo}</span>)}</div>
         <div className="row small" style={{ marginBottom: 4 }}><span>Ambiance dans la salle</span><b className="right num">{amb}/100</b></div>
         <div className="bar" style={{ height: 12, marginBottom: 18 }}><i style={{ width: amb + '%', background: amb > 60 ? 'var(--green)' : amb > 35 ? 'var(--gold)' : 'var(--red)', transition: 'width .5s' }} /></div>
-        {round < 5 && (
+        {round === 2 && !heckled && !pick && (
+          <div className="card fadein hl">
+            <b>📢 Un militant monte sur scène et t'interrompt en criant !</b>
+            <p className="small muted" style={{ margin: '6px 0' }}>Il faut réagir vite.</p>
+            {[['humour', 'Une réplique pleine d\'humour'], ['fermete', 'Fermeté : « Laissez-moi parler »'], ['ignorer', 'Faire comme si de rien n\'était']].map(([k, l]) => (
+              <button key={k} className="choice" onClick={() => {
+                const ok = k === 'humour' ? Math.random() < 0.35 + me.stats.charisme / 200 : k === 'fermete' ? Math.random() < 0.6 : Math.random() < 0.4;
+                const d = ok ? (k === 'humour' ? 12 : 6) : -8;
+                setAmb((a) => Math.max(0, Math.min(100, a + d)));
+                setFb(ok ? (k === 'humour' ? 'Ta réplique fait rire toute la salle !' : 'La salle t\'applaudit d\'avoir tenu bon.') : 'Ça tourne mal : la salle se divise.');
+                setHeckled(true);
+              }}><div className="t">{l}</div></button>
+            ))}
+          </div>
+        )}
+        {round < 5 && !(round === 2 && !heckled && !pick) && (
           <div className="card fadein" key={round}>
-            <span className="chip gold">Passage {round + 1} / 5 · {THEME_BY_ID[themes[round]].name}</span>
+            <span className="chip gold">Passage {round + 1} / 5 · {THEME_BY_ID[themes[round]].name}{CITY_THEME[city] === themes[round] ? ' · sujet local' : ''}</span>
             {!pick ? (
               <>
                 <p className="small muted" style={{ margin: '10px 0' }}>Qu'est-ce que tu dis à la salle ?</p>
@@ -135,7 +158,13 @@ export default function MeetingGame({ s, me, city, onDone, onCancel }: { s: Game
             )}
           </div>
         )}
-        {round >= 5 && !slogan && (
+        {round >= 5 && !guest && (
+          <div className="card fadein">
+            <h3>Avant le final : un invité sur scène ?</h3>
+            {[['star', 'Une star de la chanson qui te soutient', 12], ['ministre', 'Un ancien ministre respecté', 6], ['ouvrier', 'Un ouvrier de l\'usine du coin', 8], ['aucun', 'Personne, tu finis seul·e', 0]].map(([k, l, v]) => <button key={k as string} className="choice" onClick={() => { setGuest(k as string); setAmb((a) => Math.min(100, a + (v as number))); }}><div className="t">{l}</div></button>)}
+          </div>
+        )}
+        {round >= 5 && guest && !slogan && (
           <div className="card fadein">
             <h3>Le final : quel slogan fais-tu scander ?</h3>
             {slogans.map((x) => (

@@ -1,0 +1,63 @@
+{
+ "_doc": "Grands patrons inventés (2L-02). Aucun ne correspond à une vraie personne.",
+ "patrons": [
+  {
+   "id": "p_energie",
+   "name": "Hélène Varenne",
+   "company": "un géant de l'énergie",
+   "style": "discrète et redoutable",
+   "ideo": {
+    "eco": 50
+   }
+  },
+  {
+   "id": "p_luxe",
+   "name": "Bertrand Lescure",
+   "company": "un empire du luxe",
+   "style": "flamboyant, menace souvent de partir",
+   "ideo": {
+    "eco": 70
+   }
+  },
+  {
+   "id": "p_tech",
+   "name": "Samir Belhadj",
+   "company": "une licorne de la tech",
+   "style": "jeune, médiatique, imprévisible",
+   "ideo": {
+    "eco": 40,
+    "soc": -30
+   }
+  },
+  {
+   "id": "p_btp",
+   "name": "Jacques Moreau-Delaunay",
+   "company": "un groupe de BTP",
+   "style": "ami des élus locaux",
+   "ideo": {
+    "eco": 45,
+    "auth": 20
+   }
+  },
+  {
+   "id": "p_agro",
+   "name": "Catherine Aubrac",
+   "company": "un leader de l'agroalimentaire",
+   "style": "pragmatique",
+   "ideo": {
+    "eco": 40,
+    "env": -20
+   }
+  },
+  {
+   "id": "p_medias",
+   "name": "Philippe Saint-Arnaud",
+   "company": "un groupe de médias",
+   "style": "influent, aime faire et défaire les carrières",
+   "ideo": {
+    "eco": 55,
+    "auth": 30
+   }
+  }
+ ]
+}

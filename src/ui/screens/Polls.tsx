@@ -1,3 +1,4 @@
+import { crossedVote } from '../../engine/extras';
 import { useState } from 'react';
 import { useMe } from '../../store';
 import { fmtDay } from '../../engine/core';
@@ -74,6 +75,30 @@ export default function Polls() {
           </table>
         </div>
       )}
+      <Crossed />
+    </div>
+  );
+}
+
+/** B-01 · les électeurs croisés : catégorie × territoire et × âge. */
+function Crossed() {
+  const ctx = useMe()!;
+  const { s, pol } = ctx;
+  const P = s.fr.pres;
+  const ids = P.candidates.filter((c) => c.status !== 'retire').map((c) => c.polId).sort((a, b) => (b === pol.id ? 1 : 0) - (a === pol.id ? 1 : 0)).slice(0, 3);
+  if (!ids.length) return null;
+  const data = ids.map((id) => ({ id, ...crossedVote(s, id) }));
+  return (
+    <div className="card" style={{ marginTop: 14 }}>
+      <h3>Qui vote pour qui ? Par territoire et par âge</h3>
+      <p className="tiny muted" style={{ marginBottom: 8 }}>On croise les 9 catégories avec 4 types de territoire et 4 tranches d'âge : le « retraité rural » ne vote pas comme le « jeune de banlieue ».</p>
+      <table className="small" style={{ width: '100%' }}>
+        <thead><tr><th style={{ textAlign: 'left' }}></th>{data.map((d) => <th key={d.id} style={{ textAlign: 'right' }}>{s.pols[d.id].name.split(' ').slice(-1)[0]}</th>)}</tr></thead>
+        <tbody>
+          {data[0].territoires.map((t, i) => <tr key={t.name}><td>{t.name}</td>{data.map((d) => <td key={d.id} className="num" style={{ textAlign: 'right' }}>{d.territoires[i].v.toFixed(1)} %</td>)}</tr>)}
+          {data[0].ages.map((t, i) => <tr key={t.name}><td>{t.name}</td>{data.map((d) => <td key={d.id} className="num" style={{ textAlign: 'right' }}>{d.ages[i].v.toFixed(1)} %</td>)}</tr>)}
+        </tbody>
+      </table>
     </div>
   );
 }

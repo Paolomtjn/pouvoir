@@ -73,6 +73,15 @@ function placeholders(x: Ctx): Record<string, any> {
     parti: x.party?.name ?? 'ton camp',
     montant: R.pick([0.3, 0.5, 0.8, 1.2]),
     moi: x.me.name,
+    rang: R.pick(['dans le top 5 des mieux habillés', 'parmi les « fautes de goût » de l\'année', 'cité·e pour ton élégance', 'moqué·e pour ta cravate']),
+    profession: R.pick(['taxis', 'routiers', 'pharmaciens', 'notaires', 'médecins', 'contrôleurs aériens']),
+    bord: R.pick(['de gauche', 'libéral', 'de droite', 'écologiste', 'social-démocrate']),
+    signataires: R.pick(['économistes', 'médecins', 'enseignants', 'chefs d\'entreprise', 'artistes', 'élus locaux']),
+    sujet_ue: R.pick(['les normes agricoles', 'l\'intelligence artificielle', 'la protection des données', 'le pacte migratoire', 'les émissions des voitures']),
+    crise_ia: R.pick(['une grève qui s\'éternise', 'une affaire au gouvernement', 'une motion de censure manquée de peu', 'des chiffres du chômage en hausse']),
+    action_opp: R.pick(['dépose une motion de censure', 'saisit le Conseil constitutionnel sur ta dernière loi', 'lance une commission d\'enquête sur ton gouvernement', 'multiplie les questions écrites sur tes dépenses']),
+    tendance: R.pick(['l\'essor du télétravail', 'la baisse de la natalité', 'le vieillissement de la population', 'la passion pour le vélo en ville', 'la défiance envers les institutions']),
+    entreprise: R.pick(['EDF', 'la SNCF', 'La Poste', 'la RATP', 'France Télévisions']),
   };
 }
 
@@ -182,6 +191,7 @@ function runChoice(x: Ctx, c: DataChoice, p: Record<string, any>, d: DataEvent):
     text = c.risk.text;
   }
   applyFx(x, fx, p);
+  if (d.tags?.includes('buzz') && fx && (fx.symp || fx.noto)) BUZZ.push({ day: x.s.day + 14, pid: x.pl.id, symp: fx.symp ?? 0, noto: fx.noto ?? 0 });
   if (c.secret) {
     const sec = addSecretX(x, d.id, fill(c.secret.label, p), c.secret.level, !!c.secret.gris, c.secret.accomplices ?? 1);
     if (c.secret.gris) text += ' (Noté dans « Mes secrets », rubrique « Pas illégal, mais… ».)';
@@ -249,6 +259,8 @@ export function dataEventToTpl(d: DataEvent): Tpl {
 }
 
 export const DATA_TAGS: Record<string, string[]> = {};
+/** 2O-104 : les effets d'un buzz s'estompent ; ceux d'une catastrophe restent. */
+export const BUZZ: { day: number; pid: string; symp: number; noto: number }[] = [];
 export function registerDataEvents(list: DataEvent[]) {
   for (const d of list) DATA_TAGS[d.id] = d.tags ?? [];
   registerTemplates(list.map(dataEventToTpl));

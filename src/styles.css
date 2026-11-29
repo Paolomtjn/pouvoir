@@ -226,3 +226,6 @@ label.lbl { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; c
 .fadein { animation: fade .35s ease; }
 .typing::after { content: '▍'; animation: blink 1s steps(1) infinite; color: var(--gold); }
 @keyframes blink { 50% { opacity: 0; } }
+
+/* 2Q-09 : sans animations */
+body.noanim *, body.noanim *::before, body.noanim *::after { animation: none !important; transition: none !important; }

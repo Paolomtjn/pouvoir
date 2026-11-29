@@ -268,7 +268,13 @@ function GameOverCard() {
       <p className="small muted">Mais la partie peut continuer. Comme un nouvel entraîneur reprend le club : choisis ton héritier ou ton héritière politique, ou change de vie.</p>
       <div className="row wrap" style={{ gap: 6, marginTop: 8 }}>
         {heirs.map((h) => <button key={h.id} className="btn sm primary" onClick={async () => useGameStore.getState().notify((await dispatch({ t: 'dauphin', polId: h.id })).text)}>Continuer avec {h.name}</button>)}
+        <button className="btn sm" onClick={async () => useGameStore.getState().notify((await dispatch({ t: 'dauphin', polId: 'enfant' })).text)}>Ton fils ou ta fille se lance</button>
         <button className="btn sm" onClick={async () => useGameStore.getState().notify((await dispatch({ t: 'reconversion', media: 'monde' })).text)}>Devenir journaliste politique</button>
+        <button className="btn sm" onClick={async () => useGameStore.getState().notify((await dispatch({ t: 'redemption' })).text)}>Tenter la rédemption</button>
+      </div>
+      <div className="row wrap" style={{ gap: 6, marginTop: 8 }}>
+        <span className="small muted">Écrire tes mémoires :</span>
+        {([['comptes', 'Régler tes comptes'], ['secrets', 'Révéler des secrets'], ['digne', 'Rester digne']] as const).map(([k, l]) => <button key={k} className="btn sm ghost" disabled={!!pl.flags.memoires} onClick={async () => useGameStore.getState().notify((await dispatch({ t: 'memoires', choice: k })).text)}>{l}</button>)}
       </div>
     </div>
   );

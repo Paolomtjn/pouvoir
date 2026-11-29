@@ -187,7 +187,7 @@ export function parlementDaily(s: GameState) {
     }
     if (!chef && !pl.minister && c.id === '250' && s.day % 45 === 17 && me.notoriete > 50 && me.partyId && s.govs['250'] && !s.players.some((p) => isHeadOfState(s, p)) && R.chance(0.25)) {
       const head = s.pols[s.govs['250'].headId];
-      if (head && dist(head.ideo, me.ideo) < 0.35 && !s.fr.pres.candidates.some((k) => k.polId === me.id && k.status === 'declare' && s.day < s.fr.pres.round2)) schedule(s, pl, 'offre_ministere', 0, {});
+      if (head && dist(head.ideo, me.ideo) < 0.35 && !s.fr.pres.candidates.some((k) => k.polId === me.id && k.status === 'declare' && s.day < s.fr.pres.round2)) schedule(s, pl, me.notoriete > 72 && R.chance(0.4) ? 'pm_ia_offre' : 'offre_ministere', 0, {});
     }
   }
 }

@@ -8,6 +8,7 @@ import { fmtDay } from '../engine/core';
 import { useUI } from './uiState';
 import aideJson from '../data/json/aide.json';
 import tutoJson from '../data/json/tutoriel.json';
+import newsJson from '../data/json/nouveautes.json';
 
 const AIDE = (aideJson as any).aide as Record<string, string>;
 const TUTO = (tutoJson as any).steps as { tab: string; t: string }[];
@@ -136,6 +137,25 @@ export function FFSummary() {
         {sum.lines.map((l, i) => <p key={i} className="small" style={{ marginTop: 6 }}>{l}</p>)}
         <button className="btn primary" style={{ marginTop: 14 }}>Continuer</button>
       </div>
+    </div>
+  );
+}
+
+/** 2Q-10 · une nouvelle version est prête, avec la liste des nouveautés. */
+export function UpdateBanner() {
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    const f = () => setOn(true);
+    window.addEventListener('pouvoir-update', f);
+    return () => window.removeEventListener('pouvoir-update', f);
+  }, []);
+  if (!on) return null;
+  const n = newsJson as any;
+  return (
+    <div className="card hl" style={{ position: 'fixed', left: 16, bottom: 16, zIndex: 120, width: 'min(420px, 92vw)' }}>
+      <b>✨ Une nouvelle version de Pouvoir est prête ({n.version})</b>
+      <ul className="small" style={{ margin: '6px 0' }}>{(n.nouveautes as string[]).slice(0, 5).map((x) => <li key={x}>{x}</li>)}</ul>
+      <div className="row"><button className="btn sm ghost" onClick={() => setOn(false)}>Plus tard</button><button className="btn sm primary right" onClick={() => location.reload()}>Recharger maintenant</button></div>
     </div>
   );
 }

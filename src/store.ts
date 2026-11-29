@@ -46,8 +46,12 @@ interface Store {
   notify: (t: string) => void;
   showElection: (idx: number) => void;
   closeOverlay: () => void;
-  fastForward: () => void;
+  fastForward: (maxDays?: number) => void;
   ffSummary: { from: number; to: number; lines: string[] } | null;
+  undoSnap: string | null;
+  undo: () => void;
+  restorePoint: (json: string) => void;
+  focus: boolean;
 }
 
 const SAVE_KEY = 'pouvoir_save_v1';
@@ -241,14 +245,40 @@ export const useGame = create<Store>((set, get) => {
           }, 8000);
         });
       }
+      // 2Q-06 : en mode facile, on peut annuler la dernière décision
+      if (a.t === 'choose' && st.role === 'solo' && st.s.difficulty === 'facile') set({ undoSnap: JSON.stringify(st.s) });
+      // 2R-04 : des statistiques de jeu qui restent sur l'appareil
+      try {
+        const k = 'pouvoir_stats';
+        const o = JSON.parse(localStorage.getItem(k) ?? '{}');
+        const key = a.t === 'act' ? 'act:' + a.act : a.t === 'choose' ? 'choix:' + (st.s.players.find((p) => p.id === st.me)?.inbox.find((m) => m.id === a.msgId)?.choices?.find((c) => c.id === a.choice)?.label ?? a.choice) : a.t;
+        o[key] = (o[key] ?? 0) + 1;
+        localStorage.setItem(k, JSON.stringify(o));
+      } catch {
+        /* rien */
+      }
       const r = applyAction(st.s, st.me, a);
       bump();
       broadcast(true);
       return r;
     },
+    undoSnap: null,
+    undo: () => {
+      const snap = get().undoSnap;
+      if (!snap) return;
+      set({ s: migrate(JSON.parse(snap)), undoSnap: null });
+      get().notify('Dernière décision annulée.');
+    },
+    restorePoint: (json) => {
+      stopLoop();
+      set({ s: migrate(JSON.parse(json)), running: false, overlay: null } as any);
+      get().save();
+      get().notify('Retour en arrière effectué.');
+    },
+    focus: false,
     ffSummary: null,
     // 2E-08 : l'avance rapide intelligente, jusqu'au prochain moment important
-    fastForward: () => {
+    fastForward: (maxDays = 60) => {
       const st = get();
       const s = st.s;
       if (!s || (st.role !== 'solo' && st.role !== 'hotseat')) return;
@@ -261,7 +291,7 @@ export const useGame = create<Store>((set, get) => {
       const P = s.fr.pres;
       const key = new Set([P.round1, P.round2, P.parrClose, P.debatT2 ?? -1, ...(P.debates ?? [])]);
       for (const p of s.players) p.ready = true;
-      for (let i = 0; i < 60; i++) {
+      for (let i = 0; i < maxDays; i++) {
         if (!canRun(s)) break;
         if (i > 0 && key.has(s.day + 1)) break;
         advanceDay(s);
@@ -343,6 +373,11 @@ export const useGame = create<Store>((set, get) => {
         /* stockage plein : la copie IndexedDB prend le relais */
       }
       idbSet('autosave', json).catch(() => {});
+      // 2Q-07 : des points de retour sur les dernières semaines
+      if (s.day % 7 === 0 && s.day !== (get() as any)._lastPoint) {
+        (get() as any)._lastPoint = s.day;
+        idbGet<{ day: number; json: string }[]>('retours').then((list) => idbSet('retours', [{ day: s.day, json }, ...(list ?? []).filter((x) => x.day !== s.day)].slice(0, 4))).catch(() => {});
+      }
       idbSet('autosave_mode', mode).catch(() => {});
       persistStorage();
     },

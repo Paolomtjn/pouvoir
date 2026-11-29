@@ -13,8 +13,20 @@ const BY_REGION: Record<string, { f: string[]; h: string[]; n: string[] }> = {
   Océanie: { f: ['Olivia', 'Charlotte', 'Mia'], h: ['Jack', 'William', 'Noah'], n: ['Wilson', 'Taylor', 'Walker', 'Thompson'] },
 };
 
+/** 2R-07 : les noms générés ne doivent jamais tomber sur une vraie personnalité connue. */
+const REAL = new Set(['Pierre Moscovici', 'Nicolas Sarkozy', 'Julien Bayou', 'Paul Martin', 'Pierre Laurent', 'Olivier Faure', 'Antoine Petit', 'Thomas Thévenoud', 'Claire Thomas', 'Sophie Simon', 'Hugo Martin', 'Louis Aliot', 'Laurent Wauquiez', 'Nicolas Dupont', 'Mathieu Lefebvre']);
+export function addRealNames(names: string[]) {
+  for (const n of names) REAL.add(n);
+}
 export function genName(R: Rng, g: 'H' | 'F', region = 'France'): string {
-  if (region === 'France') return `${R.pick(g === 'F' ? FR_F : FR_H)} ${R.pick(FR_N)}`;
-  const r = BY_REGION[region] ?? BY_REGION.Europe;
-  return `${R.pick(g === 'F' ? r.f : r.h)} ${R.pick(r.n)}`;
+  for (let i = 0; i < 6; i++) {
+    let n: string;
+    if (region === 'France') n = `${R.pick(g === 'F' ? FR_F : FR_H)} ${R.pick(FR_N)}`;
+    else {
+      const r = BY_REGION[region] ?? BY_REGION.Europe;
+      n = `${R.pick(g === 'F' ? r.f : r.h)} ${R.pick(r.n)}`;
+    }
+    if (!REAL.has(n)) return n;
+  }
+  return `${R.pick(g === 'F' ? FR_F : FR_H)} ${R.pick(FR_N)}-${R.pick(FR_N)}`;
 }

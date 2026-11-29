@@ -11,6 +11,7 @@ import { ideoLabel } from '../../engine/ideology';
 import MeetingGame from '../MeetingGame';
 import { SpeechWriter, PressConference } from '../SpeechGames';
 import { LOBBIES, lobbyRel } from '../../engine/societe';
+import { CHANTIERS } from '../../engine/extras';
 import { CLAUSES } from '../../engine/v3';
 
 export default function Agenda() {
@@ -75,7 +76,7 @@ export default function Agenda() {
             {open === a.id ? (
               <Target a={a} onRun={(t, e) => run(a, t, e)} onCancel={() => setOpen(null)} />
             ) : (
-              <button className="btn sm block" disabled={pl.creneaux < a.cost} onClick={() => (a.target ? setOpen(a.id) : run(a))}>
+              <button className="btn sm block" disabled={pl.creneaux < a.cost} onClick={() => (a.target || a.id === 'marche' ? setOpen(a.id) : run(a))}>
                 {a.target ? 'Choisir…' : 'Lancer'}
               </button>
             )}
@@ -94,6 +95,14 @@ function Target({ a, onRun, onCancel }: { a: ActDef; onRun: (target?: string, ex
   const [text, setText] = useState('');
   const [game, setGame] = useState<'speech' | 'press' | null>(null);
   const fr = country.id === '250';
+  if (a.target === 'chantier') {
+    return (
+      <div className="col">
+        {CHANTIERS.map((c) => <button key={c.id} className="choice" style={{ minHeight: 0, padding: '8px 10px' }} onClick={() => onRun(c.id)}><div><div className="small t">{c.name}</div><div className="tiny muted">{c.cost} milliards prévus · {c.years} ans de travaux</div></div></button>)}
+        <button className="btn sm ghost" onClick={onCancel}>Annuler</button>
+      </div>
+    );
+  }
   if (a.target === 'lobby') {
     return (
       <div className="col">
@@ -105,6 +114,7 @@ function Target({ a, onRun, onCancel }: { a: ActDef; onRun: (target?: string, ex
     );
   }
   if (a.id === 'meeting') return <MeetingTarget onRun={onRun} onCancel={onCancel} />;
+  if (a.id === 'marche') return <MarketGame onRun={onRun} onCancel={onCancel} />;
   if (a.target === 'media') {
     const list = country.medias.map((id) => s.medias[id]).filter(Boolean);
     return (
@@ -267,12 +277,13 @@ export function PactForm({ onCancel }: { onCancel?: () => void }) {
   const other = s.players.find((p) => p.id !== pl.id);
   const [cl, setCl] = useState<string[]>(['noattack']);
   const [days, setDays] = useState(180);
+  const [secret, setSecret] = useState(false);
   if (!other) return null;
   const op = s.pols[other.polId];
   const mine = (s.pacts ?? []).filter((p) => p.from === pl.id || p.to === pl.id).slice(-4).reverse();
   const toggle = (id: string) => setCl(cl.includes(id) ? cl.filter((x) => x !== id) : [...cl, id]);
   const send = async () => {
-    const r = await dispatch({ t: 'pacte', clauses: cl, days });
+    const r = await dispatch({ t: 'pacte', clauses: cl, days, secret });
     useGame.getState().notify(r.text);
     onCancel?.();
   };
@@ -295,6 +306,7 @@ export function PactForm({ onCancel }: { onCancel?: () => void }) {
           <option value={1825}>5 ans</option>
         </select>
       </div>
+      <label className="row small" style={{ gap: 8, cursor: 'pointer' }}><input type="checkbox" checked={secret} onChange={(e) => setSecret(e.target.checked)} /> Pacte secret (pas de crédibilité gagnée, mais pas de critiques… sauf s'il fuite)</label>
       <button className="btn sm primary" disabled={!cl.length} onClick={send}>Envoyer le pacte</button>
       {onCancel && <button className="btn sm ghost" onClick={onCancel}>Annuler</button>}
       {mine.length > 0 && (
@@ -302,6 +314,27 @@ export function PactForm({ onCancel }: { onCancel?: () => void }) {
           {mine.map((p) => <div key={p.id} className="tiny muted">• {p.clauses.length} clause(s) · {st[p.status]}{p.status === 'trahi' && p.breaker ? ` par ${s.pols[s.players.find((x) => x.id === p.breaker)!.polId].name}` : ''}</div>)}
         </div>
       )}
+    </div>
+  );
+}
+
+/** 2F-07 · le marché du dimanche : trois rencontres, il faut réagir vite. */
+function MarketGame({ onRun, onCancel }: { onRun: (target?: string, extra?: any) => void; onCancel: () => void }) {
+  const STEPS = [
+    { t: 'Une retraitée te tend la main devant le stand de fromages.', c: [['Lui serrer la main et goûter le fromage', 0.4], ['Un signe de tête et tu passes', 0]] },
+    { t: 'Un râleur s\'approche, l\'air furieux, caméra de téléphone à la main.', c: [['L\'écouter calmement', 0.3], ['L\'éviter discrètement', 0.15], ['Lui répondre sèchement', -0.3]] },
+    { t: 'Un photographe de la presse locale lève son appareil.', c: [['Poser avec un panier de légumes', 0.35], ['Continuer à parler avec les gens', 0.2]] },
+  ] as const;
+  const [i, setI] = useState(0);
+  const [sc, setSc] = useState(0.2);
+  if (i >= STEPS.length) return (
+    <div className="col"><p className="small">Marché terminé.</p><button className="btn sm primary" onClick={() => onRun(undefined, { score: Math.max(0, Math.min(1, sc)) })}>Rentrer</button></div>
+  );
+  return (
+    <div className="col">
+      <p className="small">{STEPS[i].t}</p>
+      {STEPS[i].c.map(([l, v]) => <button key={l} className="choice" style={{ minHeight: 0, padding: '8px 10px' }} onClick={() => { setSc(sc + (v as number)); setI(i + 1); }}><span className="small">{l}</span></button>)}
+      {i === 0 && <button className="btn sm ghost" onClick={onCancel}>Annuler</button>}
     </div>
   );
 }

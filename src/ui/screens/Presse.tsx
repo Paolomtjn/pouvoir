@@ -2,6 +2,7 @@
 import { useMe } from '../../store';
 import { fmtDay } from '../../engine/core';
 import { PolPortrait } from '../components';
+import { useState } from 'react';
 
 const MAST: Record<string, { font: string; color: string }> = {
   'Le Monde': { font: 'Georgia, serif', color: '#111' },
@@ -14,16 +15,30 @@ const MAST: Record<string, { font: string; color: string }> = {
 export default function Presse() {
   const ctx = useMe()!;
   const { s, pol } = ctx;
+  const [reading, setReading] = useState(false);
   const today = s.unes?.[0];
   const aboutMe = s.news.filter((n) => n.title.includes(pol.name)).slice(0, 15);
   return (
     <div className="fadein">
       <div className="page-title">
+        <div className="row right" style={{ gap: 6, order: 2 }}>
+          {today && <button className="btn sm" onClick={() => setReading(true)}>📖 Mode lecture</button>}
+          {today && <button className="btn sm" onClick={() => shareUne(today.items.find((u) => u.about === pol.id) ?? today.items[0], fmtDay(s, today.day, true))}>📤 Partager la une</button>}
+        </div>
         <div>
           <h1>Revue de presse</h1>
           <div className="sub">Les unes du {today ? fmtDay(s, today.day, true) : 'jour'}, et tout ce qui se dit sur toi.</div>
         </div>
       </div>
+      {reading && today && (
+        <div className="overlay" style={{ background: '#e9e4d6', color: '#151515', overflowY: 'auto', alignItems: 'stretch' }} onClick={() => setReading(false)}>
+          <div style={{ maxWidth: 720, margin: '0 auto', fontFamily: 'Georgia, serif' }}>
+            <div style={{ textAlign: 'center', borderBottom: '3px double #151515', paddingBottom: 8, marginBottom: 14 }}><div style={{ fontSize: 34, fontWeight: 900 }}>La revue de presse</div><div style={{ fontSize: 13 }}>{fmtDay(s, today.day, true)}</div></div>
+            {today.items.map((u) => <div key={u.media} style={{ marginBottom: 18, borderBottom: '1px solid #aaa', paddingBottom: 12 }}><div style={{ fontSize: 13, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.1em', color: (MAST[u.media] ?? { color: '#111' }).color }}>{u.media}</div><div style={{ fontSize: 24, fontWeight: 700, lineHeight: 1.2, marginTop: 4 }}>{u.title}</div></div>)}
+            <p style={{ textAlign: 'center', fontSize: 12 }}>Touche pour fermer</p>
+          </div>
+        </div>
+      )}
       {today ? (
         <div className="grid g3" style={{ marginBottom: 16 }}>
           {today.items.map((u) => {
@@ -80,4 +95,41 @@ export default function Presse() {
       </div>
     </div>
   );
+}
+
+/** 2Q-04 · exporter une une en image pour l'envoyer à quelqu'un. */
+async function shareUne(u: { media: string; title: string }, date: string) {
+  const c = document.createElement('canvas');
+  c.width = 1080;
+  c.height = 1350;
+  const g = c.getContext('2d')!;
+  g.fillStyle = '#f4f1e8';
+  g.fillRect(0, 0, c.width, c.height);
+  g.fillStyle = (MAST[u.media] ?? { color: '#111' }).color;
+  g.font = '900 96px Georgia, serif';
+  g.fillText(u.media, 70, 170);
+  g.fillStyle = '#151515';
+  g.fillRect(70, 200, 940, 6);
+  g.font = '700 72px Georgia, serif';
+  const words = u.title.split(' ');
+  let line = '';
+  let y = 330;
+  for (const w of words) {
+    if (g.measureText(line + w).width > 940) { g.fillText(line, 70, y); line = ''; y += 88; }
+    line += w + ' ';
+  }
+  g.fillText(line, 70, y);
+  g.font = '36px Georgia, serif';
+  g.fillStyle = '#555';
+  g.fillText(date + ' — Pouvoir (jeu, une fictive)', 70, 1280);
+  const blob: Blob | null = await new Promise((r) => c.toBlob(r, 'image/png'));
+  if (!blob) return;
+  const file = new File([blob], 'une-pouvoir.png', { type: 'image/png' });
+  if ((navigator as any).canShare?.({ files: [file] })) {
+    try { await (navigator as any).share({ files: [file], title: 'Pouvoir' }); return; } catch { /* annulé */ }
+  }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'une-pouvoir.png';
+  a.click();
 }

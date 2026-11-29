@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useGame, useMe } from '../../store';
 import { relOf, linkOf, type LinkType } from '../../engine/rel';
 import { aiTactic } from '../../engine/equipe2';
+import { aiGoal } from '../../engine/extras';
 import { AI_PROFILES, DEFAULT_PROFILE } from '../../data/ai';
 import { THEME_BY_ID } from '../../data/themes';
 import { pollOf, fmtDay } from '../../engine/core';
@@ -151,6 +152,7 @@ function Rivaux() {
             </div>
             {!isPlayer && <p className="small" style={{ marginTop: 8 }}>Tactique {k >= 50 ? <b>{t.ligne === 'cliver' ? 'clivante' : t.ligne === 'rassembler' ? 'de rassemblement' : 'ciblée'}, ton {t.ton === 'offensif' ? 'offensif' : 'apaisé'}</b> : <span className="muted">inconnue (commande un rapport)</span>}. Style : {prof.style}.</p>}
             {!isPlayer && k >= 50 && <p className="tiny muted">Sujets favoris : {prof.themes.map((x) => THEME_BY_ID[x]?.name ?? x).join(', ') || 'variés'}.</p>}
+            {!isPlayer && <p className="tiny">🎯 Son objectif : <b>{k >= 40 ? aiGoal(s, r.id) : 'à découvrir'}</b></p>}
             <div style={{ marginTop: 6 }}>
               <Stat label="Éloquence" v={r.stats.eloquence} range={knownRange(r.stats.eloquence, k)} />
               <Stat label="Charisme" v={r.stats.charisme} range={knownRange(r.stats.charisme, k)} />
