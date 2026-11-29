@@ -57,6 +57,13 @@ Le terminal affiche une adresse du style `http://192.168.x.x:8787`. Ouvre-la sur
 - **Monde** : globe 3D, ~180 pays avec leurs dirigeants au 29/11/2026, élections, coups d'État, conflits en cours.
 - **À deux** : téléphone rouge (chat), pacte écrit (le jeu repère les trahisons), cohabitation, débat entre les deux joueurs, financement secret, opérations de déstabilisation, objectifs secrets.
 
+### Nouveautés de la V4.2 (les personnages en 3D)
+
+- **Les personnalités réelles ressemblent à leurs modèles** : coiffure, couleur des cheveux et des yeux, lunettes, barbe, forme du visage, sourire, tempes grises et tenue habituelle, réglés d'après leurs photos récentes (`json/looks.json`). Ce sont des portraits stylisés.
+- **Un nouveau modèle 3D** : cheveux et barbes qui épousent la tête (plus de cheveux qui flottent), cheveux longs qui tombent derrière les épaules, costume dessiné sur le buste (plus de « bavoir »), cravate qui passe sous la veste.
+- **Ton personnage** : nez, yeux, lèvres, expression, joues, menton, oreilles, sourcils, tempes grises, volume des cheveux, couleur de chemise, motif de cravate, pochette, bijou, et de nouvelles tenues (pull sur chemise, chemise seule, robe, chemisier).
+- **La roue crantée** en haut à droite (ou Échap) : sauvegarder, options, retour à l'accueil, quitter le jeu.
+
 ### Nouveautés de la V4.1 (les 16 dernières idées du tome 2 : 419 sur 419)
 
 - **10 nouveaux métiers** (« Un autre métier » à la création, ou en cours de carrière) : directeur·rice de campagne, conseiller·ère de l'ombre, chef·fe syndical·e, patron·ne de presse, lobbyiste, juge d'instruction, maire de grande ville ou président·e de région, leader d'un mouvement citoyen, préfet·e, président·e de la Commission européenne. Chacun a ses jauges, ses actions dans l'Agenda et ses événements (`json/roles.json`, `json/events-roles.json`).

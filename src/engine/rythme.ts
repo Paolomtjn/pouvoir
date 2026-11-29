@@ -86,7 +86,10 @@ export function upcoming(s: GameState, pl: Player): { label: string; day: number
 /** Les nouvelles figures et les départs à la retraite, chaque mois de janvier. */
 function yearly(s: GameState) {
   const fr = s.countries['250'];
-  for (const p of Object.values(s.pols)) if (p.alive) p.age += 1;
+  for (const p of Object.values(s.pols)) if (p.alive) {
+    p.age += 1;
+    if (p.avatar) p.avatar.age = p.age;
+  }
   // 2E-11 : les plus âgés se retirent peu à peu
   for (const p of Object.values(s.pols)) {
     if (!p.alive || p.playerId || p.countryId !== '250' || p.age < 77) continue;

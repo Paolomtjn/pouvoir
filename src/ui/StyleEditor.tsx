@@ -1,7 +1,7 @@
 // Éditeur d'apparence et de style vestimentaire, avec les effets en jeu de chaque choix.
 import type { Avatar } from '../engine/types';
 import { normAvatar, styleFx } from '../engine/style';
-import { BEARDS, GLASSES, HAIR_COLORS, HAIR_STYLES, OUTFITS, OUTFIT_BY_ID, PINS, SITUATIONS, SKIN_TONES, TIE_COLORS, WATCHES } from '../data/style';
+import { BEARDS, GLASSES, HAIR_COLORS, HAIR_STYLES, OUTFITS, OUTFIT_BY_ID, PINS, SITUATIONS, SKIN_TONES, TIE_COLORS, WATCHES, EYE_COLORS, FACE_SHAPES, SHIRT_COLORS, TIE_PATTERNS, BIJOUX } from '../data/style';
 import { SEGMENTS } from '../data/france';
 
 const segName = (id: string) => SEGMENTS.find((s) => s.id === id)?.name.split(',')[0] ?? id;
@@ -62,7 +62,16 @@ export default function StyleEditor({ value, onChange, outfitOnly = false }: { v
       {!outfitOnly && (
         <>
           <div><label className="lbl">Peau</label><Swatches colors={SKIN_TONES} value={a.skin} onPick={(i) => set({ skin: Math.max(0, i) })} /></div>
-          <div><label className="lbl">Visage</label><Chips items={[{ id: '0', name: 'Ovale' }, { id: '1', name: 'Carré' }, { id: '2', name: 'Fin' }]} value={String(a.face)} onPick={(id) => set({ face: +id })} /></div>
+          <div><label className="lbl">Visage</label><Chips items={FACE_SHAPES} value={String(a.face)} onPick={(id) => set({ face: +id })} /></div>
+          <div><label className="lbl">Carrure</label><Chips items={[{ id: '0', name: 'Mince' }, { id: '1', name: 'Moyenne' }, { id: '2', name: 'Forte' }]} value={String(a.build ?? 1)} onPick={(id) => set({ build: +id })} /></div>
+          <div><label className="lbl">Yeux</label><Swatches colors={EYE_COLORS} value={a.eyeColor ?? 1} onPick={(i) => set({ eyeColor: Math.max(0, i) })} /></div>
+          <div className="grid g2" style={{ gap: 10 }}>
+            {([['nose', 'Nez', ['Petit', 'Normal', 'Long', 'Large']], ['eyeSize', 'Yeux', ['Petits', 'Normaux', 'Grands']], ['lips', 'Lèvres', ['Fines', 'Normales', 'Pleines']], ['smile', 'Expression', ['Sérieux', 'Léger sourire', 'Grand sourire']], ['cheeks', 'Joues', ['Creuses', 'Normales', 'Pleines']], ['chin', 'Menton', ['Discret', 'Normal', 'Marqué']], ['ears', 'Oreilles', ['Petites', 'Normales', 'Grandes']], ['browArch', 'Forme des sourcils', ['Droits', 'Arqués', 'Froncés']], ['hairVolume', 'Volume des cheveux', ['Plaqués', 'Normal', 'Volumineux']]] as const).map(([k, l, opts]) => (
+              <div key={k}><label className="lbl">{l}</label><Chips items={opts.map((n, i) => ({ id: String(i), name: n }))} value={String((a as any)[k] ?? (k === 'smile' || k === 'browArch' ? 0 : 1))} onPick={(id) => set({ [k]: +id } as Partial<Avatar>)} /></div>
+            ))}
+            <div><label className="lbl">Tempes grises</label><Chips items={[{ id: '0', name: 'Non' }, { id: '0.5', name: 'Un peu' }, { id: '1', name: 'Oui' }]} value={String(a.temples ?? 0)} onPick={(id) => set({ temples: +id })} /></div>
+          </div>
+          <div><label className="lbl">Sourcils</label><Chips items={[{ id: '0', name: 'Fins' }, { id: '1', name: 'Normaux' }, { id: '2', name: 'Épais' }]} value={String(a.brows ?? 1)} onPick={(id) => set({ brows: +id })} /></div>
           <div><label className="lbl">Coiffure</label><Chips items={HAIR_STYLES} value={a.hairStyle!} onPick={(id) => set({ hairStyle: id })} /></div>
           <div><label className="lbl">Couleur des cheveux</label><Swatches colors={HAIR_COLORS} value={a.hairColor} onPick={(i) => set({ hairColor: Math.max(0, i) })} /></div>
           <div><label className="lbl">Barbe</label><Chips items={BEARDS} value={a.beardStyle!} onPick={(id) => set({ beardStyle: id, beard: id !== 'aucune' })} /></div>
@@ -81,7 +90,11 @@ export default function StyleEditor({ value, onChange, outfitOnly = false }: { v
         </div>
       </div>
       <div><label className="lbl">Couleur de la tenue</label><Swatches colors={o.colors} value={a.suit % o.colors.length} onPick={(i) => set({ suit: Math.max(0, i) })} /></div>
+      {['costume', 'costume_ouvert', 'pull_chemise', 'doudoune'].includes(o.id) && <div><label className="lbl">Chemise</label><Swatches colors={SHIRT_COLORS} value={a.shirt ?? 0} onPick={(i) => set({ shirt: Math.max(0, i) })} /></div>}
       {o.tie && <div><label className="lbl">Cravate</label><Swatches colors={TIE_COLORS} value={a.tie ?? -1} onPick={(i) => set({ tie: i })} none /></div>}
+      {o.tie && (a.tie ?? -1) >= 0 && <div><label className="lbl">Motif de la cravate</label><Chips items={TIE_PATTERNS} value={a.tiePattern ?? 'uni'} onPick={(id) => set({ tiePattern: id })} /></div>}
+      {['costume', 'costume_ouvert'].includes(o.id) && <div><label className="lbl">Pochette</label><Chips items={[{ id: 'non', name: 'Sans' }, { id: 'oui', name: 'Avec' }]} value={a.pocket ? 'oui' : 'non'} onPick={(id) => set({ pocket: id === 'oui' })} /></div>}
+      {['tailleur', 'robe', 'blouse', 'costume_ouvert'].includes(o.id) && <div><label className="lbl">Bijou</label><Chips items={BIJOUX} value={a.bijou ?? 'aucun'} onPick={(id) => set({ bijou: id })} /></div>}
       <div><label className="lbl">Pin's</label><Chips items={PINS} value={a.pin!} onPick={(id) => set({ pin: id })} /></div>
       <div><label className="lbl">Montre</label><Chips items={WATCHES} value={a.watch!} onPick={(id) => set({ watch: id })} /></div>
       <div className="card tight" style={{ background: 'var(--bg2)' }}>

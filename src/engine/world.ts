@@ -6,6 +6,7 @@ import { Rng, clamp, hashStr } from './rng';
 import { I } from './ideology';
 import { R, calibrate, dayOf, saveRng, sendMsg, useRng, uid, publishPoll } from './core';
 import { genName } from './names';
+import { lookOf, withLook } from './looks';
 import { BACKGROUNDS, TRAITS, SKELETON_POOL } from '../data/backgrounds';
 import { FR_AN, FR_CANDIDATES, FR_CONTEXT, FR_DATES, FR_GOV, FR_MEDIAS, FR_PARTIES, FR_POLS, FR_SENAT, SEGMENTS, START_DATE } from '../data/france';
 import { EXTRA, INTERNATIONAL_MEDIAS, WORLD, WORLD_MEDIAS, WORLD_PARTIES } from '../data/world';
@@ -147,6 +148,10 @@ function makePol(s: GameState, o: Partial<Politician> & { id: string; name: stri
     fatigue: 10,
     ...o,
   };
+  // V4.2 : les personnalités réelles ont un portrait qui leur ressemble (data/json/looks.json)
+  const look = p.real ? lookOf(p.id, p.name) : undefined;
+  if (look) p.avatar = withLook(p.avatar, look, p.age);
+  p.avatar = { ...p.avatar, age: p.age };
   s.pols[p.id] = p;
   return p;
 }

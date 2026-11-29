@@ -56,6 +56,28 @@ export interface Avatar {
   pin?: string;
   watch?: string;
   outfitSince?: number; // jour du dernier changement de tenue
+  // V4.2 : visage plus détaillé (3D et portraits)
+  age?: number; // pour les rides et le cou
+  eyeColor?: number; // EYE_COLORS
+  brows?: number; // 0 fins, 1 normaux, 2 épais
+  build?: number; // 0 mince, 1 moyenne, 2 forte
+  look?: number; // version de l'apparence réelle appliquée (personnalités réelles)
+  // traits du visage (0 petit / 1 normal / 2 grand)
+  nose?: number; // 0 petit, 1 normal, 2 long, 3 large
+  eyeSize?: number;
+  lips?: number;
+  smile?: number; // 0 neutre, 1 léger, 2 grand sourire
+  cheeks?: number; // 0 creuses, 1 normales, 2 pleines
+  chin?: number;
+  ears?: number;
+  browArch?: number; // 0 droits, 1 arqués, 2 froncés
+  temples?: number; // tempes grises (0 à 1)
+  hairVolume?: number; // 0 plaqués, 1 normal, 2 volumineux
+  // détails de la tenue
+  shirt?: number; // SHIRT_COLORS
+  tiePattern?: string; // uni, rayures, pois
+  pocket?: boolean; // pochette
+  bijou?: string; // aucun, chaine, perles
 }
 
 export interface Politician {

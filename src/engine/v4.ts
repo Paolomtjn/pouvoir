@@ -18,6 +18,7 @@ import { MULTI2_TEMPLATES, multi2Daily, startDraft, setupTraitor, applyHandicap 
 import { makeJournalist } from './roles';
 import { ROLES2_TEMPLATES, roles2Daily, makeRole } from './roles2';
 import { startPrologue } from './prologue';
+import { applyLooks } from './looks';
 import { addRealNames } from './names';
 import type { PlayerSetup } from './world';
 
@@ -32,6 +33,7 @@ export function migrateV4(s: GameState) {
   s.difficulty ??= 'normal';
   s.pace ??= 1;
   s.director ??= { lastCrisis: 0, crises: 0 };
+  applyLooks(s); // V4.2 : visages des personnalités réelles
   for (const pl of s.players) {
     pl.role ??= 'politique';
     pl.stats2 ??= {};

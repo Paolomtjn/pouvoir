@@ -570,7 +570,8 @@ export const TEMPLATES: Tpl[] = [
     },
     res: {
       cooperer: (x, p) => {
-        const sk = x.me.skeletons.find((k) => !k.exposed)!;
+        const sk = x.me.skeletons.find((k) => !k.exposed);
+        if (!sk) return 'L\'enquête tourne court : tout est déjà sorti.';
         if (R.chance(0.5)) {
           sk.exposed = true;
           sk.severity = Math.max(1, sk.severity - 1);
@@ -582,7 +583,8 @@ export const TEMPLATES: Tpl[] = [
         return 'L\'enquête n\'aboutit pas. Ouf.';
       },
       menacer: (x, p) => {
-        const sk = x.me.skeletons.find((k) => !k.exposed)!;
+        const sk = x.me.skeletons.find((k) => !k.exposed);
+        if (!sk) return 'Il n\'y a plus rien à cacher : l\'enquête s\'arrête.';
         if (R.chance(0.6)) {
           exposeSkeleton(x, sk.id, p.media, 1.4);
           return 'Tes menaces ont piqué les journalistes : l\'article sort, plus violent encore.';
@@ -591,7 +593,8 @@ export const TEMPLATES: Tpl[] = [
       },
       contrefeu: (x) => {
         if (R.chance(0.55)) return 'Ton annonce occupe tout l\'espace médiatique. L\'enquête passe au second plan.';
-        const sk = x.me.skeletons.find((k) => !k.exposed)!;
+        const sk = x.me.skeletons.find((k) => !k.exposed);
+        if (!sk) return 'Ton contre-feu était inutile : il n\'y avait plus rien à trouver.';
         exposeSkeleton(x, sk.id, 'la presse', 1);
         return 'Raté, l\'article sort quand même.';
       },
@@ -1761,9 +1764,11 @@ export function dailyEvents(s: GameState) {
         return false;
       }
     });
-    if (!pool.length) continue;
+    // seuls les événements qui ont un poids peuvent tomber (un métier ne reçoit pas ceux des politiques)
+    const weighted = pool.map((z) => [z, WEIGHT_HOOKS.reduce((w, h) => h(s, pl, z, w), z.w)] as const).filter(([, w]) => w > 0);
+    if (!weighted.length) continue;
     for (let tries = 0; tries < 3; tries++) {
-      const t = R.pickW(pool, (z) => WEIGHT_HOOKS.reduce((w, h) => h(s, pl, z, w), z.w));
+      const [t] = R.pickW(weighted, (z) => z[1]);
       if (deliver(s, pl, t, {})) break;
     }
   }
