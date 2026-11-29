@@ -2,11 +2,76 @@
 import type { GameState, Ideo, Player, Politician } from './types';
 import { Rng, clamp, hashStr } from './rng';
 import { dist, ideoLabel } from './ideology';
-import { R, addNews, addPost, candidacyOf, nudge, moveIdeo, pollOf, presShares } from './core';
+import { R, addNews, addPost, candidacyOf, nudge, moveIdeo, pollOf, presShares, fmtDay } from './core';
 import { SEGMENTS } from '../data/france';
 import { BACKGROUNDS } from '../data/backgrounds';
 import { THEMES, THEME_BY_ID, TONES, PLATFORMS, type Stance } from '../data/themes';
 import { schedule } from './events';
+import { pickCommune } from './communes';
+import questionsJson from '../data/json/questions.json';
+
+// ---------- la banque de questions (retour de jeu) : infinie et différente selon le média ----------
+type Angle = 'gauche' | 'droite' | 'neutre';
+const QB = questionsJson as unknown as { openers: Record<string, string[]>; themesByAngle: Record<string, string[]>; themes: Record<string, Record<Angle, { c: string[]; q: string[] }>> };
+/** L'angle d'un média : de gauche, de droite, ou neutre (selon sa ligne éditoriale). */
+export function mediaAngle(media: { ideo: Partial<Ideo> }): Angle {
+  const l = lean(media.ideo);
+  return l < -0.18 ? 'gauche' : l > 0.18 ? 'droite' : 'neutre';
+}
+/** Les thèmes qu'un média aime aborder. */
+function mediaThemes(media: { ideo: Partial<Ideo>; tone?: string; id: string }): string[] {
+  const a = mediaAngle(media);
+  const out = [...(a === 'neutre' ? [] : QB.themesByAngle[a] ?? [])];
+  if (media.tone === 'jeune') out.push(...QB.themesByAngle.jeune);
+  if (media.id === 'echos' || (media.ideo.eco ?? 0) > 50) out.push(...QB.themesByAngle.eco);
+  return out.filter((t) => THEME_BY_ID[t]);
+}
+/** Une question jamais posée : ouverture du journaliste + constat + question, avec les chiffres du moment. */
+function genQuestion(s: GameState, pl: Player, me: Politician, media: { name: string; ideo: Partial<Ideo> }, tid: string, style: string, rng: Rng, openers: Set<string>): { text: string; key: string } {
+  const th = THEME_BY_ID[tid];
+  const bank = QB.themes[tid];
+  const c = s.countries[me.countryId];
+  const asked = new Set(pl.askedQ ?? []);
+  const base = mediaAngle(media);
+  for (let tries = 0; tries < 10; tries++) {
+    // la plupart du temps l'angle du média, parfois une question plus neutre
+    const angle: Angle = base !== 'neutre' && rng.chance(0.72) ? base : 'neutre';
+    const b = bank?.[angle];
+    if (!b || me.countryId !== '250') {
+      const qi = rng.int(0, th.questions.length - 1);
+      const key = `${tid}|old|${qi}`;
+      if (!asked.has(key) || tries > 6) return { text: th.questions[qi], key };
+      continue;
+    }
+    const ci = rng.int(0, b.c.length - 1);
+    const qi = rng.int(0, b.q.length - 1);
+    const key = `${tid}|${angle}|${ci}|${qi}`;
+    if (asked.has(key) && tries < 9) continue;
+    const rivals = s.fr.pres.candidates.filter((k) => k.status !== 'retire' && k.polId !== me.id);
+    const fill = (x: string) => x.replace(/\{(\w+)\}/g, (m, k) => {
+      switch (k) {
+        case 'chomage': return c.unemployment.toFixed(1).replace('.', ',');
+        case 'inflation': return c.inflation.toFixed(1).replace('.', ',');
+        case 'dette': return String(Math.round(c.debt));
+        case 'deficit': return c.deficit.toFixed(1).replace('.', ',');
+        case 'essence': return (1.5 + s.world.oil * 0.0045).toFixed(2).replace('.', ',');
+        case 'ville': return pickCommune(rng).nom;
+        case 'rival': return rivals.length ? s.pols[rng.pick(rivals).polId].name : 'vos adversaires';
+        case 'media': return media.name;
+        case 'annee': return String(2026 + Math.floor(s.day / 365));
+        case 'sondage': return String(pollOf(s, me.id)).replace('.', ',');
+      }
+      return m;
+    });
+    // une ouverture de temps en temps, jamais deux fois la même dans l'interview
+    let opener = rng.chance(0.4) ? rng.pick(QB.openers[style] ?? QB.openers.neutre ?? ['']) : '';
+    if (openers.has(opener)) opener = '';
+    if (opener) openers.add(opener);
+    const text = [opener, fill(b.c[ci]), fill(b.q[qi])].filter(Boolean).join(' ');
+    return { text, key };
+  }
+  return { text: rng.pick(th.questions), key: `${tid}|old` };
+}
 
 export interface IAnswer {
   id: string;
@@ -27,6 +92,7 @@ export interface IQuestion {
   answers: IAnswer[];
   rival?: string;
   skeleton?: string;
+  key?: string; // pour ne pas reposer la même question
 }
 export interface Interview {
   mediaId: string;
@@ -44,6 +110,33 @@ const JOURNALIST_BY_MEDIA: Record<string, string> = { hugo: 'Hugo Travers', quot
 export function lean(i: Partial<Ideo>): number {
   const v = (i.eco ?? 0) * 0.5 + (i.auth ?? 0) * 0.2 + (i.souv ?? 0) * 0.15 + (i.soc ?? 0) * 0.25 - (i.env ?? 0) * 0.15;
   return clamp(v / 70, -1, 1);
+}
+
+/**
+ * La cohérence d'une prise de position. Tes réponses construisent ton profil : on ne te reproche un changement
+ * que si tu contredis ce que tu as déjà dit sur ce thème, ou si la position est vraiment à l'opposé de tes idées.
+ */
+export function coherence(s: GameState, pl: Player, me: Politician, themeId: string, stanceId: string, ideo: Partial<Ideo>): { kind: 'nouveau' | 'constant' | 'nuance' | 'volte' | 'oppose'; note: string; cred: number } {
+  const th = THEME_BY_ID[themeId];
+  const prev = pl.positions?.[themeId];
+  const prevSt = prev ? th?.stances.find((x) => x.id === prev.stance) : undefined;
+  const nbPositions = Object.keys(pl.positions ?? {}).length;
+  if (prevSt && prev!.stance === stanceId) return { kind: 'constant', note: 'Tu restes fidèle à ce que tu as toujours dit.', cred: 1.5 };
+  if (prevSt) {
+    const gap = dist({ eco: 0, auth: 0, souv: 0, soc: 0, env: 0, ...prevSt.ideo } as Ideo, ideo);
+    if (gap > 0.42) return { kind: 'volte', note: `Le ${fmtDay(s, prev!.day)}, tu disais l'inverse (« ${prevSt.quote} »). On te reproche de changer d'avis.`, cred: -4 };
+    return { kind: 'nuance', note: 'Tu nuances ta position, sans te contredire.', cred: 0 };
+  }
+  // première prise de position sur ce thème : seul un vrai grand écart idéologique choque
+  const gap = dist(me.ideo, ideo);
+  if (gap > 0.7 && (nbPositions >= 4 || me.real)) return { kind: 'oppose', note: 'Cette position est à l\'opposé de tes idées : ton camp ne comprend pas.', cred: -2.5 };
+  return { kind: 'nouveau', note: '', cred: 0 };
+}
+/** Retient ce que tu as dit, et ton profil se déplace un peu vers ta réponse. */
+export function rememberPosition(s: GameState, pl: Player, me: Politician, themeId: string, stanceId: string, ideo: Partial<Ideo>, kind: string) {
+  (pl.positions ??= {})[themeId] = { stance: stanceId, day: s.day };
+  moveIdeo(me, ideo, kind === 'oppose' || kind === 'volte' ? 0.05 : 0.025);
+  if (kind === 'volte' || kind === 'oppose') pl.flags.flipflops = (pl.flags.flipflops ?? 0) + 1;
 }
 
 function fitOf(me: Politician, ideo: Partial<Ideo>) {
@@ -108,15 +201,18 @@ export function buildInterview(s: GameState, pl: Player, mediaId: string, long =
   const n = long || media.tone === 'jeune' ? 5 : 3;
   const qs: IQuestion[] = [];
   const used = new Set<string>();
+  const openers = new Set<string>();
+  const asked = new Set(pl.askedQ ?? []);
   const addTheme = (tid: string) => {
     if (used.has(tid)) return;
     used.add(tid);
-    const th = THEME_BY_ID[tid];
-    qs.push({ id: 'q' + qs.length, text: rng.pick(th.questions), kind: 'theme', theme: tid, answers: stanceAnswers(me, tid) });
+    const g = genQuestion(s, pl, me, media, tid, jStyle, rng, openers);
+    qs.push({ id: 'q' + qs.length, text: g.text, key: g.key, kind: 'theme', theme: tid, answers: stanceAnswers(me, tid) });
   };
+  // un sujet d'actualité, puis les sujets de prédilection du média (un média de gauche parle de sujets de gauche, et inversement)
   addTheme(hotTheme(s, rng));
-  const biased = THEMES.filter((t) => t.mediaBias?.includes(mediaId));
-  if (biased.length) addTheme(rng.pick(biased).id);
+  const fav = [...mediaThemes(media), ...THEMES.filter((t) => t.mediaBias?.includes(mediaId)).map((t) => t.id)];
+  if (fav.length) addTheme(rng.pick(fav));
   // question personnelle : légitimité, casserole ou rival
   const bg = BACKGROUNDS.find((b) => b.id === me.background);
   const exposed = me.skeletons.filter((k) => k.exposed);
@@ -131,19 +227,33 @@ export function buildInterview(s: GameState, pl: Player, mediaId: string, long =
         { id: 'esquive', label: 'Changer de sujet', text: 'Les Français veulent qu\'on parle de leur vie, pas de ragots.', tag: 'Esquive', style: 'esquive' },
       ],
     });
-  } else if (bg && (me.credibilite < 62 || rng.chance(0.3)) && !me.real) {
-    const at = rng.pick(bg.attack);
+  } else if (bg && !me.real && rng.chance(me.credibilite < 62 ? 0.4 : 0.2) && bg.attack.some((_, i) => !asked.has(`perso|${bg.id}|${i}`))) {
+    // ton passé : chaque attaque ne revient pas avant longtemps
+    const free = bg.attack.map((x, i) => [x, i] as const).filter(([, i]) => !asked.has(`perso|${bg.id}|${i}`));
+    const [at, ai] = rng.pick(free);
     const rivalName = 'un patron condamné';
     qs.push({
-      id: 'q' + qs.length, kind: 'perso', text: at.q.replace('{client}', rivalName).replace('{n}', String(rng.int(40, 400))),
+      id: 'q' + qs.length, kind: 'perso', key: `perso|${bg.id}|${ai}`, text: at.q.replace('{client}', rivalName).replace('{n}', String(rng.int(40, 400))),
       answers: at.a.map((a, i) => ({ id: 'p' + i, label: ['Assumer', 'Rassurer', 'Contre-attaquer'][i] ?? 'Répondre', text: a, tag: ['Sincérité', 'Compétence', 'Attaque'][i] ?? '', style: 'perso' as const })),
     });
   } else {
     const rivals = s.fr.pres.candidates.filter((c) => c.status !== 'retire' && c.polId !== me.id).sort((a, b) => Math.abs(pollOf(s, a.polId) - pollOf(s, me.id)) - Math.abs(pollOf(s, b.polId) - pollOf(s, me.id)));
-    const rv = rivals[0]?.polId ?? 'macron';
+    // un des rivaux les plus proches, une phrase et un qualificatif jamais servis récemment
+    const RB = (questionsJson as any).rival as { templates: string[]; epithetes: string[] };
+    let rv = rivals[0]?.polId ?? 'macron';
+    let text = '';
+    let key = '';
+    for (let tries = 0; tries < 12; tries++) {
+      rv = rng.pick(rivals.slice(0, 4))?.polId ?? 'macron';
+      const ti = rng.int(0, RB.templates.length - 1);
+      const ei = rng.int(0, RB.epithetes.length - 1);
+      key = `rival|${rv}|${ti}|${ei}`;
+      text = RB.templates[ti].replace('{rival}', s.pols[rv].name).replace('{epithete}', RB.epithetes[ei]);
+      if (!asked.has(key)) break;
+    }
     const rp = s.pols[rv];
     qs.push({
-      id: 'q' + qs.length, kind: 'rival', rival: rv, text: `${rp.name} dit de vous que vous êtes « ${rng.pick(['un danger', 'une imposture', 'le candidat du chaos', 'quelqu\'un qui change d\'avis tous les matins', 'pas à la hauteur'])} ». Vous lui répondez quoi ?`,
+      id: 'q' + qs.length, kind: 'rival', rival: rv, key, text,
       answers: [
         { id: 'respect', label: 'Rester au-dessus', text: `Je respecte ${rp.name}. Je préfère parler de mon projet.`, tag: 'Hauteur', style: 'perso' },
         { id: 'attaque', label: 'Riposter fort', text: `${rp.name} a eu sa chance et a échoué. Les Français ne sont pas dupes.`, tag: 'Attaque', style: 'attaque_rival' },
@@ -152,7 +262,7 @@ export function buildInterview(s: GameState, pl: Player, mediaId: string, long =
       ],
     });
   }
-  while (qs.length < n) addTheme(rng.pick(THEMES).id);
+  for (let guard = 0; qs.length < n && guard < 40; guard++) addTheme(fav.length && rng.chance(0.65) ? rng.pick(fav) : rng.pick(THEMES).id);
   if (hostility > 0.45 && qs[0]?.kind === 'theme') {
     qs[0].answers.push({ id: 'attaque_media', label: 'Attaquer le média', text: `Votre question est un éditorial. ${media.name} a choisi son camp depuis longtemps.`, tag: 'Contre-attaque', style: 'attaque_media' });
   }
@@ -177,6 +287,8 @@ export function resolveInterview(s: GameState, pl: Player, mediaId: string, answ
   const media = s.medias[mediaId];
   const me = s.pols[pl.polId];
   const cand = candidacyOf(s, me.id);
+  // ces questions ne reviendront pas avant longtemps
+  pl.askedQ = [...(pl.askedQ ?? []), ...iv.questions.map((q) => q.key).filter((k): k is string => !!k)].slice(-200);
   const reach = media.reach / 100;
   const feedback: AnswerFeedback[] = [];
   let bestQuote = '';
@@ -209,12 +321,11 @@ export function resolveInterview(s: GameState, pl: Player, mediaId: string, answ
         const appeal = 1 - 2.6 * dist(sg.ideo, a.ideo);
         seg[sg.id] = clamp(appeal * 2.6 * (quality - 0.15) * reach * audienceW(media, sg.id), -4, 4);
       }
-      nudge(me, { seg, noto: reach * 2.2, cred: (quality - 0.5) * 4 + ((a.fit ?? 0.5) - 0.45) * 5 });
-      if ((a.fit ?? 0.5) < 0.35) {
-        moveIdeo(me, a.ideo, 0.05);
-        pl.flags.flipflops = (pl.flags.flipflops ?? 0) + 1;
-        note = 'Réponse incohérente avec ton profil : on te reproche de changer de ligne.';
-      } else if (success) note = 'Réponse claire et solide.';
+      const co = coherence(s, pl, me, q.theme!, a.id, a.ideo);
+      nudge(me, { seg, noto: reach * 2.2, cred: (quality - 0.5) * 4 + co.cred });
+      rememberPosition(s, pl, me, q.theme!, a.id, a.ideo, co.kind);
+      if (co.kind === 'volte' || co.kind === 'oppose') note = co.note;
+      else if (success) note = co.kind === 'constant' ? 'Réponse claire et solide. ' + co.note : 'Réponse claire et solide.';
       else note = 'Le fond était bon, mais tu as bafouillé.';
       if (success && (!bestQuote || R.chance(0.5))) bestQuote = a.quote ?? '';
     } else if (a.style === 'esquive') {
@@ -325,11 +436,9 @@ export function resolveSocial(s: GameState, pl: Player, platformId: string, them
     const w = (plat.aud as unknown as Record<string, number>)[sg.id] ?? 0.8;
     seg[sg.id] = clamp(appeal * 1.6 * w * Math.min(2, views / 400000) * tone.cred, -3, 3);
   }
-  nudge(me, { seg, noto: Math.min(4, views / 300000), cred: (fit - 0.45) * 3 * tone.cred });
-  if (fit < 0.35) {
-    moveIdeo(me, st.ideo, 0.04);
-    pl.flags.flipflops = (pl.flags.flipflops ?? 0) + 1;
-  }
+  const co = coherence(s, pl, me, themeId, st.id, st.ideo);
+  nudge(me, { seg, noto: Math.min(4, views / 300000), cred: co.cred * tone.cred });
+  rememberPosition(s, pl, me, themeId, st.id, st.ideo, co.kind);
   if (toneId === 'clash') pl.flags.clashes = (pl.flags.clashes ?? 0) + 1;
   const gained = Math.round(views * 0.006 * (0.5 + fit) * (toneId === 'clash' ? 0.7 : 1));
   if (pl.followers) pl.followers[platformId] = (pl.followers[platformId] ?? 0) + gained;

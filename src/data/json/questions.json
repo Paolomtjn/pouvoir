@@ -1,0 +1,1030 @@
+{
+ "_doc": "Banque de questions d'interview (retour de jeu) : pour chaque thème, des constats (c) et des questions (q) selon l'angle du média (gauche, droite, neutre). Le jeu combine une ouverture, un constat et une question, et remplit {chomage}, {inflation}, {dette}, {deficit}, {essence}, {ville}, {rival}, {media}, {annee}, {sondage} : les questions ne se répètent presque jamais. Les médias de gauche posent plutôt des questions de gauche, et inversement.",
+ "openers": {
+  "dur": [
+   "On ne va pas tourner autour du pot.",
+   "Soyons francs.",
+   "Je vais être direct.",
+   "Beaucoup de nos auditeurs vous trouvent flou.",
+   ""
+  ],
+  "neutre": [
+   "",
+   "Parlons de ce qui préoccupe les Français.",
+   "Une question que tout le monde se pose.",
+   "Commençons par l'actualité."
+  ],
+  "technique": [
+   "Regardons les chiffres.",
+   "Entrons dans le concret.",
+   "",
+   "Précisément, s'il vous plaît."
+  ],
+  "provocateur": [
+   "Allez, on vous attend au tournant.",
+   "On a ressorti vos anciennes déclarations.",
+   "Franchement ?",
+   ""
+  ],
+  "complaisant": [
+   "Nos abonnés vous posent la question.",
+   "On a récolté vos questions en ligne.",
+   "",
+   "Une question qui revient beaucoup chez les jeunes."
+  ]
+ },
+ "themesByAngle": {
+  "gauche": [
+   "pouvoir_achat",
+   "ecologie",
+   "logement",
+   "sante",
+   "ecole",
+   "travail",
+   "fiscalite",
+   "moyen_orient",
+   "egalite_fh",
+   "banlieues",
+   "retraites",
+   "grand_age",
+   "memoire"
+  ],
+  "droite": [
+   "immigration",
+   "securite",
+   "dette",
+   "fiscalite",
+   "institutions",
+   "ecole",
+   "drogues",
+   "europe",
+   "agriculture",
+   "expression",
+   "travail",
+   "banlieues"
+  ],
+  "jeune": [
+   "ecologie",
+   "tech",
+   "logement",
+   "societe",
+   "drogues",
+   "egalite_fh",
+   "expression",
+   "travail"
+  ],
+  "eco": [
+   "dette",
+   "fiscalite",
+   "tech",
+   "travail",
+   "retraites",
+   "europe"
+  ]
+ },
+ "themes": {
+  "pouvoir_achat": {
+   "gauche": {
+    "c": [
+     "Les profits du CAC 40 battent des records pendant que les salaires stagnent.",
+     "Des familles de {ville} sautent des repas pour finir le mois.",
+     "Les marges de la grande distribution explosent, les prix aussi.",
+     "Une caissière gagne en un an ce qu'un grand patron touche en une journée."
+    ],
+    "q": [
+     "Allez-vous augmenter le SMIC, oui ou non ?",
+     "Faut-il bloquer les prix des produits de première nécessité ?",
+     "Quand allez-vous indexer les salaires sur l'inflation ?",
+     "Qui doit payer : les actionnaires ou les salariés ?"
+    ]
+   },
+   "droite": {
+    "c": [
+     "Les charges écrasent les commerçants, comme à {ville}.",
+     "Le plein dépasse {essence} € le litre, et l'État encaisse les taxes.",
+     "Les Français qui travaillent ont l'impression de payer pour tout le monde.",
+     "Les petits patrons n'arrivent plus à augmenter leurs salariés à cause des charges."
+    ],
+    "q": [
+     "Allez-vous enfin baisser les taxes sur l'essence ?",
+     "Comment faire pour que le travail paie plus que l'assistanat ?",
+     "Faut-il baisser les cotisations pour augmenter le salaire net ?",
+     "L'État ne devrait-il pas commencer par réduire son propre train de vie ?"
+    ]
+   },
+   "neutre": {
+    "c": [
+     "L'inflation est à {inflation} % sur un an.",
+     "Le prix du plein atteint {essence} € le litre.",
+     "Selon un sondage, sept Français sur dix disent avoir du mal à boucler leurs fins de mois."
+    ],
+    "q": [
+     "Quelle est votre mesure numéro un pour le pouvoir d'achat ?",
+     "Concrètement, que changez-vous dès le premier mois ?",
+     "Comment financez-vous vos promesses sur le pouvoir d'achat ?"
+    ]
+   }
+  },
+  "dette": {
+   "gauche": {
+    "c": [
+     "On parle de rigueur, mais les plus riches n'ont jamais été aussi riches.",
+     "Les cadeaux fiscaux aux grandes entreprises ont creusé la dette.",
+     "Les services publics sont à l'os à cause de l'austérité."
+    ],
+    "q": [
+     "Faut-il faire payer les ultra-riches pour réduire le déficit ?",
+     "Refusez-vous toute nouvelle coupe dans les services publics ?",
+     "La dette est-elle vraiment un problème, ou un prétexte pour casser l'État social ?"
+    ]
+   },
+   "droite": {
+    "c": [
+     "La dette dépasse {dette} % du PIB et le déficit atteint {deficit} %.",
+     "La France emprunte plus cher que la Grèce.",
+     "Les agences de notation menacent encore de dégrader la France."
+    ],
+    "q": [
+     "Où coupez-vous dans les dépenses, précisément ?",
+     "Combien de fonctionnaires en moins ?",
+     "Faut-il une règle d'or pour interdire les déficits ?"
+    ]
+   },
+   "neutre": {
+    "c": [
+     "La dette publique est à {dette} % du PIB.",
+     "Le déficit atteint {deficit} % cette année.",
+     "La charge de la dette va bientôt dépasser le budget de l'Éducation."
+    ],
+    "q": [
+     "Comment comptez-vous réduire le déficit ?",
+     "Augmenter les impôts ou baisser les dépenses : que choisissez-vous ?",
+     "Quel déficit visez-vous à la fin de votre mandat ?"
+    ]
+   }
+  },
+  "retraites": {
+   "gauche": {
+    "c": [
+     "Les ouvriers meurent en moyenne sept ans plus tôt que les cadres.",
+     "La réforme des retraites a été passée au 49.3 malgré des millions de manifestants.",
+     "Des seniors au chômage attendent deux ans de plus leur pension."
+    ],
+    "q": [
+     "Abrogez-vous la réforme des retraites ?",
+     "Le retour à la retraite à 60 ans, c'est possible ?",
+     "Comment prenez-vous en compte la pénibilité ?"
+    ]
+   },
+   "droite": {
+    "c": [
+     "Le système des retraites perd des milliards chaque année.",
+     "Il y a de moins en moins d'actifs pour payer chaque retraité.",
+     "Nos voisins européens partent tous plus tard que nous."
+    ],
+    "q": [
+     "Faut-il aller jusqu'à 65 ans ?",
+     "Êtes-vous pour une part de capitalisation ?",
+     "Va-t-on supprimer les régimes spéciaux qui restent ?"
+    ]
+   },
+   "neutre": {
+    "c": [
+     "L'âge de départ est passé à 64 ans.",
+     "Le conseil d'orientation des retraites annonce un déficit durable.",
+     "Les retraites sont le premier poste de dépenses publiques."
+    ],
+    "q": [
+     "Que faites-vous de la réforme des retraites ?",
+     "Quel âge de départ défendez-vous ?",
+     "Les retraités doivent-ils participer à l'effort ?"
+    ]
+   }
+  },
+  "immigration": {
+   "gauche": {
+    "c": [
+     "Des exilés dorment encore sous les ponts de Paris.",
+     "Des milliers de travailleurs sans papiers font tourner nos restaurants et nos chantiers.",
+     "Des enfants dorment dans les rues de {ville} cet hiver."
+    ],
+    "q": [
+     "Faut-il régulariser les travailleurs sans papiers ?",
+     "L'extrême droite n'a-t-elle pas imposé son vocabulaire à tout le monde ?",
+     "Comment accueillir dignement ceux qui fuient la guerre ?"
+    ]
+   },
+   "droite": {
+    "c": [
+     "Les OQTF ne sont exécutées que dans moins de 10 % des cas.",
+     "Le regroupement familial reste un appel d'air.",
+     "Les habitants de {ville} disent ne plus reconnaître leur quartier."
+    ],
+    "q": [
+     "Êtes-vous pour un référendum sur l'immigration ?",
+     "Faut-il supprimer l'aide médicale d'État ?",
+     "Comment faites-vous appliquer les expulsions ?"
+    ]
+   },
+   "neutre": {
+    "c": [
+     "L'immigration revient dans tous les sondages parmi les premières préoccupations.",
+     "Une nouvelle loi immigration est en discussion à Bruxelles.",
+     "Les demandes d'asile ont encore augmenté cette année."
+    ],
+    "q": [
+     "Quelle est votre politique migratoire, en une phrase ?",
+     "Faut-il plus ou moins d'immigration ?",
+     "Comment réussir l'intégration ?"
+    ]
+   }
+  },
+  "securite": {
+   "gauche": {
+    "c": [
+     "Les violences policières reviennent dans l'actualité.",
+     "Les quartiers populaires se sentent abandonnés par les services publics.",
+     "La prévention a été sacrifiée au profit de la répression."
+    ],
+    "q": [
+     "Faut-il réformer la police ?",
+     "La sécurité, ça passe aussi par l'école et l'emploi, non ?",
+     "Faut-il interdire certaines armes aux policiers ?"
+    ]
+   },
+   "droite": {
+    "c": [
+     "Encore une attaque au couteau ce week-end, cette fois à {ville}.",
+     "Le trafic de drogue gangrène des villes moyennes.",
+     "Les policiers se sentent abandonnés par la justice."
+    ],
+    "q": [
+     "Qu'est-ce que vous changez, concrètement ?",
+     "Faut-il des peines planchers ?",
+     "Faut-il construire plus de prisons ?"
+    ]
+   },
+   "neutre": {
+    "c": [
+     "Les chiffres de la délinquance sont en hausse dans plusieurs départements.",
+     "Un fait divers à {ville} relance le débat sur la sécurité.",
+     "Les Français placent la sécurité parmi leurs priorités."
+    ],
+    "q": [
+     "Quelle est votre priorité pour la sécurité ?",
+     "Plus de policiers, ou une autre organisation ?",
+     "Comment rétablir la confiance entre la police et la population ?"
+    ]
+   }
+  },
+  "ecologie": {
+   "gauche": {
+    "c": [
+     "Les étés deviennent invivables, encore 40 degrés à {ville} cette année.",
+     "Les plus riches polluent beaucoup plus que les autres.",
+     "Les objectifs climatiques de la France ne sont pas tenus."
+    ],
+    "q": [
+     "Faut-il interdire les jets privés ?",
+     "Êtes-vous prêt à taxer les grands pollueurs ?",
+     "Quand la France sortira-t-elle des énergies fossiles ?"
+    ]
+   },
+   "droite": {
+    "c": [
+     "Les normes écologiques étranglent les agriculteurs et les industriels.",
+     "Les zones à faibles émissions chassent les classes populaires des centres-villes.",
+     "Les Français n'en peuvent plus de l'écologie punitive."
+    ],
+    "q": [
+     "Faut-il supprimer les zones à faibles émissions ?",
+     "Le nucléaire n'est-il pas la vraie solution écologique ?",
+     "Allez-vous en finir avec l'écologie punitive ?"
+    ]
+   },
+   "neutre": {
+    "c": [
+     "Une nouvelle canicule frappe le pays.",
+     "Le prix de l'électricité a fortement augmenté.",
+     "L'Europe veut interdire les voitures thermiques en 2035."
+    ],
+    "q": [
+     "Quelle est votre mesure phare pour le climat ?",
+     "Nucléaire ou renouvelables : que choisissez-vous ?",
+     "Faut-il maintenir la fin des voitures thermiques en 2035 ?"
+    ]
+   }
+  },
+  "europe": {
+   "gauche": {
+    "c": [
+     "L'Europe impose l'austérité aux peuples.",
+     "Les traités européens bloquent toute politique de gauche.",
+     "L'Europe des marchés a oublié l'Europe sociale."
+    ],
+    "q": [
+     "Faut-il désobéir aux traités européens ?",
+     "Pour une Europe sociale, vous commencez par quoi ?",
+     "Faut-il un salaire minimum européen ?"
+    ]
+   },
+   "droite": {
+    "c": [
+     "Bruxelles décide de plus en plus à la place des Français.",
+     "Les normes européennes asphyxient nos agriculteurs.",
+     "La France paie plus à l'Europe qu'elle ne reçoit."
+    ],
+    "q": [
+     "Faut-il rendre des pouvoirs aux nations ?",
+     "Êtes-vous pour la primauté du droit français sur le droit européen ?",
+     "Faut-il renégocier notre contribution au budget européen ?"
+    ]
+   },
+   "neutre": {
+    "c": [
+     "Les élections européennes approchent.",
+     "L'Union européenne doit s'élargir à l'Ukraine et aux Balkans.",
+     "L'Europe est divisée sur la défense commune."
+    ],
+    "q": [
+     "Plus ou moins d'Europe ?",
+     "Êtes-vous pour une défense européenne commune ?",
+     "Faut-il élargir l'Union européenne ?"
+    ]
+   }
+  },
+  "ukraine": {
+   "gauche": {
+    "c": [
+     "Les dépenses militaires explosent pendant que les hôpitaux ferment.",
+     "La guerre en Ukraine dure depuis des années.",
+     "Certains plaident pour une négociation sous l'égide de l'ONU."
+    ],
+    "q": [
+     "Faut-il pousser à une négociation de paix ?",
+     "Doit-on vraiment augmenter autant le budget des armées ?",
+     "Faut-il taxer les profits des marchands d'armes ?"
+    ]
+   },
+   "droite": {
+    "c": [
+     "La Russie menace directement l'Europe.",
+     "L'armée française manque de munitions.",
+     "Nos alliés américains se désengagent."
+    ],
+    "q": [
+     "Faut-il envoyer des soldats français en Ukraine ?",
+     "Faut-il rétablir le service militaire ?",
+     "Jusqu'où augmenter le budget de la défense ?"
+    ]
+   },
+   "neutre": {
+    "c": [
+     "Les combats se poursuivent dans l'est de l'Ukraine.",
+     "Les Européens débattent de nouvelles sanctions contre la Russie.",
+     "Le coût du soutien à l'Ukraine fait débat."
+    ],
+    "q": [
+     "Quelle est votre position sur la guerre en Ukraine ?",
+     "Faut-il continuer à livrer des armes ?",
+     "Parleriez-vous à Vladimir Poutine ?"
+    ]
+   }
+  },
+  "moyen_orient": {
+   "gauche": {
+    "c": [
+     "La situation humanitaire au Proche-Orient est catastrophique.",
+     "Des ONG dénoncent des crimes de guerre.",
+     "Les appels au cessez-le-feu se multiplient dans le monde."
+    ],
+    "q": [
+     "Faut-il reconnaître l'État de Palestine ?",
+     "Faut-il suspendre les ventes d'armes ?",
+     "La France a-t-elle été trop silencieuse ?"
+    ]
+   },
+   "droite": {
+    "c": [
+     "Le terrorisme islamiste reste une menace.",
+     "Le détroit d'Ormuz est sous tension et le pétrole flambe.",
+     "L'antisémitisme explose en France."
+    ],
+    "q": [
+     "Comment protéger les Français de la menace terroriste ?",
+     "Faut-il durcir le ton face à l'Iran ?",
+     "Comment lutter contre l'antisémitisme ?"
+    ]
+   },
+   "neutre": {
+    "c": [
+     "Le Moyen-Orient s'embrase à nouveau.",
+     "Le prix du baril dépend des tensions dans le Golfe.",
+     "Les diplomates européens cherchent une sortie de crise."
+    ],
+    "q": [
+     "Quelle doit être la position de la France au Moyen-Orient ?",
+     "La France peut-elle encore peser dans la région ?",
+     "Que feriez-vous face à une crise dans le détroit d'Ormuz ?"
+    ]
+   }
+  },
+  "ecole": {
+   "gauche": {
+    "c": [
+     "Il manque des enseignants dans des milliers de classes.",
+     "Les inégalités scolaires sont parmi les plus fortes d'Europe.",
+     "Les profs sont payés moins que leurs voisins européens."
+    ],
+    "q": [
+     "Allez-vous augmenter les salaires des enseignants ?",
+     "Faut-il moins d'élèves par classe ?",
+     "Que faites-vous pour l'école des quartiers populaires ?"
+    ]
+   },
+   "droite": {
+    "c": [
+     "Le niveau en maths s'effondre dans les classements internationaux.",
+     "Des enseignants sont menacés pour avoir fait leur métier.",
+     "L'autorité a disparu de beaucoup d'établissements."
+    ],
+    "q": [
+     "Faut-il imposer l'uniforme à l'école ?",
+     "Comment rétablir l'autorité des professeurs ?",
+     "Faut-il revenir aux fondamentaux : lire, écrire, compter ?"
+    ]
+   },
+   "neutre": {
+    "c": [
+     "La rentrée s'est faite avec des postes non pourvus.",
+     "Les résultats des élèves français inquiètent.",
+     "Le harcèlement scolaire touche un élève sur dix."
+    ],
+    "q": [
+     "Quelle est votre priorité pour l'école ?",
+     "Comment rendre le métier d'enseignant attractif ?",
+     "Comment lutter contre le harcèlement scolaire ?"
+    ]
+   }
+  },
+  "sante": {
+   "gauche": {
+    "c": [
+     "Les urgences ferment la nuit faute de soignants.",
+     "Les déserts médicaux s'étendent, comme autour de {ville}.",
+     "Les soignants sont épuisés et mal payés."
+    ],
+    "q": [
+     "Faut-il obliger les médecins à s'installer dans les déserts médicaux ?",
+     "Combien de soignants en plus, et quand ?",
+     "Faut-il en finir avec la tarification à l'activité ?"
+    ]
+   },
+   "droite": {
+    "c": [
+     "L'hôpital croule sous la bureaucratie.",
+     "La fraude sociale coûte des milliards.",
+     "Les dépenses de santé explosent sans meilleurs résultats."
+    ],
+    "q": [
+     "Faut-il supprimer des postes administratifs à l'hôpital ?",
+     "Comment lutter contre la fraude à la carte Vitale ?",
+     "Faut-il plus de place pour le privé ?"
+    ]
+   },
+   "neutre": {
+    "c": [
+     "Trouver un médecin traitant devient un parcours du combattant.",
+     "L'hôpital public traverse une crise profonde.",
+     "Le budget de la Sécurité sociale est en déficit."
+    ],
+    "q": [
+     "Comment sauver l'hôpital ?",
+     "Que faites-vous contre les déserts médicaux ?",
+     "Faut-il augmenter les franchises médicales ?"
+    ]
+   }
+  },
+  "institutions": {
+   "gauche": {
+    "c": [
+     "Le 49.3 a été utilisé des dizaines de fois.",
+     "Les Français ne se sentent plus représentés.",
+     "Le président concentre tous les pouvoirs."
+    ],
+    "q": [
+     "Faut-il passer à une VIe République ?",
+     "Faut-il supprimer le 49.3 ?",
+     "Êtes-vous pour le référendum d'initiative citoyenne ?"
+    ]
+   },
+   "droite": {
+    "c": [
+     "Le gouvernement est à la merci d'une motion de censure.",
+     "Le Conseil constitutionnel censure les lois votées par les élus.",
+     "Le pays est devenu ingouvernable."
+    ],
+    "q": [
+     "Faut-il plus de référendums ?",
+     "Faut-il limiter le pouvoir des juges ?",
+     "Faut-il dissoudre l'Assemblée ?"
+    ]
+   },
+   "neutre": {
+    "c": [
+     "L'abstention a atteint des records aux dernières élections.",
+     "L'Assemblée n'a pas de majorité.",
+     "La confiance dans les institutions est au plus bas."
+    ],
+    "q": [
+     "Faut-il changer le mode de scrutin ?",
+     "Faut-il introduire la proportionnelle ?",
+     "Comment redonner envie de voter ?"
+    ]
+   }
+  },
+  "societe": {
+   "gauche": {
+    "c": [
+     "Les droits des femmes reculent dans plusieurs pays.",
+     "Les discriminations restent fortes à l'embauche.",
+     "La fin de vie reste un débat bloqué."
+    ],
+    "q": [
+     "Êtes-vous pour une loi sur l'aide à mourir ?",
+     "Que faites-vous contre les discriminations ?",
+     "Faut-il inscrire de nouveaux droits dans la Constitution ?"
+    ]
+   },
+   "droite": {
+    "c": [
+     "La famille traditionnelle est remise en cause.",
+     "La laïcité est contestée dans certaines écoles.",
+     "Le wokisme s'installe à l'université."
+    ],
+    "q": [
+     "La laïcité est-elle menacée ?",
+     "Faut-il une politique nataliste ?",
+     "Faut-il interdire le voile à l'université ?"
+    ]
+   },
+   "neutre": {
+    "c": [
+     "Le débat sur la fin de vie revient au Parlement.",
+     "La natalité est au plus bas depuis la guerre.",
+     "La société française semble de plus en plus fracturée."
+    ],
+    "q": [
+     "Quelle est votre position sur la fin de vie ?",
+     "Que faire face à la baisse de la natalité ?",
+     "Comment recoudre une société fracturée ?"
+    ]
+   }
+  },
+  "tech": {
+   "gauche": {
+    "c": [
+     "Les géants du numérique ne paient presque pas d'impôts en France.",
+     "L'intelligence artificielle menace des milliers d'emplois.",
+     "Les plateformes exploitent les livreurs."
+    ],
+    "q": [
+     "Faut-il taxer les géants du numérique ?",
+     "Comment protéger les travailleurs face à l'IA ?",
+     "Faut-il donner un vrai statut aux livreurs ?"
+    ]
+   },
+   "droite": {
+    "c": [
+     "La France rate le virage de l'intelligence artificielle.",
+     "Nos start-up partent aux États-Unis faute de financement.",
+     "Trop de régulation tue l'innovation."
+    ],
+    "q": [
+     "Comment faire de la France une puissance de l'IA ?",
+     "Faut-il moins réguler pour innover ?",
+     "Comment garder nos talents ?"
+    ]
+   },
+   "neutre": {
+    "c": [
+     "L'IA générative bouleverse le travail.",
+     "Les écrans prennent une place énorme dans la vie des enfants.",
+     "Les cyberattaques contre les hôpitaux se multiplient."
+    ],
+    "q": [
+     "Faut-il encadrer l'intelligence artificielle ?",
+     "Faut-il interdire les réseaux sociaux aux moins de 15 ans ?",
+     "Comment protéger la France des cyberattaques ?"
+    ]
+   }
+  },
+  "agriculture": {
+   "gauche": {
+    "c": [
+     "Les agriculteurs se suicident faute de revenus décents.",
+     "La grande distribution écrase les prix payés aux producteurs.",
+     "Les pesticides empoisonnent les sols et les riverains."
+    ],
+    "q": [
+     "Faut-il des prix planchers pour les agriculteurs ?",
+     "Faut-il interdire le glyphosate ?",
+     "Comment sortir de l'agriculture intensive ?"
+    ]
+   },
+   "droite": {
+    "c": [
+     "Les normes et la paperasse étranglent nos paysans.",
+     "Le traité avec le Mercosur menace nos éleveurs.",
+     "La France perd sa souveraineté alimentaire."
+    ],
+    "q": [
+     "Faut-il refuser le Mercosur ?",
+     "Allez-vous supprimer des normes agricoles ?",
+     "Comment retrouver notre souveraineté alimentaire ?"
+    ]
+   },
+   "neutre": {
+    "c": [
+     "La colère agricole revient sur les routes.",
+     "Le Salon de l'agriculture approche.",
+     "Le nombre d'agriculteurs ne cesse de baisser."
+    ],
+    "q": [
+     "Que dites-vous aux agriculteurs en colère ?",
+     "Comment assurer le renouvellement des générations agricoles ?",
+     "Faut-il plus de protections à nos frontières ?"
+    ]
+   }
+  },
+  "logement": {
+   "gauche": {
+    "c": [
+     "Des centaines de milliers de personnes sont mal logées.",
+     "Les loyers flambent dans les grandes villes, comme à {ville}.",
+     "Des logements restent vides pendant que des familles dorment dehors."
+    ],
+    "q": [
+     "Faut-il encadrer les loyers partout ?",
+     "Faut-il réquisitionner les logements vides ?",
+     "Combien de logements sociaux en plus ?"
+    ]
+   },
+   "droite": {
+    "c": [
+     "Les normes empêchent de construire.",
+     "Les propriétaires sont découragés par les impayés.",
+     "Les squatteurs sont mieux protégés que les propriétaires."
+    ],
+    "q": [
+     "Comment relancer la construction ?",
+     "Faut-il faciliter l'expulsion des squatteurs ?",
+     "Faut-il alléger les règles pour les propriétaires ?"
+    ]
+   },
+   "neutre": {
+    "c": [
+     "La crise du logement s'aggrave.",
+     "Les jeunes n'arrivent plus à acheter.",
+     "Les mises en chantier sont au plus bas."
+    ],
+    "q": [
+     "Quelle est votre solution à la crise du logement ?",
+     "Comment aider les jeunes à se loger ?",
+     "Faut-il construire plus, ou mieux répartir ?"
+    ]
+   }
+  },
+  "travail": {
+   "gauche": {
+    "c": [
+     "Les contrats précaires se multiplient.",
+     "Des salariés de {ville} perdent leur emploi pour une délocalisation.",
+     "La souffrance au travail explose."
+    ],
+    "q": [
+     "Faut-il passer à la semaine de 32 heures ?",
+     "Faut-il interdire les licenciements boursiers ?",
+     "Comment lutter contre la précarité ?"
+    ]
+   },
+   "droite": {
+    "c": [
+     "Des centaines de milliers d'emplois ne sont pas pourvus.",
+     "Le chômage est à {chomage} % malgré les offres d'emploi.",
+     "Les Français ne veulent plus travailler, disent certains patrons."
+    ],
+    "q": [
+     "Faut-il durcir les règles de l'assurance chômage ?",
+     "Faut-il supprimer les 35 heures ?",
+     "Comment remettre les gens au travail ?"
+    ]
+   },
+   "neutre": {
+    "c": [
+     "Le chômage est à {chomage} %.",
+     "Le télétravail a changé le rapport au travail.",
+     "L'industrie française continue de perdre des usines."
+    ],
+    "q": [
+     "Quelle est votre priorité pour l'emploi ?",
+     "Comment réindustrialiser la France ?",
+     "Faut-il réformer l'assurance chômage ?"
+    ]
+   }
+  },
+  "fiscalite": {
+   "gauche": {
+    "c": [
+     "Les 500 plus grandes fortunes ont doublé leur patrimoine.",
+     "L'impôt sur la fortune a été supprimé.",
+     "L'évasion fiscale coûte des dizaines de milliards."
+    ],
+    "q": [
+     "Faut-il rétablir l'ISF ?",
+     "Êtes-vous pour la taxe Zucman sur les milliardaires ?",
+     "Comment lutter contre l'évasion fiscale ?"
+    ]
+   },
+   "droite": {
+    "c": [
+     "La France a les impôts les plus élevés d'Europe.",
+     "Les classes moyennes paient pour tout.",
+     "Les droits de succession sont confiscatoires."
+    ],
+    "q": [
+     "Allez-vous baisser les impôts ?",
+     "Faut-il supprimer les droits de succession ?",
+     "Faut-il baisser l'impôt des entreprises ?"
+    ]
+   },
+   "neutre": {
+    "c": [
+     "Le débat sur la justice fiscale revient.",
+     "Le budget doit trouver des milliards d'économies.",
+     "Les Français jugent l'impôt injuste."
+    ],
+    "q": [
+     "Qui doit payer plus d'impôts ?",
+     "Quel impôt baisseriez-vous en premier ?",
+     "Faut-il une grande réforme fiscale ?"
+    ]
+   }
+  },
+  "drogues": {
+   "gauche": {
+    "c": [
+     "La guerre contre la drogue est un échec partout.",
+     "Les consommateurs remplissent les prisons.",
+     "Plusieurs pays ont légalisé le cannabis."
+    ],
+    "q": [
+     "Faut-il légaliser le cannabis ?",
+     "Faut-il des salles de consommation encadrées ?",
+     "La répression fonctionne-t-elle ?"
+    ]
+   },
+   "droite": {
+    "c": [
+     "Le narcotrafic fait régner la terreur dans des quartiers entiers.",
+     "Les règlements de comptes se multiplient à {ville}.",
+     "La cocaïne inonde le pays."
+    ],
+    "q": [
+     "Faut-il traiter le narcotrafic comme du terrorisme ?",
+     "Faut-il punir les consommateurs ?",
+     "Faut-il envoyer l'armée dans certains quartiers ?"
+    ]
+   },
+   "neutre": {
+    "c": [
+     "Le trafic de drogue ne cesse d'augmenter.",
+     "Une saisie record a eu lieu dans un port français.",
+     "La consommation de cocaïne a doublé en dix ans."
+    ],
+    "q": [
+     "Quelle est votre politique face aux drogues ?",
+     "Légaliser ou réprimer ?",
+     "Comment démanteler les réseaux ?"
+    ]
+   }
+  },
+  "grand_age": {
+   "gauche": {
+    "c": [
+     "Des Ehpad privés font du profit sur nos aînés.",
+     "Les aides à domicile sont payées une misère.",
+     "Des personnes âgées meurent seules."
+    ],
+    "q": [
+     "Faut-il nationaliser les Ehpad ?",
+     "Comment revaloriser les aides à domicile ?",
+     "Faut-il une vraie branche autonomie financée ?"
+    ]
+   },
+   "droite": {
+    "c": [
+     "Le coût de la dépendance va exploser.",
+     "Les familles s'épuisent à s'occuper de leurs parents.",
+     "La solidarité familiale doit être encouragée."
+    ],
+    "q": [
+     "Faut-il aider fiscalement les familles qui gardent leurs parents ?",
+     "Qui doit payer la dépendance ?",
+     "Faut-il une assurance dépendance obligatoire ?"
+    ]
+   },
+   "neutre": {
+    "c": [
+     "La France vieillit très vite.",
+     "Le scandale des Ehpad a marqué les esprits.",
+     "Le nombre de personnes dépendantes va doubler."
+    ],
+    "q": [
+     "Comment bien vieillir en France ?",
+     "Que faites-vous pour les Ehpad ?",
+     "Comment financer la dépendance ?"
+    ]
+   }
+  },
+  "egalite_fh": {
+   "gauche": {
+    "c": [
+     "Les femmes gagnent encore moins que les hommes à poste égal.",
+     "Une femme meurt tous les trois jours sous les coups de son conjoint.",
+     "Les violences sexuelles restent souvent impunies."
+    ],
+    "q": [
+     "Faut-il sanctionner les entreprises qui ne respectent pas l'égalité salariale ?",
+     "Combien de milliards contre les violences faites aux femmes ?",
+     "Faut-il changer la définition du viol ?"
+    ]
+   },
+   "droite": {
+    "c": [
+     "Certains quartiers deviennent des zones interdites aux femmes.",
+     "Le harcèlement de rue explose.",
+     "La sécurité des femmes passe par la fermeté."
+    ],
+    "q": [
+     "Comment protéger les femmes dans la rue ?",
+     "Faut-il expulser les étrangers coupables de violences ?",
+     "Faut-il des peines plus lourdes pour le harcèlement ?"
+    ]
+   },
+   "neutre": {
+    "c": [
+     "L'égalité entre les femmes et les hommes progresse lentement.",
+     "Les féminicides restent nombreux.",
+     "Peu de femmes dirigent de grandes entreprises."
+    ],
+    "q": [
+     "Que faites-vous pour l'égalité femmes-hommes ?",
+     "Comment lutter contre les féminicides ?",
+     "Faut-il des quotas ?"
+    ]
+   }
+  },
+  "memoire": {
+   "gauche": {
+    "c": [
+     "La France n'a jamais vraiment regardé son passé colonial en face.",
+     "Les descendants de colonisés attendent une reconnaissance.",
+     "L'histoire de l'esclavage est mal enseignée."
+    ],
+    "q": [
+     "La France doit-elle s'excuser pour la colonisation ?",
+     "Faut-il débaptiser certaines rues ?",
+     "Faut-il restituer les œuvres pillées ?"
+    ]
+   },
+   "droite": {
+    "c": [
+     "On demande sans cesse à la France de se repentir.",
+     "Des statues sont déboulonnées au nom de la mémoire.",
+     "L'histoire de France est réécrite."
+    ],
+    "q": [
+     "Faut-il en finir avec la repentance ?",
+     "Faut-il protéger les statues et les monuments ?",
+     "Comment transmettre la fierté française ?"
+    ]
+   },
+   "neutre": {
+    "c": [
+     "Un nouveau débat mémoriel agite le pays.",
+     "Le passé colonial divise toujours.",
+     "Les commémorations rassemblent de moins en moins."
+    ],
+    "q": [
+     "Quelle place pour la mémoire dans la politique ?",
+     "Comment apaiser les guerres de mémoire ?",
+     "Faut-il reconnaître de nouveaux crimes historiques ?"
+    ]
+   }
+  },
+  "banlieues": {
+   "gauche": {
+    "c": [
+     "Les quartiers populaires cumulent chômage et discriminations.",
+     "Les services publics ont déserté les banlieues.",
+     "Les contrôles au faciès restent une réalité."
+    ],
+    "q": [
+     "Faut-il un plan Marshall pour les banlieues ?",
+     "Faut-il des récépissés lors des contrôles d'identité ?",
+     "Comment ramener les services publics dans les quartiers ?"
+    ]
+   },
+   "droite": {
+    "c": [
+     "Des quartiers échappent à la loi de la République.",
+     "Les émeutes ont coûté des centaines de millions.",
+     "Des milliards ont été dépensés sans résultat."
+    ],
+    "q": [
+     "Comment reprendre le contrôle des quartiers ?",
+     "Faut-il supprimer les aides aux familles des émeutiers ?",
+     "La politique de la ville a-t-elle échoué ?"
+    ]
+   },
+   "neutre": {
+    "c": [
+     "Les quartiers prioritaires restent à l'écart.",
+     "Un nouveau plan pour les banlieues est annoncé.",
+     "La jeunesse des quartiers se sent oubliée."
+    ],
+    "q": [
+     "Que proposez-vous pour les banlieues ?",
+     "Comment éviter de nouvelles émeutes ?",
+     "Comment donner sa chance à la jeunesse des quartiers ?"
+    ]
+   }
+  },
+  "expression": {
+   "gauche": {
+    "c": [
+     "Les fausses informations circulent librement sur les réseaux.",
+     "Les milliardaires rachètent les médias.",
+     "La haine en ligne vise surtout les minorités."
+    ],
+    "q": [
+     "Faut-il limiter la concentration des médias ?",
+     "Faut-il mieux réguler les réseaux sociaux ?",
+     "Les grandes plateformes doivent-elles être tenues responsables ?"
+    ]
+   },
+   "droite": {
+    "c": [
+     "On ne peut plus rien dire sans être lynché sur les réseaux.",
+     "La censure progresse au nom du politiquement correct.",
+     "Certaines chaînes sont menacées pour leurs opinions."
+    ],
+    "q": [
+     "La liberté d'expression est-elle menacée en France ?",
+     "Faut-il défendre la liberté totale sur les réseaux ?",
+     "L'Arcom a-t-elle trop de pouvoir ?"
+    ]
+   },
+   "neutre": {
+    "c": [
+     "Les réseaux sociaux jouent un rôle énorme dans les campagnes électorales.",
+     "Le débat public est de plus en plus violent.",
+     "La confiance dans les médias est au plus bas."
+    ],
+    "q": [
+     "Les réseaux sociaux sont-ils devenus dangereux pour la démocratie ?",
+     "Faut-il interdire l'anonymat en ligne ?",
+     "Comment lutter contre les fausses informations ?"
+    ]
+   }
+  }
+ },
+ "rival": {
+  "templates": [
+   "{rival} dit de vous que vous êtes « {epithete} ». Vous lui répondez quoi ?",
+   "Ce matin, {rival} vous a traité de « {epithete} ». Votre réponse ?",
+   "Dans son dernier livre, {rival} vous décrit comme « {epithete} ». Ça vous fait quoi ?",
+   "{rival} affirme que vous serez « {epithete} » si vous arrivez au pouvoir. Que lui dites-vous ?",
+   "Sur les réseaux, {rival} vous qualifie de « {epithete} ». On vous écoute.",
+   "{rival} assure que les Français vous voient comme « {epithete} ». Il a tort ?"
+  ],
+  "epithetes": [
+   "un danger",
+   "une imposture",
+   "le candidat du chaos",
+   "quelqu'un qui change d'avis tous les matins",
+   "pas à la hauteur",
+   "un apprenti sorcier",
+   "un champion des promesses",
+   "le candidat des riches",
+   "un démagogue",
+   "un amateur",
+   "un pyromane",
+   "le roi du buzz",
+   "déconnecté des Français",
+   "une girouette",
+   "dangereux pour la démocratie"
+  ]
+ }
+}

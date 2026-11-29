@@ -398,6 +398,8 @@ export interface Player {
   quotes?: { day: number; text: string; by: string }[]; // musée des petites phrases (2A-42)
   stats2?: Record<string, number>; // statistiques de carrière (2K-06)
   prologue?: { step: number; log: string[]; done?: boolean }; // 2B-16
+  positions?: Record<string, { stance: string; day: number }>; // ce que tu as déjà dit sur chaque thème (ton profil se construit ainsi)
+  askedQ?: string[]; // questions d'interview déjà posées (pour ne pas les répéter)
 }
 
 /** Les métiers jouables (2B). */

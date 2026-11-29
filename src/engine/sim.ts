@@ -11,7 +11,7 @@ import { dailyV2, migrate } from './v2';
 import { BALANCE } from '../data/balance';
 import { normAvatar } from './style';
 import { OUTFIT_BY_ID } from '../data/style';
-import { resolveInterview, resolveSocial, resolveDebate, mirrorDebate } from './media';
+import { resolveInterview, resolveSocial, resolveDebate, mirrorDebate, coherence, rememberPosition } from './media';
 
 export const pvpKey = (s: GameState, a: string, b: string) => `${s.day}|${[a, b].sort().join('|')}`;
 import { THEME_BY_ID } from '../data/themes';
@@ -649,15 +649,17 @@ function doAct(s: GameState, pl: Player, act: string, target?: string, extra?: a
       nudge(me, { seg, noto: 0.8 });
       currentsReact(s, pl, st.ideo, 0.5);
       if (act === 'allocution') microTrottoir(s, pl, `l'allocution sur ${th.name.toLowerCase()}`, seg);
-      const fit = 1 - dist(me.ideo, st.ideo) * 2.3;
-      if (fit < 0.35) nudge(me, { cred: -2 });
+      // ton profil se construit avec tes annonces : on ne te reproche que les vrais revirements
+      const co = coherence(s, pl, me, th.id, st.id, st.ideo);
+      if (co.cred) nudge(me, { cred: co.cred });
+      rememberPosition(s, pl, me, th.id, st.id, st.ideo, co.kind);
       if (act === 'allocution') {
         const tot = Object.values(seg).reduce((x, y) => x + y, 0);
         c.approval = clamp(c.approval + tot * 0.12 + (me.stats.eloquence - 60) / 40, 1, 97);
       }
       fatigue(3);
       addNews(s, c.id, `${me.name} : « ${st.quote} »`, act === 'allocution' ? 'gouvernement' : 'campagne', act === 'allocution' ? 'TF1' : undefined);
-      return { ok: true, text: `Ton annonce « ${st.quote} » fait les titres.${fit < 0.35 ? ' Tes soutiens sont surpris par ce virage.' : ''}` };
+      return { ok: true, text: `Ton annonce « ${st.quote} » fait les titres.${co.kind === 'volte' || co.kind === 'oppose' ? ' ' + co.note : ''}` };
     }
     case 'dossier': {
       const th = THEME_BY_ID[target ?? 'dette'];
