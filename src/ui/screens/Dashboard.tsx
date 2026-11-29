@@ -1,0 +1,142 @@
+import { useGame, useMe } from '../../store';
+import { blockers } from '../../engine/sim';
+import { candidacyOf, fmtDay, isHeadOfState, latestPoll, pollOf } from '../../engine/core';
+import { ideoLabel } from '../../engine/ideology';
+import { PolPortrait, Signed, Stat, LineChart, democracyLabel, money, shortName, visible } from '../components';
+import { useUI } from '../uiState';
+import { expectedParrainages } from '../../engine/politics';
+
+export default function Dashboard() {
+  const ctx = useMe()!;
+  const setTab = useGame((x) => x.setTab);
+  const setUI = useUI((x) => x.set);
+  const { s, pl, pol, country, party } = ctx;
+  const chef = isHeadOfState(s, pl);
+  const block = blockers(s, pl);
+  const fr = country.id === '250';
+  const P = s.fr.pres;
+  const cand = candidacyOf(s, pol.id);
+  const lp = latestPoll(s);
+  const top = lp ? Object.entries(lp.scores).sort((a, b) => b[1] - a[1]).slice(0, 7).map(([id]) => id) : [];
+  const t1 = s.polls.filter((p) => p.kind === 'T1');
+  const series = top.map((id) => {
+    const c = P.candidates.find((k) => k.polId === id);
+    return { id, name: shortName(s.pols[id].name), color: id === pol.id ? '#f0d27a' : visible((c && s.parties[c.partyId]?.color) || '#888'), pts: t1.filter((p) => p.scores[id] !== undefined).slice(-40).map((p) => [p.day, p.scores[id]] as [number, number]) };
+  });
+  const days: [number, number] = [t1.length ? t1[Math.max(0, t1.length - 40)].day : 0, Math.max(1, s.day)];
+  const g = s.govs[country.id];
+  const demo = democracyLabel(country.democracy);
+  return (
+    <div className="fadein">
+      <div className="row" style={{ marginBottom: 18, gap: 16 }}>
+        <PolPortrait s={s} p={pol} size={76} />
+        <div>
+          <h1 style={{ fontSize: 28 }}>{pol.name}</h1>
+          <div className="row wrap" style={{ gap: 6, marginTop: 6 }}>
+            <span className="chip gold">{chef ? country.leaderTitle : pol.role}</span>
+            {party && <span className="chip"><span className="dot" style={{ background: party.color }} />{party.name}</span>}
+            <span className="chip">{ideoLabel(pol.ideo)}</span>
+            <span className="chip">{country.name}</span>
+          </div>
+        </div>
+      </div>
+
+      {block.length > 0 && (
+        <div className="card hl" style={{ marginBottom: 14 }}>
+          <h3>⚠️ Ça ne peut pas attendre</h3>
+          {block.slice(0, 5).map((m) => (
+            <div key={m.id} className="li click" onClick={() => { setUI({ selMsg: m.id }); setTab(m.kind === 'debate' ? 'debat' : 'inbox'); }}>
+              <b className="ellipsis">{m.subject}</b>
+              <span className="right muted small">{m.from}</span>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <div className="grid g3">
+        <div className="card">
+          <h3>Ton image</h3>
+          <Stat label="Notoriété" v={pol.notoriete} />
+          <Signed label="Bonne opinion" v={pol.sympathie} />
+          <Stat label="Crédibilité" v={pol.credibilite} />
+          <Stat label="Fatigue" v={pol.fatigue} color={pol.fatigue > 70 ? 'var(--red)' : 'var(--blue)'} />
+          {party && <Stat label="Cohésion parti" v={party.cohesion} />}
+        </div>
+        {chef ? (
+          <div className="card">
+            <h3>{country.name}</h3>
+            <Stat label="Popularité" v={country.approval} suffix=" %" />
+            <div className="stat"><span className="muted">Croissance</span><span /><b className={country.growth >= 1 ? 'good' : 'bad'}>{country.growth.toFixed(1)}%</b></div>
+            <div className="stat"><span className="muted">Chômage</span><span /><b>{country.unemployment.toFixed(1)}%</b></div>
+            <div className="stat"><span className="muted">Inflation</span><span /><b>{country.inflation.toFixed(1)}%</b></div>
+            <div className="stat"><span className="muted">Déficit</span><span /><b className={country.deficit > 3 ? 'bad' : 'good'}>{country.deficit.toFixed(1)}%</b></div>
+            {g?.mods && <Stat label="Tension sociale" v={g.mods.tension} color={g.mods.tension > 60 ? 'var(--red)' : 'var(--orange)'} />}
+            <div className="stat"><span className="muted">Régime</span><span /><b style={{ color: demo.c, fontSize: 11 }}>{demo.t}</b></div>
+          </div>
+        ) : fr ? (
+          <div className="card">
+            <h3>Présidentielle 2027</h3>
+            <p className="small">1er tour : <b>{fmtDay(s, P.round1, true)}</b> {s.day < P.round1 && <span className="chip gold">J-{P.round1 - s.day}</span>}</p>
+            <p className="small" style={{ marginTop: 6 }}>Parrainages : du {fmtDay(s, P.parrOpen)} au {fmtDay(s, P.parrClose)}</p>
+            <div className="sep" />
+            {cand ? (
+              <>
+                <p>Intentions de vote : <b className="gold" style={{ fontSize: 22 }}>{pollOf(s, pol.id)} %</b></p>
+                <p className="small muted" style={{ marginTop: 6 }}>{P.phase === 'precampagne' ? `Promesses de parrainages : ${cand.promesses}. Estimation à la clôture : ~${Math.round(expectedParrainages(s, cand))}.` : `Parrainages validés : ${cand.parrainages} / 500`}</p>
+              </>
+            ) : (
+              <>
+                <p className="muted small">Tu n'es pas (encore) candidat·e.</p>
+                {s.day < P.parrClose && <button className="btn sm primary" style={{ marginTop: 8 }} onClick={() => setTab('campagne')}>Se déclarer candidat·e</button>}
+              </>
+            )}
+          </div>
+        ) : (
+          <div className="card">
+            <h3>{country.name}</h3>
+            <p className="small">{country.leaderTitle} : <b>{country.leader}</b></p>
+            {country.nextElection && <p className="small" style={{ marginTop: 6 }}>Prochaines élections : <b>{country.nextElection.split('-').reverse().join('/')}</b></p>}
+            <p className="small muted" style={{ marginTop: 6 }}>{country.notes}</p>
+          </div>
+        )}
+        <div className="card">
+          <h3>Objectifs secrets</h3>
+          {pl.objectives.map((o) => (
+            <div key={o.id} className="li small">
+              <span>{o.done ? '✅' : '☐'}</span>
+              <span className={o.done ? 'muted' : ''}>{o.label}</span>
+            </div>
+          ))}
+          <p className="tiny dim" style={{ marginTop: 8 }}>Score : {pl.score} pts{party ? ` · ${party.members.toLocaleString('fr-FR')} adhérents · ${money(party.treasury)}` : ''}</p>
+        </div>
+      </div>
+
+      <div className="grid g2" style={{ marginTop: 14 }}>
+        {fr && series.length > 0 && (
+          <div className="card" style={{ gridColumn: chef ? undefined : '1 / -1' }}>
+            <div className="row"><h3 style={{ margin: 0 }}>Sondages — 1er tour</h3><button className="btn sm ghost right" onClick={() => setTab('sondages')}>Détails →</button></div>
+            <LineChart series={series} days={days} fmtX={(d) => fmtDay(s, d).split(' ').slice(0, 2).join(' ')} height={220} />
+          </div>
+        )}
+        <div className="card">
+          <div className="row"><h3 style={{ margin: 0 }}>À la une</h3><button className="btn sm ghost right" onClick={() => setTab('actu')}>Tout voir →</button></div>
+          {s.news.filter((n) => n.countryId === country.id).slice(0, 8).map((n) => (
+            <div key={n.id} className="newsitem">
+              <span className="src">{n.media ?? 'AFP'}</span>
+              <span className="small" style={{ color: n.tone === 'neg' ? '#fca5a5' : n.tone === 'pos' ? '#bbf7d0' : undefined }}>{n.title}</span>
+            </div>
+          ))}
+        </div>
+        <div className="card">
+          <div className="row"><h3 style={{ margin: 0 }}>Dans le monde</h3></div>
+          {s.news.filter((n) => n.countryId !== country.id).slice(0, 7).map((n) => (
+            <div key={n.id} className="newsitem">
+              <span className="src">{s.countries[n.countryId]?.name.slice(0, 14) ?? ''}</span>
+              <span className="small">{n.title}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}

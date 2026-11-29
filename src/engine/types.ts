@@ -1,0 +1,380 @@
+// Toutes les données d'une partie. Tout est du JSON pur : on peut le sauvegarder et l'envoyer à l'autre joueur.
+
+export type AxisKey = 'eco' | 'auth' | 'souv' | 'soc' | 'env';
+/** -100..100 sur chaque axe.
+ * eco : -100 = étatisme / redistribution, +100 = libéralisme
+ * auth : -100 = libertaire, +100 = autorité / ordre
+ * souv : -100 = européiste / mondialiste, +100 = souverainiste / nationaliste
+ * soc : -100 = progressiste, +100 = conservateur
+ * env : -100 = productiviste, +100 = écologiste */
+export type Ideo = Record<AxisKey, number>;
+
+export type Regime =
+  | 'presidentiel'
+  | 'semi_presidentiel'
+  | 'parlementaire'
+  | 'monarchie_parlementaire'
+  | 'monarchie_absolue'
+  | 'parti_unique'
+  | 'junte'
+  | 'theocratie'
+  | 'collegial';
+
+export interface Stats {
+  charisme: number;
+  eloquence: number;
+  competence: number;
+  integrite: number;
+  ambition: number;
+  loyaute: number;
+  imprevisibilite: number;
+  reseau: number;
+}
+
+export interface Skeleton {
+  id: string;
+  kind: string;
+  label: string;
+  severity: number; // 1..5
+  exposed: boolean;
+}
+
+export interface Avatar {
+  skin: number;
+  hair: number;
+  hairColor: number;
+  face: number;
+  glasses: boolean;
+  beard: boolean;
+  suit: number;
+}
+
+export interface Politician {
+  id: string;
+  name: string;
+  gender: 'H' | 'F';
+  age: number;
+  countryId: string;
+  partyId: string | null;
+  role: string;
+  background: string;
+  traits: string[];
+  ideo: Ideo;
+  stats: Stats;
+  notoriete: number; // 0..100
+  sympathie: number; // -100..100 (solde de bonnes opinions)
+  credibilite: number; // 0..100 (stature)
+  segImage: Record<string, number>; // bonus/malus par catégorie d'électeurs
+  skeletons: Skeleton[];
+  real: boolean;
+  alive: boolean;
+  avatar: Avatar;
+  mandates: string[];
+  playerId?: string;
+  fatigue: number; // 0..100
+}
+
+export interface Party {
+  id: string;
+  countryId: string;
+  name: string;
+  short: string;
+  color: string;
+  leaderId?: string;
+  ideo: Ideo;
+  members: number;
+  treasury: number; // millions d'euros
+  elus: number; // réseau d'élus (signatures possibles, relais locaux)
+  family: string;
+  created?: boolean;
+  slogan?: string;
+  program?: string[]; // ids de mesures
+  cohesion: number; // 0..100 (unité interne)
+}
+
+export interface ChamberGroup {
+  id: string;
+  name: string;
+  short: string;
+  color: string;
+  seats: number;
+  ideo: Ideo;
+  partyIds: string[];
+  pres?: string;
+}
+
+export interface Chamber {
+  id: string;
+  name: string;
+  seats: number;
+  groups: ChamberGroup[];
+}
+
+export interface Country {
+  id: string; // code ISO numérique (comme world-atlas)
+  a2: string;
+  name: string;
+  region: string;
+  pop: number; // millions
+  gdp: number; // milliards $
+  growth: number; // %
+  unemployment: number; // %
+  inflation: number; // %
+  debt: number; // % PIB
+  deficit: number; // % PIB
+  regime: Regime;
+  democracy: number; // 0..100
+  stability: number; // 0..100
+  approval: number; // 0..100 popularité du dirigeant
+  leader: string;
+  leaderTitle: string;
+  leaderId?: string;
+  hog?: string; // chef du gouvernement
+  parties: string[];
+  medias: string[];
+  chambers: Chamber[];
+  nextElection?: string;
+  electionType?: string;
+  detailed: boolean;
+  atWar: string[];
+  military: number; // 0..100
+  tech: number; // 0..100
+  oil: number; // 0..100 (poids pétrolier)
+  bloc: string; // UE, OTAN, BRICS...
+  notes?: string;
+}
+
+export interface Media {
+  id: string;
+  countryId: string;
+  name: string;
+  kind: 'tv' | 'radio' | 'presse' | 'web';
+  ideo: Partial<Ideo>;
+  reach: number; // 0..100
+  audience: Record<string, number>; // poids par segment
+  owner?: string;
+  credibility: number; // 0..100
+  tone: 'serieux' | 'populaire' | 'divertissement' | 'investigation' | 'jeune';
+  shows?: string[];
+}
+
+export interface Choice {
+  id: string;
+  label: string;
+  desc?: string;
+  tag?: string; // étiquette idéologique / style
+  cost?: number; // créneaux d'agenda
+  money?: number; // M€
+  color?: string;
+}
+
+export interface Message {
+  id: string;
+  day: number;
+  from: string;
+  role: string;
+  subject: string;
+  body: string;
+  kind: 'event' | 'info' | 'poll' | 'interview' | 'debate' | 'election' | 'social' | 'chat' | 'report' | 'law';
+  choices?: Choice[];
+  resolved?: string; // id du choix ou 'auto'
+  outcome?: string;
+  urgent?: boolean;
+  read?: boolean;
+  expires?: number; // jour
+  ref?: { tpl: string; p: Record<string, any> };
+}
+
+export interface NewsItem {
+  id: string;
+  day: number;
+  countryId: string;
+  media?: string;
+  title: string;
+  cat: string;
+  tone?: 'pos' | 'neg' | 'neu';
+}
+
+export interface SocialPost {
+  id: string;
+  day: number;
+  author: string;
+  handle: string;
+  platform: string;
+  text: string;
+  likes: number;
+  color?: string;
+  mine?: boolean;
+}
+
+export interface Scheduled {
+  day: number;
+  tpl: string;
+  p: Record<string, any>;
+  playerId?: string;
+}
+
+export interface Candidacy {
+  polId: string;
+  partyId: string;
+  status: 'declare' | 'pressenti' | 'retire';
+  bias: number;
+  momentum: number;
+  parrainages: number;
+  promesses: number;
+  validated: boolean;
+  ideoShift?: Ideo;
+}
+
+export interface PollEntry {
+  day: number;
+  institute: string;
+  kind: 'T1' | 'T2';
+  scores: Record<string, number>; // polId -> %
+  n: number;
+}
+
+export interface ElectionResult {
+  day: number;
+  countryId: string;
+  type: string;
+  title: string;
+  round?: number;
+  results: { id: string; name: string; color: string; pct: number; seats?: number }[];
+  turnout: number;
+  winner: string;
+}
+
+export interface Minister {
+  portfolio: string;
+  polId: string;
+}
+
+export interface LawState {
+  id: string; // modèle
+  uid: string;
+  status: 'projet' | 'adoptee' | 'rejetee' | 'censuree' | 'retiree';
+  day: number;
+  votes?: { pour: number; contre: number; abst: number; byGroup: Record<string, 'pour' | 'contre' | 'abst'> };
+  via493?: boolean;
+}
+
+export interface Budget {
+  impots: number; // -10..10 (variation de pression fiscale)
+  social: number;
+  education: number;
+  sante: number;
+  defense: number;
+  securite: number;
+  ecologie: number;
+}
+
+export interface Government {
+  countryId: string;
+  headId: string;
+  pmId?: string;
+  ministers: Minister[];
+  laws: LawState[];
+  budget: Budget;
+  since: number;
+  termEnd?: number;
+  usedArt16?: boolean;
+  history: { day: number; approval: number; democracy: number }[];
+  mods?: { growth: number; unemployment: number; deficit: number; tension: number };
+  lastDissolution?: number;
+}
+
+export interface Objective {
+  id: string;
+  label: string;
+  done: boolean;
+  failed?: boolean;
+}
+
+export interface Player {
+  id: 'p1' | 'p2';
+  pseudo: string;
+  mode: 'carriere' | 'nation';
+  countryId: string;
+  polId: string;
+  partyId: string | null;
+  creneaux: number;
+  creneauxMax: number;
+  inbox: Message[];
+  knowledge: Record<string, number>;
+  objectives: Objective[];
+  flags: Record<string, number>;
+  ready: boolean;
+  gameOver?: { reason: string; day: number };
+  staff: { dircom: string; secretaire: string; tresorier: string; conseiller: string };
+  log: { day: number; text: string }[];
+  score: number;
+}
+
+export interface ChatMsg {
+  day: number;
+  from: string;
+  text: string;
+  t: number;
+}
+
+export interface Presidentielle {
+  round1: number;
+  round2: number;
+  parrOpen: number;
+  parrClose: number;
+  listDay: number;
+  candidates: Candidacy[];
+  phase: 'precampagne' | 'parrainages' | 'campagne' | 'entre2' | 'fini';
+  finalists?: string[];
+  winner?: string;
+  r1?: Record<string, number>;
+  r2?: Record<string, number>;
+}
+
+export interface FranceState {
+  pres: Presidentielle;
+  salience: Ideo;
+  mood: number; // -100..100 humeur du pays
+  debtCrisis: number;
+}
+
+export interface GameState {
+  v: number;
+  seed: number;
+  rng: number;
+  day: number; // jour 0 = date de départ
+  start: string; // ISO
+  players: Player[];
+  countries: Record<string, Country>;
+  parties: Record<string, Party>;
+  pols: Record<string, Politician>;
+  medias: Record<string, Media>;
+  news: NewsItem[];
+  feed: SocialPost[];
+  scheduled: Scheduled[];
+  cooldowns: Record<string, number>;
+  fr: FranceState;
+  polls: PollEntry[];
+  govs: Record<string, Government>;
+  elections: ElectionResult[];
+  world: { oil: number; growth: number; tension: number; hormuz: number };
+  chat: ChatMsg[];
+  rel: Record<string, number>; // relations entre pays 'a|b' -> -100..100
+  idc: number;
+  running: boolean;
+}
+
+export type Action =
+  | { t: 'choose'; msgId: string; choice: string }
+  | { t: 'read'; msgId: string }
+  | { t: 'interview'; mediaId: string; answers: string[]; qids: string[] }
+  | { t: 'social'; platform: string; theme: string; stance: string; tone: string }
+  | { t: 'act'; act: string; target?: string; extra?: any }
+  | { t: 'law'; lawId: string; use493?: boolean }
+  | { t: 'budget'; budget: any }
+  | { t: 'appoint'; portfolio: string; polId: string }
+  | { t: 'debate'; rivalId: string; picks: { stance: string; tactic: string }[]; themes: string[] }
+  | { t: 'ready'; ready: boolean }
+  | { t: 'chat'; text: string }
+  | { t: 'program'; measure: string; add: boolean };

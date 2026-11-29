@@ -1,0 +1,200 @@
+import { lazy, Suspense } from 'react';
+import { useGame, useMe } from '../../store';
+import { blockers } from '../../engine/sim';
+import { fmtDay, isHeadOfState, pollOf, candidacyOf } from '../../engine/core';
+import { money } from '../components';
+import Dashboard from './Dashboard';
+import Inbox from './Inbox';
+import Agenda from './Agenda';
+import Media from './Media';
+import Debate from './Debate';
+import Polls from './Polls';
+import Campaign from './Campaign';
+import Party from './Party';
+import Character from './Character';
+import News, { Chat } from './News';
+import ElectionNight from './ElectionNight';
+
+const Government = lazy(() => import('./Government'));
+const Parliament = lazy(() => import('./Parliament'));
+const World = lazy(() => import('./World'));
+
+export default function Game() {
+  const ctx = useMe();
+  const tab = useGame((x) => x.tab);
+  const setTab = useGame((x) => x.setTab);
+  const running = useGame((x) => x.running);
+  const toggleRun = useGame((x) => x.toggleRun);
+  const role = useGame((x) => x.role);
+  const overlay = useGame((x) => x.overlay);
+  const handoff = useGame((x) => x.handoff);
+  const takeHandoff = useGame((x) => x.takeHandoff);
+  const speed = useGame((x) => x.speed);
+  const setSpeed = useGame((x) => x.setSpeed);
+  if (!ctx) return null;
+  const { s, pl, pol, country, party } = ctx;
+  const chef = isHeadOfState(s, pl);
+  const myBlock = blockers(s, pl);
+  const other = s.players.find((p) => p.id !== pl.id);
+  const otherBlock = other ? blockers(s, other).length : 0;
+  const unread = pl.inbox.filter((m) => !m.read).length;
+  const debatePending = pl.inbox.some((m) => m.kind === 'debate' && !m.resolved);
+  const fr = country.id === '250';
+  const cand = candidacyOf(s, pol.id);
+  const multi = s.players.length > 1;
+  const hotseat = role === 'hotseat';
+  const clientRunning = role === 'client' && multi && s.players.every((p) => p.ready);
+  const isRunning = running || clientRunning;
+
+  let label = 'Continuer ▶';
+  let action = toggleRun;
+  if (myBlock.length) {
+    label = `Répondre (${myBlock.length})`;
+    action = () => setTab(myBlock.some((m) => m.kind === 'debate') ? 'debat' : 'inbox');
+  } else if (isRunning) label = '⏸ Pause';
+  else if (multi && pl.ready) label = otherBlock ? `${other!.pseudo} doit répondre…` : `En attente de ${other!.pseudo}…`;
+
+  const nav: { id: string; ico: string; label: string; badge?: number; show?: boolean }[] = [
+    { id: 'accueil', ico: '🏠', label: 'Accueil' },
+    { id: 'inbox', ico: '✉️', label: 'Boîte de réception', badge: unread },
+    { id: 'agenda', ico: '📅', label: 'Agenda et actions' },
+    { id: 'medias', ico: '🎙️', label: 'Médias et réseaux' },
+    { id: 'debat', ico: '📺', label: 'Débat télévisé', show: debatePending, badge: debatePending ? 1 : 0 },
+    { id: 'sondages', ico: '📊', label: 'Sondages', show: fr },
+    { id: 'campagne', ico: '🗳️', label: 'Présidentielle 2027', show: fr },
+    { id: 'parti', ico: '🏳️', label: 'Mon parti', show: !!party },
+    { id: 'gouv', ico: '🏛️', label: 'Gouvernement', show: chef },
+    { id: 'parlement', ico: '🪑', label: 'Parlement' },
+    { id: 'monde', ico: '🌍', label: 'Monde' },
+    { id: 'perso', ico: '👤', label: 'Personnage' },
+    { id: 'actu', ico: '📰', label: 'Actualités' },
+    { id: 'chat', ico: '☎️', label: 'Téléphone rouge', show: multi && !hotseat },
+    { id: 'options', ico: '⚙️', label: 'Partie' },
+  ];
+
+  const full = tab === 'monde' || tab === 'inbox';
+  return (
+    <div className="game">
+      <div className="topbar">
+        <div className="brand">POUVOIR<small>{hotseat ? '🎮 ' : ''}{pl.pseudo} · {pol.name}</small></div>
+        <div className="date">
+          <b>{fmtDay(s, s.day, true)}</b>
+          <span>{chef ? country.leaderTitle : pol.role}</span>
+        </div>
+        <div className="slots" title="Créneaux d'agenda cette semaine">
+          {Array.from({ length: pl.creneauxMax }, (_, i) => (
+            <div key={i} className={'slot' + (i < pl.creneaux ? '' : ' off')} />
+          ))}
+        </div>
+        {party && (
+          <div className="kpi">
+            <b>{money(party.treasury)}</b>
+            <span>Trésorerie</span>
+          </div>
+        )}
+        {chef ? (
+          <div className="kpi">
+            <b className={country.approval >= 40 ? 'good' : 'bad'}>{Math.round(country.approval)} %</b>
+            <span>Popularité</span>
+          </div>
+        ) : fr && cand ? (
+          <div className="kpi">
+            <b className="gold">{pollOf(s, pol.id)} %</b>
+            <span>Sondage</span>
+          </div>
+        ) : null}
+        <div className="kpi hide-md">
+          <b>{Math.round(pol.notoriete)}</b>
+          <span>Notoriété</span>
+        </div>
+        <div className="kpi hide-md">
+          <b className={pol.fatigue > 70 ? 'bad' : ''}>{Math.round(pol.fatigue)}</b>
+          <span>Fatigue</span>
+        </div>
+        <div className="spacer" />
+        {multi && other && !hotseat && (
+          <div className="kpi hide-md">
+            <b style={{ color: other.ready ? 'var(--green)' : 'var(--muted)' }}>{other.ready ? '● prêt' : '○ pas prêt'}</b>
+            <span>{other.pseudo}</span>
+          </div>
+        )}
+        {role !== 'client' && (
+          <button className="btn sm ghost" title="Vitesse" onClick={() => setSpeed(speed > 100 ? 45 : 140)}>{speed > 100 ? '1×' : '3×'}</button>
+        )}
+        <button className={'btn continue ' + (isRunning ? 'running' : 'primary')} onClick={action}>{label}</button>
+      </div>
+      <div className="sidebar">
+        {nav.filter((n) => n.show !== false).map((n) => (
+          <button key={n.id} className={'nav' + (tab === n.id ? ' on' : '')} onClick={() => setTab(n.id)}>
+            <span className="ico">{n.ico}</span>
+            <span className="lbl">{n.label}</span>
+            {n.badge ? <span className="badge">{n.badge}</span> : null}
+          </button>
+        ))}
+      </div>
+      <div className={'main' + (full ? ' full' : '')}>
+        <Suspense fallback={<div className="muted">Chargement…</div>}>
+          {tab === 'accueil' && <Dashboard />}
+          {tab === 'inbox' && <Inbox />}
+          {tab === 'agenda' && <Agenda />}
+          {tab === 'medias' && <Media />}
+          {tab === 'debat' && <Debate />}
+          {tab === 'sondages' && <Polls />}
+          {tab === 'campagne' && <Campaign />}
+          {tab === 'parti' && <Party />}
+          {tab === 'gouv' && <Government />}
+          {tab === 'parlement' && <Parliament />}
+          {tab === 'monde' && <World />}
+          {tab === 'perso' && <Character />}
+          {tab === 'actu' && <News />}
+          {tab === 'chat' && <Chat />}
+          {tab === 'options' && <Options />}
+        </Suspense>
+      </div>
+      {overlay?.kind === 'election' && <ElectionNight idx={overlay.idx} />}
+      {handoff && (() => {
+        const nxt = s.players.find((p) => p.id === handoff)!;
+        const np = s.pols[nxt.polId];
+        const nb = blockers(s, nxt).length;
+        return (
+          <div className="overlay" style={{ background: '#04070e' }}>
+            <div className="tiny gold" style={{ textTransform: 'uppercase', letterSpacing: '.2em' }}>Deux joueurs, un seul appareil</div>
+            <h1 style={{ fontSize: 34, margin: '14px 0 6px' }}>Passe l'appareil à {nxt.pseudo}</h1>
+            <p className="muted" style={{ marginBottom: 24 }}>{np.name} · {nb ? `${nb} décision${nb > 1 ? 's' : ''} t'attend${nb > 1 ? 'ent' : ''}` : 'à toi de jouer ta semaine, puis appuie sur Continuer'}</p>
+            <button className="btn primary lg" onClick={takeHandoff}>C'est moi, je joue</button>
+            <p className="tiny dim" style={{ marginTop: 18 }}>{pl.pseudo}, ne regarde pas l'écran de l'autre 👀</p>
+          </div>
+        );
+      })()}
+    </div>
+  );
+}
+
+function Options() {
+  const { quit, save, role, code, netStatus } = useGame();
+  const ctx = useMe()!;
+  return (
+    <div style={{ maxWidth: 640 }}>
+      <div className="page-title"><h1>Partie</h1></div>
+      <div className="card col">
+        <p>Rôle : <b>{role === 'solo' ? 'Solo' : role === 'hotseat' ? 'Deux joueurs sur le même appareil' : role === 'host' ? 'Hôte de la partie à deux' : 'Invité'}</b></p>
+        {(role === 'host' || role === 'client') && <p>Code : <b className="gold">{code}</b> · Connexion : {netStatus}</p>}
+        <p className="muted small">La partie est sauvegardée automatiquement chaque semaine de jeu sur cet appareil{role === 'client' ? ' de l\'hôte' : ''}.</p>
+        <div className="row" style={{ marginTop: 10 }}>
+          {role !== 'client' && <button className="btn" onClick={() => { save(); useGame.getState().notify('Partie sauvegardée.'); }}>💾 Sauvegarder</button>}
+          <button className="btn danger" onClick={quit}>Quitter vers le menu</button>
+        </div>
+      </div>
+      <div className="card" style={{ marginTop: 14 }}>
+        <h3>Joueurs</h3>
+        {ctx.s.players.map((p) => (
+          <div key={p.id} className="li">
+            <b>{p.pseudo}</b>
+            <span className="muted">{ctx.s.pols[p.polId].name} · {ctx.s.countries[p.countryId].name}</span>
+            <span className="right chip gold">{p.score} pts</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,316 @@
+// État de l'application : partie en cours, rôle (solo / hôte / invité), réseau, avancée du temps.
+import { create } from 'zustand';
+import type { Action, GameState } from './engine/types';
+import { createGame, addPlayer, type PlayerSetup } from './engine/world';
+import { advanceDay, applyAction, blockers, type ActResult } from './engine/sim';
+import { makeCode, peerHost, peerJoin, wsConnect, type Transport } from './net/transport';
+
+export type Screen = 'menu' | 'setup' | 'lobby' | 'join' | 'game';
+type Role = 'solo' | 'host' | 'client' | 'hotseat';
+
+interface Store {
+  screen: Screen;
+  role: Role;
+  s: GameState | null;
+  tick: number;
+  me: 'p1' | 'p2';
+  tab: string;
+  running: boolean;
+  speed: number;
+  code: string;
+  netStatus: string;
+  netKind: 'peer' | 'ws';
+  transport: Transport | null;
+  pendingSetup: PlayerSetup | null;
+  toast: string | null;
+  overlay: { kind: 'election'; idx: number } | null;
+  handoff: 'p1' | 'p2' | null;
+  setScreen: (s: Screen) => void;
+  setTab: (t: string) => void;
+  startSolo: (setup: PlayerSetup) => void;
+  startHotseat: (setups: PlayerSetup[]) => void;
+  takeHandoff: () => void;
+  hostGame: (setup: PlayerSetup, kind: 'peer' | 'ws') => void;
+  joinGame: (code: string, kind: 'peer' | 'ws', setup: PlayerSetup) => void;
+  dispatch: (a: Action) => Promise<ActResult>;
+  toggleRun: () => void;
+  setSpeed: (n: number) => void;
+  load: () => boolean;
+  save: () => void;
+  quit: () => void;
+  notify: (t: string) => void;
+  showElection: (idx: number) => void;
+  closeOverlay: () => void;
+}
+
+const SAVE_KEY = 'pouvoir_save_v1';
+let loop: ReturnType<typeof setTimeout> | null = null;
+let lastBroadcast = 0;
+let broadcastTimer: ReturnType<typeof setTimeout> | null = null;
+let reqId = 0;
+const pending = new Map<number, (r: ActResult) => void>();
+
+export const useGame = create<Store>((set, get) => {
+  const bump = () => set((st) => ({ tick: st.tick + 1 }));
+
+  const broadcast = (force = false) => {
+    const { role, transport, s } = get();
+    if (role !== 'host' || !transport || !s) return;
+    const now = Date.now();
+    const send = () => {
+      lastBroadcast = Date.now();
+      broadcastTimer = null;
+      transport.send({ type: 'state', s: get().s });
+    };
+    if (force || now - lastBroadcast > 450) send();
+    else if (!broadcastTimer) broadcastTimer = setTimeout(send, 450 - (now - lastBroadcast));
+  };
+
+  const stopLoop = () => {
+    if (loop) clearTimeout(loop);
+    loop = null;
+    set({ running: false });
+  };
+
+  const canRun = (s: GameState) => {
+    for (const pl of s.players) if (blockers(s, pl).length) return false;
+    if (s.players.length > 1 && !s.players.every((p) => p.ready)) return false;
+    return true;
+  };
+
+  const step = () => {
+    const st = get();
+    const s = st.s;
+    if (!s || st.role === 'client') return;
+    if (!canRun(s)) {
+      for (const p of s.players) p.ready = false;
+      stopLoop();
+      if (st.role === 'hotseat') {
+        const cur = s.players.find((p) => p.id === st.me)!;
+        const other = s.players.find((p) => p.id !== st.me);
+        if (other && !blockers(s, cur).length && blockers(s, other).length) set({ handoff: other.id });
+      }
+      bump();
+      broadcast(true);
+      get().save();
+      return;
+    }
+    advanceDay(s);
+    bump();
+    broadcast();
+    if (s.day % 7 === 0) get().save();
+    // si un nouveau message bloquant arrive, on s'arrête au prochain pas
+    loop = setTimeout(step, st.speed);
+  };
+
+  const handleHostMessage = (msg: any) => {
+    const st = get();
+    const s = st.s;
+    if (!s) return;
+    if (msg.type === 'hello') {
+      if (s.players.length < 2) {
+        addPlayer(s, msg.setup, 'p2');
+        get().notify(`${msg.setup.pseudo || 'Le joueur 2'} a rejoint la partie !`);
+        set({ screen: 'game' });
+      }
+      st.transport?.send({ type: 'welcome', pid: 'p2' });
+      bump();
+      broadcast(true);
+    } else if (msg.type === 'action') {
+      const r = applyAction(s, 'p2', msg.action);
+      st.transport?.send({ type: 'result', id: msg.id, r });
+      if (msg.action.t === 'ready' && msg.action.ready && canRun(s) && !get().running) {
+        set({ running: true });
+        loop = setTimeout(step, get().speed);
+      }
+      if (msg.action.t === 'ready' && !msg.action.ready) stopLoop();
+      bump();
+      broadcast(true);
+    }
+  };
+
+  const handleClientMessage = (msg: any) => {
+    if (msg.type === 'state') {
+      set({ s: msg.s, screen: 'game' });
+      bump();
+    } else if (msg.type === 'welcome') {
+      set({ me: msg.pid });
+    } else if (msg.type === 'result') {
+      const cb = pending.get(msg.id);
+      if (cb) {
+        pending.delete(msg.id);
+        cb(msg.r);
+      }
+    }
+  };
+
+  return {
+    screen: 'menu',
+    role: 'solo',
+    s: null,
+    tick: 0,
+    me: 'p1',
+    tab: 'accueil',
+    running: false,
+    speed: 140,
+    code: '',
+    netStatus: '',
+    netKind: 'peer',
+    transport: null,
+    pendingSetup: null,
+    toast: null,
+    overlay: null,
+    handoff: null,
+    setScreen: (screen) => set({ screen }),
+    setTab: (tab) => set({ tab }),
+    startSolo: (setup) => {
+      const s = createGame((Math.random() * 2 ** 31) | 0, [setup]);
+      set({ s, role: 'solo', me: 'p1', screen: 'game', tab: 'accueil' });
+      get().save();
+    },
+    startHotseat: (setups) => {
+      const s = createGame((Math.random() * 2 ** 31) | 0, setups.slice(0, 2));
+      set({ s, role: 'hotseat', me: 'p1', screen: 'game', tab: 'accueil', handoff: null });
+      get().save();
+    },
+    takeHandoff: () => {
+      const h = get().handoff;
+      if (h) set({ me: h, handoff: null, tab: 'accueil' });
+    },
+    hostGame: (setup, kind) => {
+      const code = makeCode();
+      const s = createGame((Math.random() * 2 ** 31) | 0, [setup]);
+      const t = kind === 'ws' ? wsConnect(code, 'host') : peerHost(code);
+      t.onMessage(handleHostMessage);
+      t.onStatus((status, info) => {
+        set({ netStatus: status === 'open' ? 'connecté' : status === 'closed' ? 'déconnecté' : 'erreur : ' + (info ?? '') });
+        if (status === 'open') broadcast(true);
+        if (status === 'closed') get().notify('L\'autre joueur s\'est déconnecté. La partie continue, il pourra revenir avec le même code.');
+      });
+      set({ s, role: 'host', me: 'p1', code, transport: t, netKind: kind, screen: 'lobby', netStatus: 'en attente du joueur 2…' });
+      get().save();
+    },
+    joinGame: (code, kind, setup) => {
+      const t = kind === 'ws' ? wsConnect(code.toUpperCase(), 'client') : peerJoin(code.toUpperCase());
+      t.onMessage(handleClientMessage);
+      t.onStatus((status, info) => {
+        set({ netStatus: status === 'open' ? 'connecté' : status === 'closed' ? 'déconnecté' : 'erreur : ' + (info ?? '') });
+        if (status === 'open') t.send({ type: 'hello', setup });
+        if (status === 'closed') get().notify('Connexion perdue avec l\'hôte.');
+      });
+      set({ role: 'client', me: 'p2', code: code.toUpperCase(), transport: t, netKind: kind, screen: 'lobby', netStatus: 'connexion…', pendingSetup: setup });
+    },
+    dispatch: async (a) => {
+      const st = get();
+      if (!st.s) return { ok: false, text: '' };
+      if (st.role === 'client') {
+        const id = ++reqId;
+        return new Promise<ActResult>((resolve) => {
+          pending.set(id, resolve);
+          st.transport?.send({ type: 'action', id, action: a });
+          setTimeout(() => {
+            if (pending.has(id)) {
+              pending.delete(id);
+              resolve({ ok: false, text: 'Pas de réponse de l\'hôte.' });
+            }
+          }, 8000);
+        });
+      }
+      const r = applyAction(st.s, st.me, a);
+      bump();
+      broadcast(true);
+      return r;
+    },
+    toggleRun: () => {
+      const st = get();
+      const s = st.s;
+      if (!s) return;
+      const me = s.players.find((p) => p.id === st.me);
+      if (st.role === 'client') {
+        const ready = !me?.ready;
+        st.dispatch({ t: 'ready', ready });
+        return;
+      }
+      if (st.running) {
+        if (me) me.ready = false;
+        stopLoop();
+        bump();
+        broadcast(true);
+        get().save();
+        return;
+      }
+      if (me) me.ready = true;
+      bump();
+      broadcast(true);
+      if (st.role === 'hotseat' && !canRun(s)) {
+        const other = s.players.find((p) => p.id !== st.me);
+        if (other && !other.ready) {
+          set({ handoff: other.id });
+          return;
+        }
+      }
+      if (canRun(s)) {
+        set({ running: true });
+        loop = setTimeout(step, st.speed);
+      } else if (s.players.length > 1 && !s.players.every((p) => p.ready)) {
+        get().notify('En attente de l\'autre joueur…');
+      }
+    },
+    setSpeed: (speed) => set({ speed }),
+    load: () => {
+      try {
+        const raw = localStorage.getItem(SAVE_KEY);
+        if (!raw) return false;
+        const s = JSON.parse(raw) as GameState;
+        const hot = localStorage.getItem(SAVE_KEY + '_mode') === 'hotseat' && s.players.length > 1;
+        if (!hot) s.players = s.players.slice(0, 1);
+        for (const p of s.players) p.ready = false;
+        set({ s, role: hot ? 'hotseat' : 'solo', me: 'p1', screen: 'game', tab: 'accueil', handoff: null });
+        return true;
+      } catch {
+        return false;
+      }
+    },
+    save: () => {
+      const { s, role } = get();
+      if (!s || role === 'client') return;
+      try {
+        localStorage.setItem(SAVE_KEY, JSON.stringify(s));
+        localStorage.setItem(SAVE_KEY + '_mode', role === 'hotseat' ? 'hotseat' : 'solo');
+      } catch {
+        /* stockage plein */
+      }
+    },
+    quit: () => {
+      stopLoop();
+      get().save();
+      get().transport?.close();
+      set({ s: null, screen: 'menu', transport: null, role: 'solo', code: '', handoff: null });
+    },
+    notify: (t) => {
+      set({ toast: t });
+      setTimeout(() => {
+        if (get().toast === t) set({ toast: null });
+      }, 4200);
+    },
+    showElection: (idx) => set({ overlay: { kind: 'election', idx } }),
+    closeOverlay: () => set({ overlay: null }),
+  };
+});
+
+export function hasSave() {
+  try {
+    return !!localStorage.getItem(SAVE_KEY);
+  } catch {
+    return false;
+  }
+}
+
+export function useMe() {
+  const s = useGame((x) => x.s);
+  const me = useGame((x) => x.me);
+  useGame((x) => x.tick);
+  if (!s) return null;
+  const pl = s.players.find((p) => p.id === me) ?? s.players[0];
+  return { s, pl, pol: s.pols[pl.polId], country: s.countries[pl.countryId], party: pl.partyId ? s.parties[pl.partyId] : null };
+}

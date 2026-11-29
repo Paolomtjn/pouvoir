@@ -1,0 +1,390 @@
+// Médias : interviews (questions générées selon le média, ton passé, tes casseroles), réseaux sociaux, débats.
+import type { GameState, Ideo, Player, Politician } from './types';
+import { Rng, clamp, hashStr } from './rng';
+import { dist, ideoLabel } from './ideology';
+import { R, addNews, addPost, candidacyOf, nudge, moveIdeo, pollOf, presShares } from './core';
+import { SEGMENTS } from '../data/france';
+import { BACKGROUNDS } from '../data/backgrounds';
+import { THEMES, THEME_BY_ID, TONES, PLATFORMS, type Stance } from '../data/themes';
+import { schedule } from './events';
+
+export interface IAnswer {
+  id: string;
+  label: string;
+  text: string;
+  tag: string;
+  style: 'stance' | 'esquive' | 'attaque_media' | 'attaque_rival' | 'perso' | 'nier' | 'excuse' | 'complot';
+  ideo?: Partial<Ideo>;
+  quote?: string;
+  fit?: number; // 0..1 cohérence avec ton profil
+  lean?: number; // -1 gauche .. +1 droite (pour trier et colorer)
+}
+export interface IQuestion {
+  id: string;
+  text: string;
+  kind: 'theme' | 'perso' | 'casserole' | 'rival';
+  theme?: string;
+  answers: IAnswer[];
+  rival?: string;
+  skeleton?: string;
+}
+export interface Interview {
+  mediaId: string;
+  mediaName: string;
+  show: string;
+  journalist: string;
+  long: boolean;
+  hostility: number; // 0..1
+  questions: IQuestion[];
+}
+
+const JOURNALISTS = ['Léa Salamé', 'Apolline de Malherbe', 'Anne-Claire Coudray', 'Gilles Bouleau', 'Thomas Sotto', 'Sonia Mabrouk', 'Laurent Delahousse', 'Benjamin Duhamel', 'Pascal Praud', 'Hugo Travers', 'Darius Rochebin', 'Caroline Roux', 'Nathalie Saint-Cricq', 'Ruth Elkrief', 'Jean-Jacques Bourdin', 'Yann Barthès', 'Marc Fauvelle', 'Amandine Bégot'];
+const JOURNALIST_BY_MEDIA: Record<string, string> = { hugo: 'Hugo Travers', quotidien: 'Yann Barthès', cnews: 'Sonia Mabrouk', bfm: 'Apolline de Malherbe', tf1: 'Anne-Claire Coudray', lci: 'Darius Rochebin', inter: 'Léa Salamé', rmc: 'Apolline de Malherbe', fr2: 'Caroline Roux', franceinfo: 'Marc Fauvelle', europe1: 'Sonia Mabrouk', rtl: 'Amandine Bégot' };
+
+export function lean(i: Partial<Ideo>): number {
+  const v = (i.eco ?? 0) * 0.5 + (i.auth ?? 0) * 0.2 + (i.souv ?? 0) * 0.15 + (i.soc ?? 0) * 0.25 - (i.env ?? 0) * 0.15;
+  return clamp(v / 70, -1, 1);
+}
+
+function fitOf(me: Politician, ideo: Partial<Ideo>) {
+  return clamp(1 - dist(me.ideo, ideo) * 2.3, 0, 1);
+}
+
+function stanceAnswers(me: Politician, themeId: string): IAnswer[] {
+  const th = THEME_BY_ID[themeId];
+  const arr: IAnswer[] = th.stances.map((st) => ({ id: st.id, label: st.label, text: st.text, tag: st.label, style: 'stance', ideo: st.ideo, quote: st.quote, fit: fitOf(me, st.ideo), lean: lean(st.ideo) }));
+  arr.sort((a, b) => (a.lean ?? 0) - (b.lean ?? 0));
+  const other = THEMES.find((t) => t.id !== themeId && t.axis[0] !== th.axis[0])!;
+  arr.push({ id: 'esquive', label: 'Esquiver', text: `Ce n'est pas le vrai sujet. Ce qui intéresse les Français, c'est ${other.name.toLowerCase()}.`, tag: 'Esquive', style: 'esquive' });
+  return arr;
+}
+
+function hotTheme(s: GameState, rng: Rng): string {
+  const sal = s.fr.salience;
+  const pool: [string, number][] = [
+    ['pouvoir_achat', sal.eco * 2 + (s.world.oil > 100 ? 1.5 : 0)],
+    ['dette', sal.eco],
+    ['immigration', sal.souv + sal.auth * 0.5],
+    ['securite', sal.auth * 1.4],
+    ['ecologie', sal.env * 1.3],
+    ['moyen_orient', s.world.hormuz > 50 ? 1.6 : 0.5],
+    ['ukraine', 0.9],
+    ['retraites', 0.8],
+    ['institutions', 0.6],
+    ['ecole', 0.8],
+    ['sante', 0.7],
+    ['societe', sal.soc],
+    ['tech', 0.6],
+    ['agriculture', 0.5],
+    ['europe', sal.souv * 0.6],
+  ];
+  return rng.pickW(pool, (x) => x[1])[0];
+}
+
+/** Construit une interview de manière déterministe (même résultat chez les deux joueurs). */
+export function buildInterview(s: GameState, pl: Player, mediaId: string, long = false): Interview {
+  const media = s.medias[mediaId];
+  const me = s.pols[pl.polId];
+  const rng = new Rng(hashStr(`${s.day}|${mediaId}|${me.id}|${pl.flags.interviews ?? 0}`));
+  const hostility = clamp(dist(me.ideo, media.ideo) * 1.6 + (media.tone === 'investigation' ? 0.15 : 0), 0, 1);
+  const n = long || media.tone === 'jeune' ? 5 : 3;
+  const qs: IQuestion[] = [];
+  const used = new Set<string>();
+  const addTheme = (tid: string) => {
+    if (used.has(tid)) return;
+    used.add(tid);
+    const th = THEME_BY_ID[tid];
+    qs.push({ id: 'q' + qs.length, text: rng.pick(th.questions), kind: 'theme', theme: tid, answers: stanceAnswers(me, tid) });
+  };
+  addTheme(hotTheme(s, rng));
+  const biased = THEMES.filter((t) => t.mediaBias?.includes(mediaId));
+  if (biased.length) addTheme(rng.pick(biased).id);
+  // question personnelle : légitimité, casserole ou rival
+  const bg = BACKGROUNDS.find((b) => b.id === me.background);
+  const exposed = me.skeletons.filter((k) => k.exposed);
+  if (exposed.length && rng.chance(0.75)) {
+    const sk = rng.pick(exposed);
+    qs.push({
+      id: 'q' + qs.length, kind: 'casserole', skeleton: sk.id, text: `On ne peut pas ne pas en parler : ${sk.label.charAt(0).toLowerCase() + sk.label.slice(1)}. Vous avez des comptes à rendre aux Français ?`,
+      answers: [
+        { id: 'nier', label: 'Nier en bloc', text: 'C\'est faux, totalement faux. Mes avocats s\'en occupent.', tag: 'Déni', style: 'nier' },
+        { id: 'excuse', label: 'Reconnaître et s\'excuser', text: 'J\'ai commis une erreur. Je l\'assume et je m\'en excuse sincèrement.', tag: 'Transparence', style: 'excuse' },
+        { id: 'complot', label: 'Dénoncer un acharnement', text: 'Comme par hasard, ça sort à quelques mois de l\'élection. Le système a peur.', tag: 'Contre-attaque', style: 'complot' },
+        { id: 'esquive', label: 'Changer de sujet', text: 'Les Français veulent qu\'on parle de leur vie, pas de ragots.', tag: 'Esquive', style: 'esquive' },
+      ],
+    });
+  } else if (bg && (me.credibilite < 62 || rng.chance(0.3)) && !me.real) {
+    const at = rng.pick(bg.attack);
+    const rivalName = 'un patron condamné';
+    qs.push({
+      id: 'q' + qs.length, kind: 'perso', text: at.q.replace('{client}', rivalName).replace('{n}', String(rng.int(40, 400))),
+      answers: at.a.map((a, i) => ({ id: 'p' + i, label: ['Assumer', 'Rassurer', 'Contre-attaquer'][i] ?? 'Répondre', text: a, tag: ['Sincérité', 'Compétence', 'Attaque'][i] ?? '', style: 'perso' as const })),
+    });
+  } else {
+    const rivals = s.fr.pres.candidates.filter((c) => c.status !== 'retire' && c.polId !== me.id).sort((a, b) => Math.abs(pollOf(s, a.polId) - pollOf(s, me.id)) - Math.abs(pollOf(s, b.polId) - pollOf(s, me.id)));
+    const rv = rivals[0]?.polId ?? 'macron';
+    const rp = s.pols[rv];
+    qs.push({
+      id: 'q' + qs.length, kind: 'rival', rival: rv, text: `${rp.name} dit de vous que vous êtes « ${rng.pick(['un danger', 'une imposture', 'le candidat du chaos', 'quelqu\'un qui change d\'avis tous les matins', 'pas à la hauteur'])} ». Vous lui répondez quoi ?`,
+      answers: [
+        { id: 'respect', label: 'Rester au-dessus', text: `Je respecte ${rp.name}. Je préfère parler de mon projet.`, tag: 'Hauteur', style: 'perso' },
+        { id: 'attaque', label: 'Riposter fort', text: `${rp.name} a eu sa chance et a échoué. Les Français ne sont pas dupes.`, tag: 'Attaque', style: 'attaque_rival' },
+        { id: 'ironie', label: 'Ironiser', text: `Si ${rp.name.split(' ').slice(-1)[0]} parle de moi, c'est qu'il/elle a peur. Ça me fait plaisir.`, tag: 'Humour', style: 'perso' },
+        { id: 'tend', label: 'Tendre la main', text: `Sur certains sujets, nous pourrions travailler ensemble. Ma porte est ouverte.`, tag: 'Ouverture', style: 'perso' },
+      ],
+    });
+  }
+  while (qs.length < n) addTheme(rng.pick(THEMES).id);
+  if (hostility > 0.45 && qs[0]?.kind === 'theme') {
+    qs[0].answers.push({ id: 'attaque_media', label: 'Attaquer le média', text: `Votre question est un éditorial. ${media.name} a choisi son camp depuis longtemps.`, tag: 'Contre-attaque', style: 'attaque_media' });
+  }
+  const show = media.shows ? rng.pick(media.shows) : 'une interview';
+  return { mediaId, mediaName: media.name, show, journalist: JOURNALIST_BY_MEDIA[mediaId] ?? rng.pick(JOURNALISTS), long: n > 3, hostility, questions: qs };
+}
+
+export interface AnswerFeedback {
+  q: string;
+  a: string;
+  success: boolean;
+  note: string;
+}
+
+function audienceW(media: { audience: Record<string, number> }, segId: string) {
+  return media.audience[segId] ?? 1;
+}
+
+/** Applique les réponses choisies. Retourne un compte-rendu. */
+export function resolveInterview(s: GameState, pl: Player, mediaId: string, answers: string[], long = false): { feedback: AnswerFeedback[]; headline: string; summary: string } {
+  const iv = buildInterview(s, pl, mediaId, long);
+  const media = s.medias[mediaId];
+  const me = s.pols[pl.polId];
+  const cand = candidacyOf(s, me.id);
+  const reach = media.reach / 100;
+  const feedback: AnswerFeedback[] = [];
+  let bestQuote = '';
+  let worst = false;
+  let scoreTot = 0;
+  const before = presShares(s).shares[me.id] ?? 0;
+  const b0 = { cred: me.credibilite, symp: me.sympathie, noto: me.notoriete };
+  iv.questions.forEach((q, i) => {
+    const a = q.answers.find((x) => x.id === answers[i]) ?? q.answers[q.answers.length - 1];
+    const skill = (me.stats.eloquence * 0.55 + me.stats.charisme * 0.25 + me.stats.competence * 0.2) / 100;
+    let p = 0.32 + skill * 0.62 - iv.hostility * 0.28 - (q.kind === 'casserole' ? 0.15 : 0);
+    if (me.traits.includes('mediatique')) p += 0.08;
+    if (me.traits.includes('gaffeur')) p -= 0.1;
+    if (me.fatigue > 70) p -= 0.1;
+    p = clamp(p, 0.08, 0.93);
+    const success = R.chance(p);
+    const quality = success ? R.range(0.6, 1) : R.range(0, 0.45);
+    let note = '';
+    if (a.style === 'stance' && a.ideo) {
+      const seg: Record<string, number> = {};
+      for (const sg of SEGMENTS) {
+        const appeal = 1 - 2.6 * dist(sg.ideo, a.ideo);
+        seg[sg.id] = clamp(appeal * 2.6 * (quality - 0.15) * reach * audienceW(media, sg.id), -4, 4);
+      }
+      nudge(me, { seg, noto: reach * 2.2, cred: (quality - 0.5) * 4 + ((a.fit ?? 0.5) - 0.45) * 5 });
+      if ((a.fit ?? 0.5) < 0.35) {
+        moveIdeo(me, a.ideo, 0.05);
+        note = 'Réponse incohérente avec ton profil : on te reproche de changer de ligne.';
+      } else if (success) note = 'Réponse claire et solide.';
+      else note = 'Le fond était bon, mais tu as bafouillé.';
+      if (success && (!bestQuote || R.chance(0.5))) bestQuote = a.quote ?? '';
+    } else if (a.style === 'esquive') {
+      nudge(me, { cred: -1.5 + quality });
+      note = success ? 'Esquive habile, le journaliste n\'a pas insisté.' : 'L\'esquive se voit. Le journaliste te relance trois fois.';
+    } else if (a.style === 'attaque_media') {
+      const seg: Record<string, number> = {};
+      for (const sg of SEGMENTS) seg[sg.id] = clamp((dist(sg.ideo, media.ideo) - 0.25) * 8 * quality, -3, 4);
+      nudge(me, { seg, cred: -2, noto: 2 });
+      pl.flags['rel_' + mediaId] = (pl.flags['rel_' + mediaId] ?? 0) - 15;
+      note = 'Ta base adore. Les rédactions beaucoup moins.';
+      if (success) bestQuote = `${media.name} a choisi son camp`;
+    } else if (a.style === 'attaque_rival') {
+      const rc = q.rival ? candidacyOf(s, q.rival) : undefined;
+      if (rc) rc.momentum -= 0.025 * quality;
+      if (cand) cand.momentum += success ? 0.015 : -0.02;
+      nudge(me, { cred: success ? 0 : -2, noto: 1.5 });
+      note = success ? 'La riposte fait mouche, elle tourne sur les réseaux.' : 'La riposte tombe à plat et paraît agressive.';
+      if (success) bestQuote = a.text.split('.')[0];
+    } else if (a.style === 'perso') {
+      nudge(me, { cred: success ? R.range(2, 6) : -R.range(2, 5), symp: success ? 2 : -2 });
+      note = success ? 'Tu as marqué des points sur ta légitimité.' : 'La question t\'a déstabilisé·e, ça se voit.';
+      if (!success && q.kind === 'perso') worst = true;
+    } else if (a.style === 'nier') {
+      const sk = me.skeletons.find((k) => k.id === q.skeleton);
+      nudge(me, { symp: success ? 1 : -2 });
+      if (sk && R.chance(0.45)) schedule(s, pl, 'casserole_preuves', R.int(5, 15), { sk: sk.id });
+      note = 'Tu nies. Si des preuves sortent, ce sera terrible.';
+    } else if (a.style === 'excuse') {
+      const sk = me.skeletons.find((k) => k.id === q.skeleton);
+      if (sk) sk.severity = Math.max(0, sk.severity - 2);
+      nudge(me, { symp: -1, cred: 2 + quality * 2 });
+      note = 'Tu assumes. Ça coûte maintenant, mais l\'affaire se dégonfle.';
+    } else if (a.style === 'complot') {
+      const seg: Record<string, number> = {};
+      for (const sg of SEGMENTS) seg[sg.id] = sg.ideo.souv > 20 ? 2 : -2;
+      nudge(me, { seg, cred: -3, noto: 2 });
+      note = 'Ton noyau dur se mobilise. Le reste du pays doute.';
+    }
+    if (!success && a.style === 'stance' && R.chance(0.25)) worst = true;
+    scoreTot += success ? 1 : 0;
+    feedback.push({ q: q.text, a: a.label, success, note });
+  });
+  me.fatigue = clamp(me.fatigue + (long ? 10 : 6), 0, 100);
+  me.stats.eloquence = clamp(me.stats.eloquence + 0.3, 0, 99);
+  pl.flags.interviews = (pl.flags.interviews ?? 0) + 1;
+  const after = presShares(s).shares[me.id] ?? 0;
+  let headline: string;
+  if (worst && scoreTot <= iv.questions.length / 2) {
+    headline = `Interview ratée de ${me.name} sur ${media.name} : la séquence tourne en boucle`;
+    nudge(me, { symp: -3 });
+    if (R.chance(0.5)) schedule(s, pl, 'badbuzz', 1, { src: media.name });
+  } else headline = bestQuote ? `${me.name} sur ${media.name} : « ${bestQuote} »` : `${me.name} invité·e de ${iv.show} (${media.name})`;
+  addNews(s, me.countryId, headline, 'media', media.name, worst ? 'neg' : 'pos');
+  reactPosts(s, me, bestQuote || headline, !worst);
+  const delta = after - before;
+  const sg = (v: number) => (v >= 0 ? '+' : '') + v.toFixed(1);
+  const imageTxt = `crédibilité ${sg(me.credibilite - b0.cred)}, opinion ${sg(me.sympathie - b0.symp)}, notoriété ${sg(me.notoriete - b0.noto)}`;
+  const summary = `${scoreTot}/${iv.questions.length} réponses réussies. ${cand ? `Intentions de vote : ${delta >= 0 ? '+' : ''}${delta.toFixed(2)} pt. ` : ''}Image : ${imageTxt}.`;
+  return { feedback, headline, summary };
+}
+
+function reactPosts(s: GameState, me: Politician, about: string, good: boolean) {
+  const fans = ['Militant·e de terrain', 'Une électrice déçue', 'Le Comptoir Politique', 'Mathieu, 34 ans', 'Infos France Direct', 'Un prof de SES', 'Agriculteur du Gers', 'Étudiante en droit'];
+  const n = R.int(1, 3);
+  for (let i = 0; i < n; i++) {
+    const pos = R.chance(good ? 0.65 : 0.25);
+    const t = pos
+      ? R.pick([`Enfin quelqu'un qui parle vrai. ${me.name.split(' ').slice(-1)[0]} 2027 🇫🇷`, `« ${about.slice(0, 80)} » 👏`, 'Ça fait du bien d\'entendre ça', 'Très solide ce soir.'])
+      : R.pick([`${me.name.split(' ').slice(-1)[0]}, c'est non. Jamais.`, 'Encore des promesses en l\'air…', 'La blague 😂', 'Aucune crédibilité.', 'Qui finance tout ça ?']);
+    const author = R.pick(fans);
+    addPost(s, author, '@' + author.replace(/[^A-Za-z]/g, '').slice(0, 12).toLowerCase(), R.pick(['x', 'tiktok', 'instagram']), t, R.int(30, 9000));
+  }
+}
+
+// ---------- Réseaux sociaux ----------
+export function resolveSocial(s: GameState, pl: Player, platformId: string, themeId: string, stanceId: string, toneId: string): string {
+  const me = s.pols[pl.polId];
+  const plat = PLATFORMS.find((p) => p.id === platformId)!;
+  const tone = TONES.find((t) => t.id === toneId)!;
+  const th = THEME_BY_ID[themeId];
+  const st: Stance = th.stances.find((x) => x.id === stanceId) ?? th.stances[0];
+  const fit = fitOf(me, st.ideo);
+  const viral = Math.exp(R.normal(0, 0.8));
+  const views = Math.round(Math.pow(me.notoriete / 100 + 0.05, 0.8) * plat.reach * tone.viral * viral * 900000);
+  const seg: Record<string, number> = {};
+  for (const sg of SEGMENTS) {
+    const appeal = 1 - 2.6 * dist(sg.ideo, st.ideo);
+    const w = (plat.aud as unknown as Record<string, number>)[sg.id] ?? 0.8;
+    seg[sg.id] = clamp(appeal * 1.6 * w * Math.min(2, views / 400000) * tone.cred, -3, 3);
+  }
+  nudge(me, { seg, noto: Math.min(4, views / 300000), cred: (fit - 0.45) * 3 * tone.cred });
+  if (fit < 0.35) moveIdeo(me, st.ideo, 0.04);
+  let risk = tone.risk * (me.traits.includes('gaffeur') ? 2 : 1) * (1 + (60 - me.stats.eloquence) / 100);
+  const text = toneId === 'clash' ? `${st.quote}. Pendant que d'autres ${R.pick(['font des promesses', 'dorment', 'se cachent', 'mentent'])}, moi j'agis.` : toneId === 'humour' ? `POV : tu découvres que ${st.quote.toLowerCase()} 😅 #${th.name.split(' ')[0]}` : toneId === 'pedago' ? `🧵 ${th.name} : pourquoi je dis « ${st.quote} ». Les chiffres, les solutions. (1/8)` : toneId === 'emotion' ? `Ce matin j'ai rencontré Sylvie, aide-soignante. Elle m'a dit : « on n'en peut plus ». ${st.quote}.` : toneId === 'coulisses' ? `Dans les coulisses de la campagne 🎬 ${st.quote}.` : `${st.quote}.`;
+  addPost(s, me.name, '@' + me.name.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z]/g, '').slice(0, 15), platformId, text, views / 40, s.parties[me.partyId ?? '']?.color, true);
+  let out = `${views.toLocaleString('fr-FR')} vues sur ${plat.name}.`;
+  if (R.chance(risk)) {
+    nudge(me, { symp: -R.range(3, 6), cred: -3, noto: 3 });
+    addNews(s, me.countryId, `Bad buzz : le post de ${me.name} sur ${plat.name} provoque un tollé`, 'polemique', 'BFMTV', 'neg');
+    schedule(s, pl, 'badbuzz', 0, { src: plat.name });
+    out += ' ⚠️ BAD BUZZ : ton post est repris partout, pas pour les bonnes raisons.';
+  } else if (viral > 2.2) {
+    nudge(me, { noto: 4, symp: 2 });
+    out += ' 🔥 Le post devient viral !';
+    addNews(s, me.countryId, `Le post de ${me.name} fait un carton sur ${plat.name}`, 'media', 'HugoDécrypte', 'pos');
+  }
+  if (fit < 0.35) out += ' Tes soutiens ne comprennent pas cette prise de position.';
+  me.stats.charisme = clamp(me.stats.charisme + 0.1, 0, 99);
+  return out;
+}
+
+// ---------- Débats ----------
+export const DEBATE_TACTICS = [
+  { id: 'attaque', label: 'Attaquer', desc: 'Mettre l\'adversaire face à ses contradictions. Bat « Défendre son projet ».' },
+  { id: 'chiffres', label: 'Chiffres et faits', desc: 'Fact-checker en direct. Bat « Attaquer ».' },
+  { id: 'emotion', label: 'Émotion', desc: 'Parler des vrais gens. Bat « Chiffres ».' },
+  { id: 'projet', label: 'Défendre son projet', desc: 'Rester sur le fond. Bat « Émotion ».' },
+];
+const BEATS: Record<string, string> = { attaque: 'projet', chiffres: 'attaque', emotion: 'chiffres', projet: 'emotion' };
+
+export interface DebatePlan {
+  themes: string[];
+  rivals: string[];
+}
+export function buildDebate(s: GameState, pl: Player, rivals: string[]): DebatePlan {
+  const rng = new Rng(hashStr(`deb|${s.day}|${pl.polId}`));
+  const pool = ['pouvoir_achat', 'immigration', 'securite', 'retraites', 'ecologie', 'ukraine', 'moyen_orient', 'dette', 'institutions', 'ecole'];
+  const themes = rng.shuffle([...pool]).slice(0, 3);
+  return { themes, rivals };
+}
+
+function medianVoter(): Ideo {
+  const tot = SEGMENTS.reduce((a, s) => a + s.share * s.turnout, 0);
+  const m: any = { eco: 0, auth: 0, souv: 0, soc: 0, env: 0 };
+  for (const sg of SEGMENTS) for (const k in m) m[k] += ((sg.ideo as any)[k] * sg.share * sg.turnout) / tot;
+  return m;
+}
+
+export function resolveDebate(s: GameState, pl: Player, rivals: string[], picks: { stance: string; tactic: string }[], final = false): { rounds: { theme: string; me: string; rival: string; rivalTactic: string; win: boolean | null; text: string }[]; verdict: Record<string, number>; headline: string } {
+  const plan = buildDebate(s, pl, rivals);
+  const me = s.pols[pl.polId];
+  const mv = medianVoter();
+  const rounds: { theme: string; me: string; rival: string; rivalTactic: string; win: boolean | null; text: string }[] = [];
+  let myScore = 0;
+  const rivalScore: Record<string, number> = Object.fromEntries(rivals.map((r) => [r, 0]));
+  plan.themes.forEach((tid, i) => {
+    const th = THEME_BY_ID[tid];
+    const pick = picks[i] ?? { stance: th.stances[0].id, tactic: 'projet' };
+    const st = th.stances.find((x) => x.id === pick.stance) ?? th.stances[0];
+    const rv = rivals[i % rivals.length];
+    const rp = s.pols[rv];
+    let rst = th.stances[0];
+    let bd = 9;
+    for (const x of th.stances) {
+      const d = dist(rp.ideo, x.ideo);
+      if (d < bd) {
+        bd = d;
+        rst = x;
+      }
+    }
+    const rTactic = rp.traits.includes('tribun') || rp.stats.imprevisibilite > 50 ? R.pick(['attaque', 'emotion', 'attaque']) : rp.traits.includes('techno') ? 'chiffres' : R.pick(['attaque', 'chiffres', 'emotion', 'projet']);
+    const base = (p: Politician) => p.stats.eloquence * 0.5 + p.stats.charisme * 0.3 + p.stats.competence * 0.2;
+    let a = base(me) + (1 - dist(mv, st.ideo) * 2.5) * 14 + fitOf(me, st.ideo) * 8 + R.normal(0, 9) - (me.fatigue > 70 ? 8 : 0);
+    let b = base(rp) + (1 - dist(mv, rst.ideo) * 2.5) * 14 + 6 + R.normal(0, 9);
+    if (BEATS[pick.tactic] === rTactic) a += 12;
+    if (BEATS[rTactic] === pick.tactic) b += 12;
+    if (me.traits.includes('calme')) a += 4;
+    const win = Math.abs(a - b) < 3 ? null : a > b;
+    if (win === true) myScore++;
+    if (win === false) rivalScore[rv]++;
+    const tl = DEBATE_TACTICS.find((t) => t.id === pick.tactic)!.label;
+    const rl = DEBATE_TACTICS.find((t) => t.id === rTactic)!.label;
+    rounds.push({ theme: th.name, me: `${tl} · « ${st.quote} »`, rival: `${rp.name} : ${rl} · « ${rst.quote} »`, rivalTactic: rTactic, win, text: win === true ? 'Tu remportes cet échange.' : win === false ? `${rp.name.split(' ').slice(-1)[0]} prend le dessus.` : 'Match nul sur ce thème.' });
+  });
+  const total = rounds.length;
+  const myPct = clamp(Math.round(((myScore + 0.5) / (total + 1)) * 100 + R.normal(0, 5)), 8, 85);
+  const verdict: Record<string, number> = { [me.id]: myPct };
+  const rest = 100 - myPct;
+  const rtot = rivals.reduce((acc, r) => acc + rivalScore[r] + 1, 0);
+  for (const r of rivals) verdict[r] = Math.round((rest * (rivalScore[r] + 1)) / rtot);
+  const mult = final ? 2 : 1.2;
+  const cand = candidacyOf(s, me.id);
+  const myExpected = 100 / (rivals.length + 1);
+  if (cand) cand.momentum += ((myPct - myExpected) / 100) * 0.35 * mult;
+  for (const r of rivals) {
+    const rc = candidacyOf(s, r);
+    if (rc) rc.momentum += ((verdict[r] - myExpected) / 100) * 0.25 * mult;
+  }
+  nudge(me, { noto: 3, cred: (myPct - myExpected) / 6 });
+  me.fatigue = clamp(me.fatigue + 12, 0, 100);
+  const winner = Object.entries(verdict).sort((a, b) => b[1] - a[1])[0][0];
+  const headline = `Débat : ${s.pols[winner].name} jugé·e le/la plus convaincant·e (${verdict[winner]} %)`;
+  addNews(s, '250', headline, 'campagne', 'Elabe pour BFMTV');
+  return { rounds, verdict, headline };
+}
+
+export function profileLabel(me: Politician) {
+  return ideoLabel(me.ideo);
+}

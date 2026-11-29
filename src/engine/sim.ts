@@ -1,0 +1,680 @@
+// Boucle principale : avancer d'un jour, appliquer les actions des joueurs.
+import type { Action, GameState, Player } from './types';
+import { clamp } from './rng';
+import { dist } from './ideology';
+import {
+  R, addNews, candidacyOf, dayOf, isHeadOfState, logPl, nudge, playerById, pollOf, presShares, saveRng, sendMsg, useRng, weekday, fmtDay, computeShares,
+} from './core';
+import { dailyEvents, resolveChoice, ctxOf, losePower } from './events';
+import { frenchDaily, monthlyWorld, proposeLaw, legislativeElection, withdraw, expectedParrainages, majorityParties } from './politics';
+import { resolveInterview, resolveSocial, resolveDebate } from './media';
+import { THEME_BY_ID } from '../data/themes';
+import { LAW_BY_ID } from '../data/laws';
+import { SEGMENTS } from '../data/france';
+import { genName } from './names';
+
+export interface ActResult {
+  ok: boolean;
+  text: string;
+  data?: any;
+}
+
+/** Messages qui empêchent d'avancer tant que le joueur n'a pas répondu. */
+export function blockers(s: GameState, pl: Player) {
+  return pl.inbox.filter((m) => !m.resolved && ((m.choices && m.urgent) || (m.kind === 'debate' && !m.read) || (m.kind === 'election' && !m.read)));
+}
+
+export function advanceDay(s: GameState) {
+  useRng(s);
+  s.day++;
+  try {
+    frenchDaily(s);
+  } catch (e) {
+    console.error(e);
+  }
+  dailyEvents(s);
+  const wd = weekday(s);
+  if (wd === 1) weekly(s);
+  if (s.day % 30 === 0) {
+    monthlyWorld(s);
+    checkObjectives(s);
+  }
+  playerElections(s);
+  for (const k of Object.keys(s.players)) {
+    const pl = s.players[+k];
+    for (const f of Object.keys(pl.flags)) if (f.startsWith('inv:') && pl.flags[f] < s.day) delete pl.flags[f];
+  }
+  saveRng(s);
+}
+
+function weekly(s: GameState) {
+  for (const pl of s.players) {
+    const me = s.pols[pl.polId];
+    const penalty = me.fatigue > 85 ? 2 : me.fatigue > 70 ? 1 : 0;
+    pl.creneaux = pl.creneauxMax - penalty;
+    const party = pl.partyId ? s.parties[pl.partyId] : null;
+    if (party) {
+      const c = s.countries[party.countryId];
+      const seats = c.chambers[0]?.groups.filter((g) => g.partyIds.includes(party.id)).reduce((a, g) => a + g.seats, 0) ?? 0;
+      const income = (party.members * 25) / 52 / 1e6 + seats * 0.0035;
+      const cost = party.created ? 0.012 + party.members / 4e6 : 0;
+      party.treasury = Math.round(Math.max(0, party.treasury + income - cost) * 1000) / 1000;
+    }
+    me.fatigue = clamp(me.fatigue - 6, 0, 100);
+    if (s.day % 14 === 1) weeklyReport(s, pl);
+  }
+}
+
+function weeklyReport(s: GameState, pl: Player) {
+  const me = s.pols[pl.polId];
+  const c = s.countries[pl.countryId];
+  const party = pl.partyId ? s.parties[pl.partyId] : null;
+  const lines: string[] = [];
+  if (isHeadOfState(s, pl)) {
+    lines.push(`Popularité : ${Math.round(c.approval)} %`, `Croissance : ${c.growth.toFixed(1)} % · Chômage : ${c.unemployment.toFixed(1)} % · Inflation : ${c.inflation.toFixed(1)} %`, `Déficit : ${c.deficit.toFixed(1)} % du PIB · Dette : ${Math.round(c.debt)} %`, `Démocratie : ${Math.round(c.democracy)}/100 · Stabilité : ${Math.round(c.stability)}/100`);
+    const g = s.govs[c.id];
+    if (g?.mods) lines.push(`Tension sociale : ${Math.round(g.mods.tension)}/100`);
+  } else {
+    if (c.id === '250') {
+      const cand = candidacyOf(s, me.id);
+      lines.push(cand ? `Intentions de vote : ${pollOf(s, me.id)} %` : 'Tu n\'es pas candidat·e à la présidentielle.');
+    }
+    lines.push(`Notoriété : ${Math.round(me.notoriete)} · Image : ${me.sympathie > 0 ? '+' : ''}${Math.round(me.sympathie)} · Crédibilité : ${Math.round(me.credibilite)}`);
+  }
+  if (party) lines.push(`${party.short} : ${party.members.toLocaleString('fr-FR')} adhérents · ${party.treasury.toFixed(2)} M€ en caisse · cohésion ${Math.round(party.cohesion)}`);
+  lines.push(`Fatigue : ${Math.round(me.fatigue)}/100`);
+  sendMsg(s, pl, { kind: 'report', from: pl.staff.conseiller, role: 'Conseiller·e', subject: `Point de la quinzaine — ${fmtDay(s, s.day)}`, body: lines.join('\n'), read: false });
+}
+
+function playerElections(s: GameState) {
+  for (const pl of s.players) {
+    const c = s.countries[pl.countryId];
+    if (c.id === '250' || !isHeadOfState(s, pl) || !c.nextElection) continue;
+    const d = dayOf(s, c.nextElection);
+    if (s.day === d - 7 && c.democracy < 55 && !pl.flags.electChoice) {
+      pl.flags.electChoice = 1;
+      sendMsg(s, pl, {
+        kind: 'event', urgent: true, from: pl.staff.conseiller, role: 'Conseiller·e spécial·e', subject: `Élections dans 7 jours (${c.electionType})`, ref: { tpl: '_elect', p: {} },
+        body: `Les élections approchent. Ta popularité est de ${Math.round(c.approval)} %. Avec le niveau de contrôle actuel (démocratie ${Math.round(c.democracy)}/100), d'autres options existent…`,
+        choices: [{ id: 'honnete', label: 'Laisser les élections se dérouler', tag: 'Démocratie' }, { id: 'truquer', label: 'Truquer le scrutin', tag: 'Fraude' }, { id: 'reporter', label: 'Reporter les élections', tag: 'Dictature' }],
+      });
+    }
+    if (s.day === d) {
+      const fraud = pl.flags.fraud === 1;
+      pl.flags.electChoice = 0;
+      pl.flags.fraud = 0;
+      if (pl.flags.postponed === 1) {
+        pl.flags.postponed = 0;
+        continue;
+      }
+      const me = s.pols[pl.polId];
+      const bonus = fraud ? 1.4 : 0;
+      nudge(me, { symp: (c.approval - 45) * 0.4 });
+      const summary = legislativeElection(s, c, 0.3 + bonus + (c.approval - 40) / 40);
+      const ch = c.chambers[0];
+      const mine = ch.groups.filter((g) => g.partyIds.includes(me.partyId ?? '')).reduce((a, g) => a + g.seats, 0);
+      const top = ch.groups.slice().sort((a, b) => b.seats - a.seats)[0];
+      const presidential = c.regime === 'presidentiel' || c.regime === 'semi_presidentiel';
+      const kept = presidential ? R.chance(clamp((c.approval - 30) / 25 + (fraud ? 0.4 : 0), 0.05, 0.95)) : top?.partyIds.includes(me.partyId ?? '') || mine > ch.seats * 0.4;
+      const idx = s.elections.length - 1;
+      if (fraud) {
+        c.democracy = clamp(c.democracy - 8, 0, 100);
+        if (R.chance(0.35)) addNews(s, c.id, `${c.name} : des observateurs dénoncent des fraudes massives`, 'monde', 'Reuters', 'neg');
+      }
+      if (kept) {
+        sendMsg(s, pl, { kind: 'election', urgent: true, from: 'Soirée électorale', role: 'Résultats', subject: 'Tu restes au pouvoir !', body: summary, ref: { tpl: '_election', p: { idx } } });
+        c.approval = clamp(c.approval + 4, 0, 95);
+      } else {
+        sendMsg(s, pl, { kind: 'election', urgent: true, from: 'Soirée électorale', role: 'Résultats', subject: 'Défaite électorale', body: summary + '\n\nTu perds le pouvoir. Tu deviens chef·fe de l\'opposition.', ref: { tpl: '_election', p: { idx } } });
+        const opp = Object.values(s.pols).find((p) => p.countryId === c.id && p.partyId === top?.partyIds[0] && p.id !== me.id);
+        c.leaderId = opp?.id ?? c.leaderId;
+        c.leader = opp?.name ?? 'Nouveau gouvernement';
+        delete s.govs[c.id];
+        pl.mode = 'carriere';
+        me.role = 'Chef·fe de l\'opposition';
+      }
+      const years = presidential ? 5 : 4;
+      c.nextElection = new Date(Date.parse(s.start) + (s.day + years * 365) * 86400000).toISOString().slice(0, 10);
+    }
+  }
+}
+
+function checkObjectives(s: GameState) {
+  for (const pl of s.players) {
+    const me = s.pols[pl.polId];
+    const c = s.countries[pl.countryId];
+    const party = pl.partyId ? s.parties[pl.partyId] : null;
+    const g = s.govs[c.id];
+    for (const o of pl.objectives) {
+      if (o.done) continue;
+      if (o.id === 'noto' && me.notoriete >= 85) o.done = true;
+      if (o.id === 'parti' && party && party.members > 100000) o.done = true;
+      if (o.id === 'gagner' && isHeadOfState(s, pl)) o.done = true;
+      if (o.id === 'popu' && isHeadOfState(s, pl) && c.approval > 50) o.done = true;
+      if (o.id === 'croissance' && isHeadOfState(s, pl) && c.growth >= 2) o.done = true;
+      if (o.id === 'chomage' && isHeadOfState(s, pl) && c.unemployment <= (pl.flags.startUnemp ?? (pl.flags.startUnemp = c.unemployment)) - 1) o.done = true;
+      if (o.id === 'lois' && g && g.laws.filter((l) => l.status === 'adoptee').length >= 5) o.done = true;
+      if (o.id === 'duree' && g && s.day - Math.max(0, g.since) > 365 * 3 && isHeadOfState(s, pl)) o.done = true;
+      if (o.id === 'deficit' && isHeadOfState(s, pl) && c.deficit < 3) o.done = true;
+    }
+    pl.score = Math.round(
+      (isHeadOfState(s, pl) ? 300 + c.approval * 3 : 0) + me.notoriete + me.credibilite + me.sympathie / 2 + (c.id === '250' ? pollOf(s, me.id) * 8 : 0) + pl.objectives.filter((o) => o.done).length * 150 + (party ? Math.log10(party.members + 10) * 20 : 0),
+    );
+  }
+}
+
+// ======================================================================
+// ACTIONS
+// ======================================================================
+export interface ActDef {
+  id: string;
+  label: string;
+  cost: number;
+  money?: number;
+  who: 'candidat' | 'chef' | 'any';
+  desc: string;
+  target?: 'city' | 'theme' | 'pol' | 'party' | 'country' | 'region' | 'law' | 'stance' | 'player';
+}
+
+export const ACTS: ActDef[] = [
+  { id: 'meeting', label: 'Meeting', cost: 2, money: 0.15, who: 'candidat', target: 'city', desc: 'Un grand meeting dans une ville. Notoriété, militants, et un peu de dynamique.' },
+  { id: 'maires', label: 'Tournée des maires', cost: 2, who: 'candidat', desc: 'Sillonner la France rurale pour obtenir des promesses de parrainages.' },
+  { id: 'porte', label: 'Porte-à-porte', cost: 1, who: 'candidat', desc: 'Mobiliser les militants sur le terrain. Adhésions et image locale.' },
+  { id: 'conf', label: 'Conférence de presse', cost: 1, who: 'candidat', target: 'stance', desc: 'Annoncer une mesure sur un thème. Pas de questions pièges.' },
+  { id: 'dossier', label: 'Travailler un dossier', cost: 1, who: 'any', target: 'theme', desc: 'Bosser un sujet avec des experts. Compétence et crédibilité.' },
+  { id: 'dejeuner', label: 'Déjeuner discret', cost: 1, who: 'any', target: 'pol', desc: 'Rencontrer quelqu\'un en tête-à-tête. Tu apprends à le connaître (loyauté, ambition) et tu soignes ton réseau.' },
+  { id: 'debaucher', label: 'Débaucher', cost: 1, who: 'candidat', target: 'pol', desc: 'Tenter de faire venir une personnalité d\'un autre parti chez toi.' },
+  { id: 'attaque', label: 'Attaquer un rival', cost: 1, who: 'any', target: 'pol', desc: 'Communiqué et éléments de langage contre un adversaire. Risqué.' },
+  { id: 'fonds', label: 'Lever des fonds', cost: 1, who: 'candidat', desc: 'Dîners de donateurs et appels aux dons.' },
+  { id: 'sondage', label: 'Sondage interne', cost: 0, money: 0.04, who: 'candidat', desc: 'Commander un sondage détaillé par catégorie d\'électeurs.' },
+  { id: 'repos', label: 'Se reposer', cost: 1, who: 'any', desc: 'Récupérer. La fatigue te rend moins bon en interview et en débat.' },
+  { id: 'declarer', label: 'Déclarer sa candidature', cost: 0, who: 'candidat', desc: 'Entrer officiellement dans la course à la présidentielle.' },
+  { id: 'retirer', label: 'Retirer sa candidature', cost: 0, who: 'candidat', target: 'pol', desc: 'Abandonner la course et soutenir quelqu\'un.' },
+  { id: 'allocution', label: 'Allocution télévisée', cost: 1, who: 'chef', target: 'stance', desc: 'S\'adresser à la nation sur un sujet.' },
+  { id: 'deplacement', label: 'Déplacement de terrain', cost: 1, who: 'chef', target: 'region', desc: 'Visiter une région, une usine, un hôpital.' },
+  { id: 'syndicats', label: 'Recevoir les syndicats', cost: 1, who: 'chef', desc: 'Faire baisser la tension sociale.' },
+  { id: 'sonder', label: 'Sonder un ministre', cost: 1, who: 'chef', target: 'pol', desc: 'Long tête-à-tête pour savoir à qui tu peux te fier.' },
+  { id: 'visite', label: 'Visite d\'État', cost: 2, who: 'chef', target: 'country', desc: 'Améliorer les relations avec un pays. Contrats à la clé.' },
+  { id: 'sanctions', label: 'Sanctions économiques', cost: 1, who: 'chef', target: 'country', desc: 'Punir un pays. Ça coûte aussi un peu à ton économie.' },
+  { id: 'pleins_pouvoirs', label: 'Pleins pouvoirs (art. 16)', cost: 1, who: 'chef', desc: 'Tu gouvernes par décret, sans le Parlement. Énorme glissement autoritaire, colère dans la rue. Relance l\'action pour y renoncer.' },
+  { id: 'dissoudre', label: 'Dissoudre l\'Assemblée', cost: 0, who: 'chef', desc: 'Législatives anticipées dans 5 semaines. Une fois par an maximum.' },
+  { id: 'referendum', label: 'Référendum', cost: 2, who: 'chef', target: 'law', desc: 'Soumettre directement une loi au peuple.' },
+  { id: 'p2_alliance', label: 'Proposer une alliance', cost: 0, who: 'any', target: 'player', desc: 'Proposer un pacte à l\'autre joueur.' },
+  { id: 'p2_financer', label: 'Financer en secret', cost: 1, who: 'any', target: 'player', desc: 'Verser 0,5 M€ au parti de l\'autre joueur. Personne ne doit le savoir…' },
+  { id: 'p2_destab', label: 'Opération de déstabilisation', cost: 2, who: 'any', target: 'player', desc: 'Faux comptes, fuites, rumeurs contre l\'autre joueur. Si ça se sait, c\'est un scandale.' },
+];
+
+function spend(pl: Player, cost: number) {
+  if (pl.creneaux < cost) return false;
+  pl.creneaux -= cost;
+  return true;
+}
+
+export function applyAction(s: GameState, pid: string, a: Action): ActResult {
+  useRng(s);
+  try {
+    const r = doAction(s, playerById(s, pid), a);
+    return r;
+  } finally {
+    saveRng(s);
+  }
+}
+
+function doAction(s: GameState, pl: Player, a: Action): ActResult {
+  const me = s.pols[pl.polId];
+  const c = s.countries[pl.countryId];
+  const party = pl.partyId ? s.parties[pl.partyId] : null;
+  switch (a.t) {
+    case 'read': {
+      const m = pl.inbox.find((x) => x.id === a.msgId);
+      if (m) {
+        m.read = true;
+        if ((m.kind === 'debate' || m.kind === 'election') && !m.choices) m.resolved = m.resolved ?? 'lu';
+      }
+      return { ok: true, text: '' };
+    }
+    case 'choose': {
+      const out = resolveChoice(s, pl, a.msgId, a.choice);
+      return out ? { ok: true, text: out } : { ok: false, text: 'Pas assez de créneaux dans ton agenda cette semaine.' };
+    }
+    case 'interview': {
+      const long = !!pl.flags['inv:' + a.mediaId];
+      const cost = long ? 1 : 1;
+      if (!spend(pl, cost)) return { ok: false, text: 'Plus de créneaux cette semaine.' };
+      if (long) delete pl.flags['inv:' + a.mediaId];
+      const r = resolveInterview(s, pl, a.mediaId, a.answers, long);
+      logPl(s, pl, r.headline);
+      return { ok: true, text: r.summary, data: r };
+    }
+    case 'social': {
+      const used = (pl.flags['posts' + Math.floor(s.day / 7)] ?? 0) + 1;
+      if (used > 3 && !spend(pl, 1)) return { ok: false, text: 'Tu as déjà posté 3 fois cette semaine et tu n\'as plus de créneaux.' };
+      pl.flags['posts' + Math.floor(s.day / 7)] = used;
+      const text = resolveSocial(s, pl, a.platform, a.theme, a.stance, a.tone);
+      return { ok: true, text };
+    }
+    case 'debate': {
+      const m = pl.inbox.find((x) => x.kind === 'debate' && !x.resolved);
+      const final = !!m?.ref?.p?.final;
+      const r = resolveDebate(s, pl, a.rivalId.split(','), a.picks, final);
+      if (m) {
+        m.resolved = 'joue';
+        m.read = true;
+        m.outcome = r.headline;
+      }
+      return { ok: true, text: r.headline, data: r };
+    }
+    case 'chat': {
+      s.chat.push({ day: s.day, from: pl.id, text: a.text.slice(0, 500), t: Date.now() });
+      if (s.chat.length > 200) s.chat.shift();
+      return { ok: true, text: '' };
+    }
+    case 'ready': {
+      pl.ready = a.ready;
+      return { ok: true, text: '' };
+    }
+    case 'program': {
+      if (!party) return { ok: false, text: 'Pas de parti.' };
+      party.program = party.program ?? [];
+      if (a.add && !party.program.includes(a.measure)) party.program.push(a.measure);
+      if (!a.add) party.program = party.program.filter((m) => m !== a.measure);
+      return { ok: true, text: '' };
+    }
+    case 'budget': {
+      const g = s.govs[c.id];
+      if (!g || !isHeadOfState(s, pl)) return { ok: false, text: 'Tu ne diriges pas le pays.' };
+      g.budget = { ...g.budget, ...a.budget };
+      const ups = Object.values(g.budget).reduce((x: number, y) => x + Math.abs(y as number), 0);
+      if (ups > 10) nudge(me, { cred: -1 });
+      return { ok: true, text: 'Budget mis à jour. Les effets se feront sentir mois après mois.' };
+    }
+    case 'appoint': {
+      const g = s.govs[c.id];
+      if (!g || !isHeadOfState(s, pl)) return { ok: false, text: 'Tu ne diriges pas le pays.' };
+      const p = s.pols[a.polId];
+      if (!p) return { ok: false, text: '' };
+      if (a.portfolio === 'Premier ministre') {
+        if (g.pmId) s.pols[g.pmId].role = 'Ancien Premier ministre';
+        g.pmId = p.id;
+        c.hog = p.id;
+        p.role = 'Premier ministre';
+      } else {
+        const m = g.ministers.find((x) => x.portfolio === a.portfolio);
+        if (m) {
+          s.pols[m.polId].role = 'Ancien·ne ministre';
+          m.polId = p.id;
+        } else g.ministers.push({ portfolio: a.portfolio, polId: p.id });
+        p.role = `Ministre (${a.portfolio})`;
+      }
+      g.ministers = g.ministers.filter((m) => m.polId !== g.pmId);
+      if (p.partyId && p.partyId !== me.partyId) addNews(s, c.id, `Ouverture : ${p.name} (${s.parties[p.partyId]?.short}) entre au gouvernement`, 'gouvernement');
+      else addNews(s, c.id, `Remaniement : ${p.name} nommé·e ${a.portfolio === 'Premier ministre' ? 'Premier ministre' : 'ministre (' + a.portfolio + ')'}`, 'gouvernement');
+      return { ok: true, text: `${p.name} est nommé·e.` };
+    }
+    case 'law': {
+      const g = s.govs[c.id];
+      if (!g || !isHeadOfState(s, pl)) return { ok: false, text: 'Tu ne diriges pas le pays.' };
+      if (g.laws.some((l) => l.id === a.lawId && l.status === 'adoptee')) return { ok: false, text: 'Cette loi est déjà adoptée.' };
+      if (!spend(pl, 1)) return { ok: false, text: 'Plus de créneaux cette semaine.' };
+      const r = proposeLaw(s, pl, a.lawId, a.use493);
+      if (r.ok && a.lawId === 'mandat_illimite' && c.id === '250') {
+        const cand = s.fr.pres.candidates.find((k) => k.polId === me.id);
+        if (cand) cand.status = 'declare';
+        else s.fr.pres.candidates.push({ polId: me.id, partyId: me.partyId ?? 'fr_re', status: 'declare', bias: -0.5, momentum: 0, parrainages: 0, promesses: 800, validated: false });
+        addNews(s, '250', `${me.name} pourra se représenter : la limite de mandats est supprimée`, 'institutions', 'Le Monde', 'neg');
+      }
+      return { ok: r.ok, text: r.text, data: r };
+    }
+    case 'act':
+      return doAct(s, pl, a.act, a.target, a.extra);
+  }
+  return { ok: false, text: 'Action inconnue.' };
+}
+
+function doAct(s: GameState, pl: Player, act: string, target?: string, extra?: any): ActResult {
+  const def = ACTS.find((x) => x.id === act);
+  if (!def) return { ok: false, text: 'Action inconnue.' };
+  const me = s.pols[pl.polId];
+  const c = s.countries[pl.countryId];
+  const party = pl.partyId ? s.parties[pl.partyId] : null;
+  const cand = candidacyOf(s, me.id);
+  if (def.money && party && party.treasury < def.money) return { ok: false, text: `Pas assez d'argent (il faut ${def.money} M€).` };
+  if (!spend(pl, def.cost)) return { ok: false, text: 'Plus de créneaux cette semaine. Appuie sur Continuer.' };
+  if (def.money && party) party.treasury = Math.round((party.treasury - def.money) * 1000) / 1000;
+  const fatigue = (n: number) => (me.fatigue = clamp(me.fatigue + n, 0, 100));
+  const P = s.fr.pres;
+  switch (act) {
+    case 'meeting': {
+      const city = target ?? 'Lyon';
+      const crowd = Math.round((300 + me.notoriete * 60 + (cand ? pollOf(s, me.id) * 300 : 0)) * R.range(0.6, 1.4));
+      const good = R.chance(0.35 + me.stats.charisme / 200);
+      nudge(me, { noto: 1.5, symp: good ? 1.5 : 0, seg: { ouvriers: good ? 1 : 0, employes: good ? 1 : 0, retraites: 0.5 } });
+      if (cand) cand.momentum += good ? 0.02 : 0.004;
+      if (party) party.members += Math.round(crowd * 0.04);
+      fatigue(10);
+      addNews(s, c.id, `Meeting de ${me.name} à ${city} : ${crowd.toLocaleString('fr-FR')} personnes`, 'campagne', undefined, good ? 'pos' : 'neu');
+      return { ok: true, text: `${crowd.toLocaleString('fr-FR')} personnes à ${city}. ${good ? 'Discours électrique, la salle est debout.' : 'Meeting correct, sans plus.'}` };
+    }
+    case 'maires': {
+      const gain = Math.round((8 + me.stats.charisme * 0.25 + me.stats.reseau * 0.2 + (cand ? pollOf(s, me.id) * 1.2 : 0)) * R.range(0.7, 1.3));
+      if (cand) cand.promesses += gain;
+      else pl.flags.promesses = (pl.flags.promesses ?? 0) + gain;
+      nudge(me, { seg: { agriculteurs: 1.5, retraites: 1 } });
+      fatigue(8);
+      const exp = cand ? Math.round(expectedParrainages(s, cand)) : 0;
+      return { ok: true, text: `${gain} maires te promettent leur signature.${cand ? ` Estimation finale : environ ${exp} parrainages.` : ' (Déclare ta candidature pour qu\'elles comptent.)'}` };
+    }
+    case 'porte': {
+      const n = Math.round(50 + (party?.members ?? 100) * 0.01 * R.range(0.5, 1.5));
+      if (party) party.members += n;
+      nudge(me, { seg: { employes: 0.8, ouvriers: 0.6, precaires: 0.6 }, noto: 0.3 });
+      fatigue(4);
+      return { ok: true, text: `Tes militants frappent à ${(n * 40).toLocaleString('fr-FR')} portes. +${n} adhérents.` };
+    }
+    case 'conf':
+    case 'allocution': {
+      const th = THEME_BY_ID[target ?? 'pouvoir_achat'];
+      const st = th.stances.find((x) => x.id === extra) ?? th.stances[0];
+      const seg: Record<string, number> = {};
+      const k = act === 'allocution' ? 2.2 : 1.4;
+      for (const sg of SEGMENTS) seg[sg.id] = clamp((1 - 2.6 * dist(sg.ideo, st.ideo)) * k, -3, 3);
+      nudge(me, { seg, noto: 0.8 });
+      const fit = 1 - dist(me.ideo, st.ideo) * 2.3;
+      if (fit < 0.35) nudge(me, { cred: -2 });
+      if (act === 'allocution') {
+        const tot = Object.values(seg).reduce((x, y) => x + y, 0);
+        c.approval = clamp(c.approval + tot * 0.12 + (me.stats.eloquence - 60) / 40, 1, 97);
+      }
+      fatigue(3);
+      addNews(s, c.id, `${me.name} : « ${st.quote} »`, act === 'allocution' ? 'gouvernement' : 'campagne', act === 'allocution' ? 'TF1' : undefined);
+      return { ok: true, text: `Ton annonce « ${st.quote} » fait les titres.${fit < 0.35 ? ' Tes soutiens sont surpris par ce virage.' : ''}` };
+    }
+    case 'dossier': {
+      const th = THEME_BY_ID[target ?? 'dette'];
+      me.stats.competence = clamp(me.stats.competence + 1.5, 0, 99);
+      nudge(me, { cred: 1.5 });
+      pl.flags['dossier:' + th.id] = (pl.flags['dossier:' + th.id] ?? 0) + 1;
+      return { ok: true, text: `Tu maîtrises mieux le dossier « ${th.name} ». Compétence +1,5.` };
+    }
+    case 'dejeuner': {
+      const p = s.pols[target ?? ''];
+      if (!p) return { ok: false, text: 'Personne choisie.' };
+      pl.knowledge[p.id] = clamp((pl.knowledge[p.id] ?? 20) + 30, 0, 100);
+      me.stats.reseau = clamp(me.stats.reseau + 1, 0, 99);
+      return { ok: true, text: `Déjeuner avec ${p.name}. Tu cernes mieux le personnage : ambition ${p.stats.ambition}, loyauté envers son camp ${p.stats.loyaute}, imprévisibilité ${p.stats.imprevisibilite}.` };
+    }
+    case 'sonder': {
+      const p = s.pols[target ?? ''];
+      if (!p) return { ok: false, text: '' };
+      pl.knowledge[p.id] = clamp((pl.knowledge[p.id] ?? 20) + 45, 0, 100);
+      return { ok: true, text: `Après deux heures avec ${p.name}, tu en sais plus : loyauté ${p.stats.loyaute}, ambition ${p.stats.ambition}, imprévisibilité ${p.stats.imprevisibilite}.` };
+    }
+    case 'debaucher': {
+      const p = s.pols[target ?? ''];
+      if (!p || !party) return { ok: false, text: 'Il te faut un parti.' };
+      if (p.partyId === party.id) return { ok: false, text: 'Cette personne est déjà dans ton parti.' };
+      if (p.playerId) return { ok: false, text: 'Impossible : c\'est un joueur.' };
+      const fromParty = p.partyId ? s.parties[p.partyId] : null;
+      const d = dist(p.ideo, party.ideo);
+      const leader = fromParty?.leaderId === p.id;
+      let chance = 0.35 - d * 0.9 + (p.stats.ambition - p.stats.loyaute) / 150 + (me.stats.charisme - 50) / 200 + (pl.knowledge[p.id] ?? 0) / 400 + (cand ? pollOf(s, me.id) / 100 : 0) - (leader ? 0.5 : 0) - (p.real && p.notoriete > 80 ? 0.15 : 0);
+      if (me.traits.includes('opportuniste') || me.traits.includes('rassembleur')) chance += 0.08;
+      chance = clamp(chance, 0.02, 0.75);
+      if (R.chance(chance)) {
+        p.partyId = party.id;
+        p.role = `Rallié·e à ${party.short}`;
+        party.elus += 20 + Math.round(p.notoriete / 3);
+        nudge(me, { noto: 2, cred: 1 });
+        if (fromParty) fromParty.cohesion = clamp(fromParty.cohesion - 6, 0, 100);
+        pl.flags.debauches = (pl.flags.debauches ?? 0) + 1;
+        const o = pl.objectives.find((x) => x.id === 'debauche');
+        if (o && (pl.flags.debauches ?? 0) >= 3) o.done = true;
+        if (p.mandates.includes('depute') && c.chambers[0]) {
+          const from = c.chambers[0].groups.find((g) => g.partyIds.includes(fromParty?.id ?? '') && g.seats > 0);
+          let to = c.chambers[0].groups.find((g) => g.partyIds.includes(party.id));
+          if (!to) {
+            to = { id: party.id, name: party.name, short: party.short, color: party.color, seats: 0, ideo: { ...party.ideo }, partyIds: [party.id] };
+            c.chambers[0].groups.push(to);
+          }
+          if (from) {
+            from.seats--;
+            to.seats++;
+          }
+        }
+        addNews(s, c.id, `Coup de tonnerre : ${p.name} quitte ${fromParty?.short ?? 'son camp'} pour rejoindre ${party.short}`, 'politique', undefined, 'pos');
+        return { ok: true, text: `${p.name} accepte de te rejoindre ! (chances estimées : ${Math.round(chance * 100)} %)` };
+      }
+      if (R.chance(0.35)) {
+        addNews(s, c.id, `${p.name} révèle avoir été approché·e par ${me.name} et refuse`, 'politique', undefined, 'neg');
+        nudge(me, { cred: -1.5 });
+        return { ok: true, text: `${p.name} refuse… et le fait savoir à la presse. (chances : ${Math.round(chance * 100)} %)` };
+      }
+      return { ok: true, text: `${p.name} décline poliment. (chances : ${Math.round(chance * 100)} %)` };
+    }
+    case 'attaque': {
+      const p = s.pols[target ?? ''];
+      if (!p) return { ok: false, text: '' };
+      const ok = R.chance(0.3 + me.stats.eloquence / 200 - p.stats.eloquence / 300);
+      const rc = candidacyOf(s, p.id);
+      if (ok) {
+        nudge(p, { symp: -2.5, cred: -1.5 });
+        if (rc) rc.momentum -= 0.03;
+        nudge(me, { noto: 1 });
+        addNews(s, c.id, `${me.name} charge ${p.name} : « ${R.pick(['Une imposture', 'Un danger pour le pays', 'Le roi des volte-face', 'Un programme bidon', 'L\'homme/la femme du système'])} »`, 'campagne');
+        return { ok: true, text: `L'attaque porte. ${p.name} est sur la défensive.` };
+      }
+      nudge(me, { symp: -2, cred: -1 });
+      if (rc) rc.momentum += 0.01;
+      return { ok: true, text: `${p.name} retourne l'attaque contre toi avec humour. Raté.` };
+    }
+    case 'fonds': {
+      const amount = Math.round((0.03 + me.stats.reseau / 1200 + me.notoriete / 2000) * R.range(0.6, 1.5) * 1000) / 1000;
+      if (party) party.treasury = Math.round((party.treasury + amount) * 1000) / 1000;
+      fatigue(3);
+      if (R.chance(0.07)) {
+        me.skeletons.push({ id: 'sk' + s.idc++, kind: 'don', label: 'Un donateur lié à une affaire de blanchiment', severity: 3, exposed: false });
+        return { ok: true, text: `+${amount} M€. Ton trésorier a un doute sur l'un des donateurs…` };
+      }
+      return { ok: true, text: `+${amount} M€ dans les caisses.` };
+    }
+    case 'sondage': {
+      if (c.id !== '250') return { ok: true, text: 'Sondage commandé : ta popularité est de ' + Math.round(c.approval) + ' %.' };
+      const { bySeg } = presShares(s);
+      const lines = SEGMENTS.map((sg) => `• ${sg.name} : ${(bySeg[sg.id]?.[me.id] ?? 0).toFixed(1)} %`);
+      sendMsg(s, pl, { kind: 'poll', from: pl.staff.conseiller, role: 'Institut (sondage interne)', subject: 'Ton sondage interne par catégorie', body: `Intentions de vote pour toi, par catégorie :\n${lines.join('\n')}\n\nPerçu·e comme : ${['eco', 'auth', 'souv', 'soc', 'env'].map((k) => `${k} ${Math.round((me.ideo as any)[k])}`).join(' · ')}`, read: false });
+      return { ok: true, text: 'Les résultats détaillés sont dans ta boîte de réception.' };
+    }
+    case 'repos': {
+      fatigue(-35);
+      return { ok: true, text: 'Tu coupes ton téléphone. Fatigue -35.' };
+    }
+    case 'declarer': {
+      if (c.id !== '250') return { ok: false, text: 'Pas d\'élection présidentielle prévue pour l\'instant dans ton pays.' };
+      if (s.day >= P.parrClose) return { ok: false, text: 'Trop tard : la date limite des parrainages est passée.' };
+      let k = s.fr.pres.candidates.find((x) => x.polId === me.id);
+      if (!k) {
+        k = { polId: me.id, partyId: party?.id ?? '', status: 'declare', bias: -2, momentum: 0, parrainages: 0, promesses: 0, validated: false };
+        s.fr.pres.candidates.push(k);
+      }
+      if (k.status !== 'retire') return { ok: false, text: 'Tu es déjà candidat·e.' };
+      k.status = 'declare';
+      k.partyId = party?.id ?? k.partyId;
+      k.promesses += pl.flags.promesses ?? 0;
+      pl.flags.promesses = 0;
+      const rival = s.fr.pres.candidates.find((x) => x.polId !== me.id && x.status !== 'retire' && x.partyId === party?.id);
+      nudge(me, { noto: 6 });
+      k.momentum += 0.05;
+      addNews(s, '250', `${me.name} se déclare candidat·e à l'élection présidentielle`, 'campagne', 'TF1', 'pos');
+      if (rival) {
+        const rp = s.pols[rival.polId];
+        const mine = me.notoriete + me.credibilite + me.stats.reseau;
+        const theirs = rp.notoriete + rp.credibilite + rp.stats.reseau + 20;
+        if (R.chance(mine / (mine + theirs))) {
+          withdraw(s, rival, me.id);
+          addNews(s, '250', `Coup de théâtre : ${rp.name} se retire au profit de ${me.name}`, 'campagne', 'Le Monde');
+          return { ok: true, text: `Candidature déclarée ! Après un bras de fer interne, ${rp.name} se retire et te soutient.` };
+        }
+        if (party) party.cohesion = clamp(party.cohesion - 20, 0, 100);
+        addNews(s, '250', `Guerre des chefs : ${me.name} défie ${rp.name}, ${party?.short} au bord de l'implosion`, 'campagne', 'Le Figaro', 'neg');
+        return { ok: true, text: `Candidature déclarée… mais ${rp.name} refuse de se retirer. Ton parti est coupé en deux.` };
+      }
+      return { ok: true, text: 'Candidature déclarée ! Il te faut maintenant 500 parrainages d\'ici le ' + fmtDay(s, P.parrClose) + '.' };
+    }
+    case 'retirer': {
+      const k = candidacyOf(s, me.id);
+      if (!k) return { ok: false, text: 'Tu n\'es pas candidat·e.' };
+      withdraw(s, k, target);
+      addNews(s, '250', `${me.name} retire sa candidature${target ? ' et soutient ' + s.pols[target].name : ''}`, 'campagne');
+      return { ok: true, text: 'Candidature retirée.' };
+    }
+    case 'deplacement': {
+      const good = R.chance(0.55 + me.stats.charisme / 300);
+      c.approval = clamp(c.approval + (good ? 1.2 : -0.8), 1, 97);
+      nudge(me, { seg: { ouvriers: good ? 1 : -1, retraites: good ? 1 : 0 } });
+      fatigue(6);
+      return { ok: true, text: good ? `Bon accueil en ${target ?? 'région'}. Les images sont positives.` : `Tu te fais interpeller sévèrement en ${target ?? 'région'}. Les images tournent.` };
+    }
+    case 'syndicats': {
+      const g = s.govs[c.id];
+      if (g) {
+        if (!g.mods) g.mods = { growth: 0, unemployment: 0, deficit: 0, tension: 30 };
+        g.mods.tension = clamp(g.mods.tension - R.range(6, 14), 0, 100);
+      }
+      return { ok: true, text: 'Réunion à l\'Élysée avec les partenaires sociaux. La tension baisse un peu.' };
+    }
+    case 'visite':
+    case 'sanctions': {
+      const t = s.countries[target ?? ''];
+      if (!t) return { ok: false, text: '' };
+      const key = c.id < t.id ? `${c.id}|${t.id}` : `${t.id}|${c.id}`;
+      const cur = s.rel[key] ?? 0;
+      if (act === 'visite') {
+        s.rel[key] = clamp(cur + 15, -100, 100);
+        const g = s.govs[c.id];
+        if (g) {
+          if (!g.mods) g.mods = { growth: 0, unemployment: 0, deficit: 0, tension: 30 };
+          g.mods.growth += Math.min(0.1, t.gdp / 40000);
+        }
+        addNews(s, c.id, `Visite d'État de ${me.name} en ${t.name} : contrats signés`, 'international');
+        return { ok: true, text: `Relations avec ${t.name} : ${Math.round(s.rel[key])}.` };
+      }
+      s.rel[key] = clamp(cur - 30, -100, 100);
+      const g = s.govs[c.id];
+      if (g) {
+        if (!g.mods) g.mods = { growth: 0, unemployment: 0, deficit: 0, tension: 30 };
+        g.mods.growth -= Math.min(0.15, t.gdp / 30000);
+      }
+      addNews(s, c.id, `${c.name} impose des sanctions à ${t.name}`, 'international');
+      return { ok: true, text: `Sanctions contre ${t.name}. Relations : ${Math.round(s.rel[key])}.` };
+    }
+    case 'pleins_pouvoirs': {
+      const g = s.govs[c.id];
+      if (!g) return { ok: false, text: '' };
+      if (g.usedArt16) {
+        g.usedArt16 = false;
+        c.democracy = clamp(c.democracy + 4, 0, 100);
+        addNews(s, c.id, `${me.name} renonce aux pleins pouvoirs`, 'institutions');
+        return { ok: true, text: 'Tu rends la main au Parlement. Le pays respire.' };
+      }
+      g.usedArt16 = true;
+      c.democracy = clamp(c.democracy - 14, 0, 100);
+      c.stability = clamp(c.stability - 6, 0, 100);
+      c.approval = clamp(c.approval - 6, 1, 97);
+      if (g.mods) g.mods.tension = clamp(g.mods.tension + 20, 0, 100);
+      addNews(s, c.id, `${me.name} s'arroge les pleins pouvoirs : l'opposition dénonce un coup de force`, 'institutions', 'Le Monde', 'neg');
+      return { ok: true, text: 'Pleins pouvoirs activés. Tes lois passeront par décret, sans vote. La rue, l\'opposition et l\'étranger vont réagir.' };
+    }
+    case 'dissoudre': {
+      const g = s.govs[c.id];
+      if (!g) return { ok: false, text: '' };
+      if (g.lastDissolution !== undefined && s.day - g.lastDissolution < 365) {
+        pl.creneaux += def.cost;
+        return { ok: false, text: 'Tu as déjà dissous il y a moins d\'un an.' };
+      }
+      g.lastDissolution = s.day;
+      c.nextElection = new Date(Date.parse(s.start) + (s.day + 35) * 86400000).toISOString().slice(0, 10);
+      c.electionType = 'Législatives';
+      addNews(s, c.id, `${me.name} dissout l'Assemblée : législatives le ${fmtDay(s, s.day + 35)}`, 'institutions', 'franceinfo');
+      return { ok: true, text: 'Dissolution prononcée. Législatives dans 5 semaines.' };
+    }
+    case 'referendum': {
+      const law = LAW_BY_ID[target ?? ''];
+      const g = s.govs[c.id];
+      if (!law || !g) return { ok: false, text: '' };
+      const opts = [
+        { id: 'oui', ideo: { ...me.ideo, ...law.ideo } as any, bias: (c.approval - 45) / 25 },
+        { id: 'non', ideo: { eco: 0, auth: 0, souv: 0, soc: 0, env: 0, ...Object.fromEntries(Object.entries(law.ideo).map(([k, v]) => [k, -(v as number) * 0.3])) } as any, bias: 0 },
+      ];
+      const { shares } = computeShares(s, opts, 0.1);
+      const yes = Math.round(shares.oui * 10) / 10;
+      const ok = yes > 50 || (c.democracy < 30 && R.chance(0.8));
+      s.elections.push({ day: s.day, countryId: c.id, type: 'referendum', title: `Référendum : ${law.name}`, results: [{ id: 'oui', name: 'Oui', color: '#2e7d32', pct: c.democracy < 30 ? Math.max(yes, 78) : yes }, { id: 'non', name: 'Non', color: '#c62828', pct: c.democracy < 30 ? 100 - Math.max(yes, 78) : 100 - yes }], turnout: R.int(45, 75), winner: ok ? 'oui' : 'non' });
+      if (ok) {
+        g.laws.push({ id: law.id, uid: 'ref' + s.idc++, status: 'adoptee', day: s.day });
+        const { applyLaw } = require_applyLaw();
+        applyLaw(s, c, g, law);
+        if (law.id === 'mandat_illimite' && c.id === '250') {
+          const k = s.fr.pres.candidates.find((x) => x.polId === me.id);
+          if (k) k.status = 'declare';
+          else s.fr.pres.candidates.push({ polId: me.id, partyId: me.partyId ?? '', status: 'declare', bias: -0.5, momentum: 0, parrainages: 0, promesses: 800, validated: false });
+        }
+        return { ok: true, text: `Le OUI l'emporte (${c.democracy < 30 ? Math.max(yes, 78) : yes} %). La loi est adoptée.` };
+      }
+      c.approval = clamp(c.approval - 6, 1, 97);
+      nudge(me, { cred: -5 });
+      return { ok: true, text: `Le NON l'emporte (${(100 - yes).toFixed(1)} %). Désaveu cinglant.` };
+    }
+    case 'p2_alliance': {
+      const other = s.players.find((x) => x.id !== pl.id);
+      if (!other) return { ok: false, text: 'Pas d\'autre joueur.' };
+      sendMsg(s, other, { kind: 'event', urgent: true, from: me.name, role: 'Proposition de l\'autre joueur', subject: `${me.name} te propose une alliance`, body: extra?.text || `${me.name} propose un pacte : on ne s'attaque plus et on se soutient. Tu acceptes ?`, choices: [{ id: 'oui', label: 'Accepter' }, { id: 'non', label: 'Refuser' }], ref: { tpl: '_p2alliance', p: { from: pl.id } } });
+      return { ok: true, text: 'Proposition envoyée.' };
+    }
+    case 'p2_financer': {
+      const other = s.players.find((x) => x.id !== pl.id);
+      const op = other?.partyId ? s.parties[other.partyId] : null;
+      if (!other || !op || !party) return { ok: false, text: 'Impossible.' };
+      if (party.treasury < 0.5) {
+        pl.creneaux += def.cost;
+        return { ok: false, text: 'Il faut 0,5 M€.' };
+      }
+      party.treasury -= 0.5;
+      op.treasury += 0.5;
+      sendMsg(s, other, { kind: 'info', from: pl.staff.tresorier, role: 'Ton trésorier', subject: 'Un virement mystérieux', body: '0,5 M€ sont arrivés sur un compte de ton parti, via une fondation à l\'étranger. Ton trésorier préfère ne pas poser de questions.' });
+      if (R.chance(0.15)) {
+        addNews(s, c.id, `Révélations : ${me.name} aurait financé secrètement ${op.short}`, 'polemique', 'Mediapart', 'neg');
+        nudge(me, { cred: -5, symp: -4 });
+        return { ok: true, text: 'L\'argent est versé… mais Mediapart a tout découvert !' };
+      }
+      return { ok: true, text: 'L\'argent est versé, discrètement.' };
+    }
+    case 'p2_destab': {
+      const other = s.players.find((x) => x.id !== pl.id);
+      if (!other) return { ok: false, text: 'Pas d\'autre joueur.' };
+      const op = s.pols[other.polId];
+      const ok = R.chance(0.6);
+      if (ok) {
+        nudge(op, { symp: -4, cred: -2 });
+        const oc = s.countries[other.countryId];
+        if (isHeadOfState(s, other)) oc.approval = clamp(oc.approval - 3, 1, 97);
+        sendMsg(s, other, { kind: 'info', from: other.staff.dircom, role: 'Directeur·rice de la com', subject: 'Campagne de dénigrement contre toi', body: 'Des milliers de faux comptes relaient des rumeurs sur toi. On ne sait pas qui est derrière.' });
+      }
+      if (R.chance(0.2)) {
+        addNews(s, c.id, `Ingérence : ${me.name} derrière une campagne de faux comptes contre ${op.name}`, 'polemique', 'Le Monde', 'neg');
+        nudge(me, { cred: -6, symp: -5 });
+        sendMsg(s, other, { kind: 'info', urgent: false, from: other.staff.dircom, role: 'Directeur·rice de la com', subject: `C'est ${me.name} !`, body: `Une enquête révèle que ${me.name} était derrière la campagne contre toi.` });
+        return { ok: true, text: 'Catastrophe : l\'opération est éventée !' };
+      }
+      return { ok: true, text: ok ? 'L\'opération fonctionne. L\'autre joueur ne sait pas que c\'est toi.' : 'L\'opération ne prend pas.' };
+    }
+  }
+  return { ok: true, text: '' };
+}
+
+// import différé (évite une dépendance circulaire au chargement)
+import { applyLaw as _applyLaw } from './politics';
+function require_applyLaw() {
+  return { applyLaw: _applyLaw };
+}
+
+export { majorityParties, ctxOf, losePower, genName };
