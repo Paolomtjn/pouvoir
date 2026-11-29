@@ -954,10 +954,11 @@ export function Bust({ a, color, yaw = 0, sway = 0.4, x = 0, talking = false }: 
   );
 }
 
-export default function Avatar3D({ a, color = '#d4af37', height = 260 }: { a: Avatar; color?: string; height?: number }) {
+export default function Avatar3D({ a, color = '#d4af37', height = 260, close = false }: { a: Avatar; color?: string; height?: number; close?: boolean }) {
   return (
     <div style={{ height, borderRadius: 12, overflow: 'hidden', background: `radial-gradient(circle at 50% 35%, ${color}55, #070b14 72%)` }}>
-      <Canvas camera={{ position: [0, 0.2, 2.65], fov: 36 }} dpr={[1, 2]}>
+      {/* close : cadrage serré sur le visage, pour les petits formats (l'accueil) */}
+      <Canvas camera={{ position: close ? [0, 0.56, 2.0] : [0, 0.2, 2.65], fov: 36 }} dpr={[1, 2]}>
         <hemisphereLight args={['#f4f1ea', '#20283a', 0.55]} />
         <directionalLight position={[1.6, 2.6, 3]} intensity={1.6} />
         <directionalLight position={[-2.6, 1.2, 1.5]} intensity={0.45} color="#dfe8ff" />

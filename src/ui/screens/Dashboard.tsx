@@ -2,13 +2,16 @@ import { useGame, useMe } from '../../store';
 import { blockers } from '../../engine/sim';
 import { candidacyOf, fmtDay, isHeadOfState, latestPoll, pollOf } from '../../engine/core';
 import { ideoLabel } from '../../engine/ideology';
-import { PolPortrait, Signed, Stat, LineChart, democracyLabel, money, shortName, visible, Fold, FoldAll } from '../components';
+import { PolPortrait, Signed, Stat, LineChart, democracyLabel, money, shortName, visible, Fold, FoldAll, Safe } from '../components';
+
+// ta tête en 3D, animée, comme sur l'écran Personnage
+const Avatar3D = lazy(() => import('../three/Avatar3D'));
 import { useUI } from '../uiState';
 import { expectedParrainages } from '../../engine/politics';
 import { indicators } from '../../engine/v2';
 import { explain } from '../../engine/v3';
 import { THEME_BY_ID } from '../../data/themes';
-import { useState } from 'react';
+import { useState, lazy, Suspense } from 'react';
 import { upcoming } from '../../engine/rythme';
 import { heirsOf } from '../../engine/roles';
 import { ROLES, ROLE_BY_ID } from '../../engine/roles2';
@@ -40,7 +43,13 @@ export default function Dashboard() {
   return (
     <div className="fadein">
       <div className="row" style={{ marginBottom: 18, gap: 16 }}>
-        <PolPortrait s={s} p={pol} size={76} />
+        <div style={{ width: 118, flex: 'none' }}>
+          <Safe fallback={<PolPortrait s={s} p={pol} size={76} />}>
+            <Suspense fallback={<PolPortrait s={s} p={pol} size={76} />}>
+              <Avatar3D a={pol.avatar} color={party?.color ?? '#d4af37'} height={118} close />
+            </Suspense>
+          </Safe>
+        </div>
         <div>
           <h1 style={{ fontSize: 28 }}>{pol.name}</h1>
           <div className="row wrap" style={{ gap: 6, marginTop: 6 }}>
