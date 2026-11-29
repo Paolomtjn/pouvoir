@@ -12,7 +12,8 @@
     "deploy": "sh scripts/deploy.sh",
     "test:sim": "rolldown scripts/test-sim.ts --platform browser --format esm -o node_modules/.cache/test-sim.mjs > /dev/null && node node_modules/.cache/test-sim.mjs",
     "check:data": "rolldown scripts/check-data.ts --platform browser --format esm -o node_modules/.cache/check-data.mjs > /dev/null && node node_modules/.cache/check-data.mjs",
-    "mac": "sh scripts/build-mac.sh"
+    "mac": "sh scripts/build-mac.sh final",
+    "mac:stable": "sh scripts/build-mac.sh stable"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.9",

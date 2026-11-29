@@ -4,7 +4,10 @@ import Cocoa
 import WebKit
 import Network
 
-let PORT: UInt16 = 47615
+// Le nom et le port viennent de l'Info.plist : la même source construit « Pouvoir » (ton appli) et
+// « Pouvoir Final » (la version en cours d'amélioration), qui tournent côte à côte avec des sauvegardes séparées.
+let APP_NAME = (Bundle.main.object(forInfoDictionaryKey: "CFBundleName") as? String) ?? "Pouvoir"
+let PORT: UInt16 = UInt16((Bundle.main.object(forInfoDictionaryKey: "PouvoirPort") as? String) ?? "") ?? 47615
 
 // ---------- le mini serveur web local ----------
 final class LocalServer {
@@ -70,7 +73,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         let dist = Bundle.main.resourceURL!.appendingPathComponent("dist")
         server = LocalServer(root: dist)
         do { try server.start() } catch {
-            let a = NSAlert(); a.messageText = "Impossible de démarrer Pouvoir"; a.informativeText = "Le port \(PORT) est déjà utilisé. Ferme l'autre fenêtre de Pouvoir et relance."; a.runModal()
+            let a = NSAlert(); a.messageText = "Impossible de démarrer \(APP_NAME)"; a.informativeText = "Le port \(PORT) est déjà utilisé. Ferme l'autre fenêtre de \(APP_NAME) et relance."; a.runModal()
             NSApp.terminate(nil)
         }
         buildMenu()
@@ -80,7 +83,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         web.uiDelegate = self
         web.allowsBackForwardNavigationGestures = false
         window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1440, height: 900), styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView], backing: .buffered, defer: false)
-        window.title = "Pouvoir"
+        window.title = APP_NAME
         window.titlebarAppearsTransparent = true
         window.backgroundColor = NSColor(red: 0.03, green: 0.05, blue: 0.09, alpha: 1)
         window.collectionBehavior = [.fullScreenPrimary]
@@ -130,7 +133,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         w.uiDelegate = self
         w.navigationDelegate = self
         let win = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 820, height: 900), styleMask: [.titled, .closable, .resizable, .miniaturizable], backing: .buffered, defer: false)
-        win.title = "Pouvoir"
+        win.title = APP_NAME
         win.contentView = w
         win.center()
         win.isReleasedWhenClosed = false
@@ -188,11 +191,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         let main = NSMenu()
         let appItem = NSMenuItem(); main.addItem(appItem)
         let app = NSMenu()
-        app.addItem(withTitle: "À propos de Pouvoir", action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
+        app.addItem(withTitle: "À propos de \(APP_NAME)", action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
         app.addItem(.separator())
-        app.addItem(withTitle: "Masquer Pouvoir", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
+        app.addItem(withTitle: "Masquer \(APP_NAME)", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
         app.addItem(.separator())
-        app.addItem(withTitle: "Quitter Pouvoir", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        app.addItem(withTitle: "Quitter \(APP_NAME)", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         appItem.submenu = app
         let fileItem = NSMenuItem(); main.addItem(fileItem)
         let file = NSMenu(title: "Fichier")
