@@ -316,7 +316,21 @@
   "Promesses tenues": "Promises kept",
   "Confiance du public": "Public trust",
   "Ce que les gens ressentent, de −100 à +100.": "What people feel, from −100 to +100.",
-  "Tu n'es pas (encore) candidat·e.": "You are not (yet) a candidate."
+  "Tu n'es pas (encore) candidat·e.": "You are not (yet) a candidate.",
+  "Sauvegarder": "Save",
+  "Sauvegarde rapide sur cet appareil": "Quick save on this device",
+  "Sauvegarder sous… / Charger": "Save as… / Load",
+  "Emplacements, export, iCloud": "Slots, export, iCloud",
+  "Options de la partie": "Game options",
+  "Confort, langue, style, rythme": "Comfort, language, style, pace",
+  "Retour à l'écran d'accueil": "Back to the main menu",
+  "La partie est sauvegardée": "The game is saved",
+  "Tu quittes la partie à deux": "You leave the two-player game",
+  "Quitter le jeu": "Quit the game",
+  "Sauvegarde puis ferme l'application": "Saves, then closes the app",
+  "Sauvegarde, puis tu peux fermer l'onglet": "Saves, then you can close the tab",
+  "Menu (Échap)": "Menu (Esc)",
+  "Partie sauvegardée.": "Game saved."
  },
  "es": {
   "Accueil": "Inicio",
@@ -634,6 +648,20 @@
   "Promesses tenues": "Promesas cumplidas",
   "Confiance du public": "Confianza del público",
   "Ce que les gens ressentent, de −100 à +100.": "Lo que siente la gente, de −100 a +100.",
-  "Tu n'es pas (encore) candidat·e.": "No eres (todavía) candidato·a."
+  "Tu n'es pas (encore) candidat·e.": "No eres (todavía) candidato·a.",
+  "Sauvegarder": "Guardar",
+  "Sauvegarde rapide sur cet appareil": "Guardado rápido en este dispositivo",
+  "Sauvegarder sous… / Charger": "Guardar como… / Cargar",
+  "Emplacements, export, iCloud": "Ranuras, exportar, iCloud",
+  "Options de la partie": "Opciones de la partida",
+  "Confort, langue, style, rythme": "Comodidad, idioma, estilo, ritmo",
+  "Retour à l'écran d'accueil": "Volver al menú principal",
+  "La partie est sauvegardée": "La partida se guarda",
+  "Tu quittes la partie à deux": "Sales de la partida a dos",
+  "Quitter le jeu": "Salir del juego",
+  "Sauvegarde puis ferme l'application": "Guarda y cierra la aplicación",
+  "Sauvegarde, puis tu peux fermer l'onglet": "Guarda y luego puedes cerrar la pestaña",
+  "Menu (Échap)": "Menú (Esc)",
+  "Partie sauvegardée.": "Partida guardada."
  }
 }

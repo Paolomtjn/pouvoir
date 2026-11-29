@@ -103,12 +103,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         // window.print() ouvre la fenêtre d'impression du Mac (pour enregistrer le livre de ta vie en PDF)
         uc.addUserScript(WKUserScript(source: "window.print = function(){ window.webkit.messageHandlers.print.postMessage(null); };", injectionTime: .atDocumentStart, forMainFrameOnly: false))
         uc.add(self, name: "print")
+        // la roue crantée du jeu : « Quitter le jeu » ferme l'application (après la sauvegarde)
+        uc.add(self, name: "quit")
         conf.userContentController = uc
         return conf
     }
 
     func userContentController(_ uc: WKUserContentController, didReceive message: WKScriptMessage) {
         if message.name == "print", let w = message.webView { printWeb(w) }
+        if message.name == "quit" { NSApp.terminate(nil) }
     }
     func printWeb(_ w: WKWebView) {
         let info = NSPrintInfo.shared

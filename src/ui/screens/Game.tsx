@@ -152,6 +152,7 @@ export default function Game() {
         {(role === 'solo' || role === 'hotseat') && !myBlock.length && <button className="btn sm ghost" disabled={ffBusy} title="Avancer jusqu'au prochain moment important" onClick={() => useGame.getState().fastForward()}>{ffBusy ? '⏳' : '⏩'}</button>}
         {(role === 'solo' || role === 'hotseat') && !myBlock.length && <button className="btn sm ghost hide-md" title="Session courte : jouer une semaine puis sauvegarder" disabled={ffBusy} onClick={() => useGame.getState().fastForward(7)}>7 j</button>}
         <button className={'btn continue ' + (isRunning ? 'running' : 'primary')} onClick={action}>{label}</button>
+        <GearMenu />
       </div>
       <div className="sidebar">
         {nav.filter((n) => n.show !== false && (!focusMode || ['accueil', 'inbox', 'agenda', 'debat', 'gouv', 'campagne', 'options'].includes(n.id))).map((n) => (
@@ -209,6 +210,57 @@ export default function Game() {
           </div>
         );
       })()}
+    </div>
+  );
+}
+
+/** La roue crantée, comme dans Football Manager : sauvegarder, options, retour à l'accueil, quitter le jeu. Échap l'ouvre aussi. */
+function GearMenu() {
+  const [open, setOpen] = useState(false);
+  const role = useGame((x) => x.role);
+  const setTab = useGame((x) => x.setTab);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const el = document.activeElement as HTMLElement | null;
+      if (e.key !== 'Escape' || (el && /INPUT|TEXTAREA|SELECT/.test(el.tagName))) return;
+      if (document.querySelector('.overlay')) return; // une fenêtre est déjà ouverte
+      setOpen((o) => !o);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+  const st = () => useGame.getState();
+  const close = () => setOpen(false);
+  const mac = (window as any).webkit?.messageHandlers?.quit;
+  const items: { ico: string; label: string; hint?: string; danger?: boolean; run: () => void }[] = [
+    ...(role !== 'client' ? [{ ico: '💾', label: 'Sauvegarder', hint: 'Sauvegarde rapide sur cet appareil', run: () => { st().save(); st().notify('Partie sauvegardée.'); } }] : []),
+    ...(role !== 'client' ? [{ ico: '🗂️', label: 'Sauvegarder sous… / Charger', hint: 'Emplacements, export, iCloud', run: () => setTab('options') }] : []),
+    { ico: '⚙️', label: 'Options de la partie', hint: 'Confort, langue, style, rythme', run: () => setTab('options') },
+    { ico: '🏠', label: 'Retour à l\'écran d\'accueil', hint: role === 'client' ? 'Tu quittes la partie à deux' : 'La partie est sauvegardée', run: () => st().quit() },
+    { ico: '⏻', label: 'Quitter le jeu', hint: mac ? 'Sauvegarde puis ferme l\'application' : 'Sauvegarde, puis tu peux fermer l\'onglet', danger: true, run: () => {
+      if (role !== 'client') st().save();
+      if (mac) { setTimeout(() => mac.postMessage(null), 300); return; }
+      st().quit();
+      window.close();
+      st().notify('Partie sauvegardée : tu peux fermer cet onglet.');
+    } },
+  ];
+  return (
+    <div className="gear">
+      <button className={'btn sm ghost gear-btn' + (open ? ' on' : '')} title="Menu (Échap)" aria-label="Menu" onClick={() => setOpen(!open)}>⚙️</button>
+      {open && (
+        <>
+          <div className="gear-veil" onClick={close} />
+          <div className="gear-menu fadein">
+            {items.map((it) => (
+              <button key={it.label} className={'gear-item' + (it.danger ? ' danger' : '')} onClick={() => { close(); it.run(); }}>
+                <span className="gear-ico">{it.ico}</span>
+                <span><span className="gear-l">{it.label}</span>{it.hint && <span className="gear-h">{it.hint}</span>}</span>
+              </button>
+            ))}
+          </div>
+        </>
+      )}
     </div>
   );
 }
