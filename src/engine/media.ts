@@ -4,7 +4,9 @@ import { Rng, clamp, hashStr } from './rng';
 import { dist, ideoLabel } from './ideology';
 import { R, addNews, addPost, candidacyOf, nudge, moveIdeo, pollOf, presShares, fmtDay } from './core';
 import { SEGMENTS } from '../data/france';
-import { BACKGROUNDS } from '../data/backgrounds';
+import { BACKGROUNDS, PROGRAM_MEASURES } from '../data/backgrounds';
+import { addRel } from './rel';
+import questionsPlus from '../data/json/questions-plus.json';
 import { THEMES, THEME_BY_ID, TONES, PLATFORMS, type Stance } from '../data/themes';
 import { schedule } from './events';
 import { pickCommune } from './communes';
@@ -78,7 +80,7 @@ export interface IAnswer {
   label: string;
   text: string;
   tag: string;
-  style: 'stance' | 'esquive' | 'attaque_media' | 'attaque_rival' | 'perso' | 'nier' | 'excuse' | 'complot';
+  style: 'stance' | 'esquive' | 'attaque_media' | 'attaque_rival' | 'perso' | 'nier' | 'excuse' | 'complot' | 'financement' | 'parti';
   ideo?: Partial<Ideo>;
   quote?: string;
   fit?: number; // 0..1 cohérence avec ton profil
@@ -87,10 +89,11 @@ export interface IAnswer {
 export interface IQuestion {
   id: string;
   text: string;
-  kind: 'theme' | 'perso' | 'casserole' | 'rival';
+  kind: 'theme' | 'perso' | 'casserole' | 'rival' | 'financement' | 'parti';
   theme?: string;
   answers: IAnswer[];
   rival?: string;
+  member?: string; // une personnalité de ton parti
   skeleton?: string;
   key?: string; // pour ne pas reposer la même question
 }
@@ -211,8 +214,52 @@ export function buildInterview(s: GameState, pl: Player, mediaId: string, long =
   };
   // un sujet d'actualité, puis les sujets de prédilection du média (un média de gauche parle de sujets de gauche, et inversement)
   addTheme(hotTheme(s, rng));
+  // les journalistes se servent de ce que tu as fait : tes anciennes déclarations, le coût de ton programme, ton parti
+  let budget = n >= 5 ? 2 : 1;
+  const QP = questionsPlus as any;
+  const esquive: IAnswer = { id: 'esquive', label: 'Esquiver', text: 'Ce n\'est pas le sujet. Ce qui compte, c\'est le cap que je fixe.', tag: 'Esquive', style: 'esquive' };
+  // 1) ce que tu as déjà dit, avec la date
+  const past = Object.entries(pl.positions ?? {}).filter(([tid, p]) => s.day - p.day >= 5 && THEME_BY_ID[tid] && !used.has(tid) && !asked.has(`rappel|${tid}|${p.day}`));
+  if (budget > 0 && past.length && rng.chance(0.65)) {
+    const [tid, pos] = rng.pick(past);
+    const st = THEME_BY_ID[tid].stances.find((x) => x.id === pos.stance);
+    if (st) {
+      used.add(tid);
+      budget--;
+      const answers = stanceAnswers(me, tid).map((a) => (a.style === 'stance' ? { ...a, label: `${a.id === pos.stance ? QP.rappel_maintien : QP.rappel_change} : ${a.label}` } : a));
+      answers.sort((a, b) => (b.id === pos.stance ? 1 : 0) - (a.id === pos.stance ? 1 : 0));
+      qs.push({ id: 'q' + qs.length, kind: 'theme', theme: tid, key: `rappel|${tid}|${pos.day}`, text: rng.pick(QP.rappel as string[]).replace('{date}', fmtDay(s, pos.day)).replace('{quote}', st.quote), answers });
+    }
+  }
+  // 2) le financement d'une mesure de ton programme
+  const myParty = me.partyId ? s.parties[me.partyId] : undefined;
+  const progs = (myParty?.program ?? []).map((id) => PROGRAM_MEASURES.find((m) => m.id === id)).filter((m): m is (typeof PROGRAM_MEASURES)[number] => !!m && m.cost !== 0 && !asked.has('fin|' + m.id));
+  if (budget > 0 && progs.length && rng.chance(media.tone === 'investigation' ? 0.7 : 0.5)) {
+    const m = rng.pick(progs);
+    const gain = m.cost < 0;
+    budget--;
+    const answers: IAnswer[] = (gain ? QP.fin_gain_reponses : QP.fin_reponses).map((r: any) => ({ ...r, style: 'financement' as const }));
+    answers.push(esquive);
+    qs.push({ id: 'q' + qs.length, kind: 'financement', key: 'fin|' + m.id, text: rng.pick((gain ? QP.financement_gain : QP.financement) as string[]).replace('{mesure}', m.label).replace('{cout}', String(Math.abs(m.cost))), answers });
+  }
+  // 3) une personnalité de ton parti
+  const members = Object.values(s.pols).filter((p) => p.alive && !!p.partyId && p.partyId === me.partyId && p.id !== me.id && p.notoriete >= 20 && !s.players.some((x) => x.polId === p.id)).sort((a, b) => b.notoriete - a.notoriete).slice(0, 5);
+  if (budget > 0 && members.length && rng.chance(0.4)) {
+    const mb = rng.pick(members);
+    const ti = rng.int(0, QP.parti.length - 1);
+    const key = `parti|${mb.id}|${ti}`;
+    if (!asked.has(key)) {
+      budget--;
+      const tids = Object.keys(pl.positions ?? {}).filter((t) => THEME_BY_ID[t]);
+      const th = tids.length ? THEME_BY_ID[rng.pick(tids)] : rng.pick(THEMES);
+      const answers: IAnswer[] = QP.parti_reponses.map((r: any) => ({ ...r, style: 'parti' as const }));
+      answers.push(esquive);
+      qs.push({ id: 'q' + qs.length, kind: 'parti', member: mb.id, key, text: QP.parti[ti].replace('{nom}', mb.name).replace('{theme}', th.name.toLowerCase()), answers });
+    }
+  }
   const fav = [...mediaThemes(media), ...THEMES.filter((t) => t.mediaBias?.includes(mediaId)).map((t) => t.id)];
-  if (fav.length) addTheme(rng.pick(fav));
+  // un format court garde une place pour la question personnelle
+  if (fav.length && (n >= 5 || budget > 0)) addTheme(rng.pick(fav));
   // question personnelle : légitimité, casserole ou rival
   const bg = BACKGROUNDS.find((b) => b.id === me.background);
   const exposed = me.skeletons.filter((k) => k.exposed);
@@ -382,6 +429,32 @@ export function resolveInterview(s: GameState, pl: Player, mediaId: string, answ
       if (sk) sk.severity = Math.max(0, sk.severity - 2);
       nudge(me, { symp: -1, cred: 2 + quality * 2 });
       note = 'Tu assumes. Ça coûte maintenant, mais l\'affaire se dégonfle.';
+    } else if (a.style === 'financement') {
+      // le financement de ta mesure : une réponse chiffrée et bien dite rassure, la dette et le flou inquiètent
+      const QP = questionsPlus as any;
+      const eff: Record<string, [number, number]> = { economies: [3, -1], impots: [2, -2], croissance: [0.5, -2], dette: [-3, -3], chiffrage: [3, -1], debut: [1, -1] };
+      const [okE, koE] = eff[a.id] ?? [0, 0];
+      nudge(me, { cred: success ? okE : koE, symp: a.id === 'impots' ? -1 : 0 });
+      const notes = QP.fin_notes[a.id] ?? ['', ''];
+      note = success ? notes[0] : notes[1];
+    } else if (a.style === 'parti') {
+      // une personnalité de ton parti : recadrer, laisser débattre ou tendre la main
+      const party = me.partyId ? s.parties[me.partyId] : undefined;
+      const mb = q.member;
+      if (a.id === 'recadrer') {
+        if (party) party.cohesion = clamp(party.cohesion + (success ? -2 : -6), 0, 100);
+        nudge(me, { cred: success ? 2 : -1 });
+        if (mb) addRel(s, pl, mb, -10, 'un recadrage public');
+        note = success ? 'Tu reprends la main : on sait qui commande.' : 'Le recadrage tourne au règlement de comptes en direct.';
+      } else if (a.id === 'debat') {
+        if (party) party.cohesion = clamp(party.cohesion + 1, 0, 100);
+        nudge(me, { cred: -0.5 });
+        note = 'Réponse apaisante, mais certains te trouvent un peu faible.';
+      } else {
+        if (party) party.cohesion = clamp(party.cohesion + (success ? 4 : 1), 0, 100);
+        if (mb) addRel(s, pl, mb, success ? 8 : 2, 'une main tendue en interview');
+        note = success ? 'La main tendue est saluée : ton camp se ressoude.' : 'La main tendue sonne faux.';
+      }
     } else if (a.style === 'complot') {
       const seg: Record<string, number> = {};
       for (const sg of SEGMENTS) seg[sg.id] = sg.ideo.souv > 20 ? 2 : -2;

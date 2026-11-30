@@ -1,0 +1,63 @@
+{
+  "_doc": "Questions et attaques qui se servent de ce que tu as fait. rappel : le journaliste ressort ce que tu as dit (date et phrase). financement : le coût d'une mesure de ton programme ({mesure}, {cout} en milliards). parti : une personnalité de ton parti ({nom}, {theme}). attaques : ce que les rivaux postent sur les réseaux ({moi}, {quote}, {date}, {cout}, {poll}, {nom_parti}).",
+  "rappel": [
+    "Le {date}, vous disiez : « {quote} ». Vous le pensez toujours ?",
+    "On a ressorti vos propos du {date} : « {quote} ». Vous maintenez ?",
+    "Il y a quelques semaines, vous affirmiez : « {quote} ». Ça tient encore aujourd'hui ?",
+    "Vos adversaires ressortent votre phrase du {date} : « {quote} ». Assumez-vous ?"
+  ],
+  "rappel_maintien": "Je maintiens",
+  "rappel_change": "J'ai changé d'avis",
+  "financement": [
+    "Votre mesure « {mesure} » coûte environ {cout} milliards d'euros par an. Où trouvez-vous l'argent ?",
+    "« {mesure} » : {cout} milliards. Avec une dette record, comment vous la financez ?",
+    "Les économistes chiffrent « {mesure} » à {cout} milliards. Vous avez fait vos comptes ?"
+  ],
+  "financement_gain": [
+    "Votre mesure « {mesure} » doit rapporter {cout} milliards d'euros. Vous y croyez vraiment ?",
+    "Vous promettez {cout} milliards d'économies avec « {mesure} ». C'est sérieux ?"
+  ],
+  "fin_reponses": [
+    { "id": "economies", "label": "Par des économies sur l'État", "text": "En chassant les gaspillages : les agences inutiles, les doublons, la fraude sociale. Tout est chiffré.", "tag": "Économies" },
+    { "id": "impots", "label": "Par un impôt ciblé", "text": "En demandant un effort aux plus aisés et aux grandes entreprises. C'est une question de justice.", "tag": "Impôt" },
+    { "id": "croissance", "label": "Par la croissance", "text": "La mesure se finance d'elle-même : elle relance l'activité, donc les recettes.", "tag": "Croissance" },
+    { "id": "dette", "label": "Assumer la dette", "text": "Certaines dépenses valent la peine de s'endetter. On investit pour l'avenir.", "tag": "Dette" }
+  ],
+  "fin_gain_reponses": [
+    { "id": "chiffrage", "label": "Montrer le chiffrage", "text": "Tout est chiffré, poste par poste, et vérifié par des économistes indépendants.", "tag": "Chiffrage" },
+    { "id": "debut", "label": "Reconnaître une estimation", "text": "C'est une estimation prudente. Même la moitié, ce serait déjà beaucoup.", "tag": "Prudence" }
+  ],
+  "fin_notes": {
+    "economies": ["Réponse précise : tu marques des points de crédibilité.", "Tu t'emmêles dans les chiffres, les économistes tiquent."],
+    "impots": ["C'est clair et assumé, même si l'impôt n'est jamais populaire.", "Le mot « impôt » fait fuir, et ta réponse reste floue."],
+    "croissance": ["Un peu flou, mais ça passe.", "« Elle se finance d'elle-même » : les fact-checkeurs s'en donnent à cœur joie."],
+    "dette": ["Assumer la dette, avec une dette record : les Français tiquent.", "Assumer la dette, avec une dette record : les Français tiquent."],
+    "chiffrage": ["Chiffrage solide : ta crédibilité grimpe.", "Tu cites des chiffres qui ne collent pas. Aïe."],
+    "debut": ["L'honnêteté paie un peu.", "Ça sonne comme un aveu de faiblesse."]
+  },
+  "parti": [
+    "{nom}, de votre propre parti, critique ouvertement votre ligne sur {theme}. Qui commande chez vous ?",
+    "On dit que {nom} pourrait être candidat·e à votre place. Votre parti est-il vraiment derrière vous ?",
+    "{nom} a pris ses distances avec vous cette semaine. Votre famille politique se divise ?"
+  ],
+  "parti_reponses": [
+    { "id": "recadrer", "label": "Recadrer fermement", "text": "Il n'y a qu'une ligne, et c'est la mienne. Ceux qui ne sont pas d'accord connaissent la porte.", "tag": "Autorité" },
+    { "id": "debat", "label": "Défendre le débat interne", "text": "Un parti vivant, c'est un parti où l'on débat. Ça ne me fait pas peur.", "tag": "Ouverture" },
+    { "id": "main", "label": "Lui tendre la main", "text": "J'ai besoin de tout le monde. Je vais l'appeler, et nous avancerons ensemble.", "tag": "Rassembler" }
+  ],
+  "attaques": {
+    "girouette": ["{moi} disait « {quote} » le {date}. Aujourd'hui, plus rien. Une girouette. 🌀", "Rappel : {moi}, le {date} : « {quote} ». Qui croit encore à ses promesses ? 🙄"],
+    "programme": ["Le programme de {moi} : {cout} milliards non financés. Et c'est vous qui paierez l'addition. 💸", "{cout} milliards de promesses sans financement. {moi} prend les Français pour des pigeons."],
+    "parti": ["Même au sein du {nom_parti}, plus personne ne croit en {moi}. Ça veut tout dire.", "{moi} n'arrive même pas à tenir son propre parti. Et il veut tenir la France ?"],
+    "sondage": ["{moi} plafonne à {poll} %. Le seul vote utile, c'est nous. 📊", "À {poll} %, {moi} n'a aucune chance. Arrêtez de perdre votre voix."],
+    "perso": ["{moi}, c'est l'entre-soi parisien. Jamais mis les pieds dans une usine.", "Les Français veulent du sérieux. {moi}, c'est du marketing. Point."]
+  },
+  "ripostes": {
+    "humour_ok": "Ta riposte pleine d'humour devient virale : des centaines de milliers de vues, les rieurs sont de ton côté.",
+    "humour_ko": "Ta blague tombe à plat. Les captures d'écran circulent… mais pas pour les bonnes raisons.",
+    "sec": "Ta riposte cinglante galvanise ta base, mais elle choque au-delà.",
+    "faits": "Tu publies les faits, chiffres à l'appui. Les fact-checkeurs te donnent raison.",
+    "faits_ko": "Tu publies tes chiffres… mais tes propres déclarations passées te contredisent. Raté.",
+    "ignorer": "Tu ne réponds pas. L'attaque fait parler un jour, puis s'éteint. Ton rival grappille un peu."
+  }
+}

@@ -1,3 +1,5 @@
+import { resolveInterview } from '../src/engine/media';
+import { THEME_BY_ID } from '../src/data/themes';
 import { interContacts } from '../src/engine/international';
 import { primaireOf } from '../src/engine/primaire';
 // Tests automatiques (idée X-05) : des parties accélérées pour vérifier que la simulation reste crédible.
@@ -339,6 +341,28 @@ console.log(`Présidentielles dans la partie longue : ${pres.join(', ')}`);
   check(g.parties[g.pols[P1.polId].partyId!].treasury === t0, 'international : de l\'argent étranger est arrivé sans offre');
   const ro = applyAction(g, P1.id, { t: 'inter', op: 'offre', id: 'pretenoms' } as any);
   check(ro.ok && (P1.secrets ?? []).some((x) => x.kind === 'inter_pretenoms'), 'international : l\'offre illégale ne laisse pas de secret');
+}
+
+// Les journalistes se servent de ce que tu as fait : anciennes déclarations, coût du programme, ton parti
+{
+  const g = migrate(createGame(5151, [{ pseudo: 'Q', mode: 'carriere', countryId: '250', realPolId: 'retailleau' } as any]));
+  const P1 = g.players[0];
+  const me = g.pols[P1.polId];
+  g.parties[me.partyId!].program = ['baisse_impots', 'police', 'fonctionnaires'];
+  for (let d = 0; d < 10; d++) advanceDay(g);
+  P1.positions = { securite: { stance: THEME_BY_ID['securite'].stances[1].id, day: 1 } };
+  const kinds = new Set<string>();
+  const medias = Object.keys(g.medias).filter((m) => g.countries['250'].medias.includes(m));
+  for (let i = 0; i < 25; i++) {
+    P1.flags.interviews = i;
+    // une déclaration passée, d'il y a plus de cinq jours
+    P1.positions = { securite: { stance: THEME_BY_ID['securite'].stances[1].id, day: 1 } };
+    P1.askedQ = [];
+    const iv = buildInterview(g, P1, medias[i % medias.length], true);
+    for (const q of iv.questions) kinds.add(q.key?.startsWith('rappel') ? 'rappel' : q.kind);
+    resolveInterview(g, P1, iv.mediaId, iv.questions.map((q) => q.answers[0].id), true, iv.questions.map(() => 0.6));
+  }
+  for (const k of ['rappel', 'financement', 'parti']) check(kinds.has(k), `interviews : jamais de question « ${k} »`);
 }
 
 if (fails.length) {

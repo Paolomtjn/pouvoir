@@ -9,6 +9,7 @@ import { PARLEMENT_TEMPLATES, parlementDaily } from './parlement';
 import { PARTIS_TEMPLATES, partisDaily } from './partis';
 import { primaireDaily } from './primaire';
 import { interDaily } from './international';
+import { ATTAQUES_TEMPLATES, attaquesDaily } from './attaques';
 import { SOCIETE_TEMPLATES, societeMonthly } from './societe';
 import { EQUIPE_TEMPLATES, equipeDaily } from './equipe2';
 import { RYTHME_TEMPLATES, rythmeDaily } from './rythme';
@@ -24,7 +25,7 @@ import { applyLooks } from './looks';
 import { addRealNames } from './names';
 import type { PlayerSetup } from './world';
 
-registerTemplates([...REL_TEMPLATES, ...VIE_TEMPLATES, ...PARLEMENT_TEMPLATES, ...PARTIS_TEMPLATES, ...SOCIETE_TEMPLATES, ...EQUIPE_TEMPLATES, ...RYTHME_TEMPLATES, ...MONDE_TEMPLATES, ...ROLES_TEMPLATES, ...ROLES2_TEMPLATES, ...MULTI2_TEMPLATES]);
+registerTemplates([...REL_TEMPLATES, ...VIE_TEMPLATES, ...PARLEMENT_TEMPLATES, ...PARTIS_TEMPLATES, ...SOCIETE_TEMPLATES, ...EQUIPE_TEMPLATES, ...RYTHME_TEMPLATES, ...MONDE_TEMPLATES, ...ROLES_TEMPLATES, ...ROLES2_TEMPLATES, ...MULTI2_TEMPLATES, ...ATTAQUES_TEMPLATES]);
 SPECIAL_HOOKS._nego = () => '';
 SPECIAL_HOOKS._hours = () => '';
 
@@ -100,6 +101,7 @@ export function dailyV4(s: GameState) {
   tryRun(() => partisDaily(s));
   tryRun(() => primaireDaily(s));
   tryRun(() => interDaily(s));
+  tryRun(() => attaquesDaily(s));
   tryRun(() => equipeDaily(s));
   tryRun(() => rythmeDaily(s));
   tryRun(() => mondeDaily(s));
