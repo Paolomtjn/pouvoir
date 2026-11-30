@@ -220,7 +220,7 @@ export const FR_MEDIAS: MediaDef[] = [
   { id: 'quotidien', name: 'Quotidien (TMC)', kind: 'tv', ideo: { soc: -45, auth: -30 }, reach: 42, aud: { jeunes: 1.8, cadres: 1.3, retraites: 0.6 }, owner: 'Groupe TF1', cred: 48, tone: 'divertissement', shows: ['le plateau de Yann Barthès'] },
 ];
 
-export const FR_CITIES = ['Marseille', 'Lyon', 'Toulouse', 'Nice', 'Nantes', 'Montpellier', 'Strasbourg', 'Bordeaux', 'Lille', 'Rennes', 'Reims', 'Le Havre', 'Saint-Étienne', 'Toulon', 'Grenoble', 'Dijon', 'Angers', 'Nîmes', 'Clermont-Ferrand', 'Brest', 'Limoges', 'Perpignan', 'Metz', 'Besançon', 'Orléans', 'Rouen', 'Mulhouse', 'Caen', 'Nancy', 'Amiens', 'Roubaix', 'Saint-Denis', 'Calais', 'Ajaccio', 'Pointe-à-Pitre', 'Nouméa'];
+export const FR_CITIES = ['Paris', 'Marseille', 'Lyon', 'Toulouse', 'Nice', 'Nantes', 'Montpellier', 'Strasbourg', 'Bordeaux', 'Lille', 'Rennes', 'Reims', 'Le Havre', 'Saint-Étienne', 'Toulon', 'Grenoble', 'Dijon', 'Angers', 'Nîmes', 'Clermont-Ferrand', 'Brest', 'Limoges', 'Perpignan', 'Metz', 'Besançon', 'Orléans', 'Rouen', 'Mulhouse', 'Caen', 'Nancy', 'Amiens', 'Roubaix', 'Saint-Denis', 'Calais', 'Ajaccio', 'Pointe-à-Pitre', 'Nouméa'];
 export const FR_REGIONS = ['Hauts-de-France', 'Grand Est', 'Normandie', 'Bretagne', 'Pays de la Loire', 'Centre-Val de Loire', 'Bourgogne-Franche-Comté', 'Auvergne-Rhône-Alpes', 'Nouvelle-Aquitaine', 'Occitanie', 'Provence-Alpes-Côte d\'Azur', 'Corse', 'Île-de-France', 'Outre-mer'];
 
 /** Contexte de départ, résumé pour le briefing d'ouverture. */
