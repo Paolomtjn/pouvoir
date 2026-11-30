@@ -322,7 +322,8 @@ export const useGame = create<Store>((set, get) => {
       attachHost(t);
       set({ s, role: 'host', me: 'p1', code: sal.code, transport: t, netKind: sal.kind, screen: 'game', tab: 'accueil', handoff: null, overlay: null, netStatus: 'en attente de l\'autre joueur…' });
       get().save();
-      get().notify(`Salon ${sal.code} rouvert : sur l'autre appareil, « Revenir dans le salon ».`);
+      // s'il ne reste que toi (l'autre joueur n'a pas été sauvegardé), il peut revenir : il recrée son perso et entre dans la partie
+      get().notify(s.players.length > 1 ? `Salon ${sal.code} rouvert : sur l'autre appareil, « Revenir dans le salon ».` : `Salon ${sal.code} rouvert : sur l'iPad, « Revenir dans le salon » (ou « Jouer à deux › Mac + iPad » et le code ${sal.code}).`);
     },
     joinGame: (code, kind, setup, t0) => {
       const c = code.toUpperCase();
@@ -496,7 +497,7 @@ export const useGame = create<Store>((set, get) => {
         if (!raw) return false;
         const s = migrate(JSON.parse(raw) as GameState);
         // une partie à deux sur deux appareils : on rouvre le salon au lieu d'effacer le second joueur
-        if (s.salon && s.players.length > 1) {
+        if (s.salon) {
           get().resumeHost(s);
           return true;
         }
@@ -622,7 +623,7 @@ export async function loadGame(id: string) {
   const s = JSON.parse(raw) as GameState;
   s.saveId = id;
   // une partie à deux en réseau : on rouvre le salon, le second joueur garde son personnage
-  if (meta?.online && s.salon && s.players.length > 1) useGame.getState().resumeHost(s);
+  if (s.salon) useGame.getState().resumeHost(s);
   else loadState(s, meta?.mode === 'hotseat');
   return true;
 }
@@ -725,7 +726,7 @@ export async function saveToSlot(n: number, name?: string) {
 }
 export function loadState(s0: GameState, hotseat: boolean) {
   // une partie à deux sur deux appareils : on rouvre le salon au lieu d'effacer le second joueur
-  if (s0.salon && s0.players.length > 1) return useGame.getState().resumeHost(s0);
+  if (s0.salon) return useGame.getState().resumeHost(s0);
   const s = migrate(s0);
   const hot = hotseat && s.players.length > 1;
   if (!hot) s.players = s.players.slice(0, 1);
