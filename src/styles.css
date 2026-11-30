@@ -192,7 +192,11 @@ label.lbl { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; c
 .bigpick h2 { font-size: 22px; }
 
 /* élection */
-.overlay { position: fixed; inset: 0; z-index: 80; background: radial-gradient(ellipse at 50% 30%, #13254a, #04070e 70%); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 30px; animation: fade .4s ease; }
+.overlay { position: fixed; inset: 0; z-index: 80; background: radial-gradient(ellipse at 50% 30%, #13254a, #04070e 70%); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 30px; animation: fade .4s ease; overflow-y: auto; overscroll-behavior: contain; }
+/* si le contenu dépasse la hauteur de l'écran, il commence en haut et on peut défiler (sinon le haut et le bas étaient coupés) */
+@supports (justify-content: safe center) { .overlay { justify-content: safe center; } }
+.overlay-close { position: fixed; top: 14px; right: 16px; z-index: 81; }
+.resbar.me { background: rgba(212,175,55,.1); border-radius: 6px; padding: 2px 6px; margin-left: -6px; margin-right: -6px; }
 @keyframes fade { from { opacity: 0; } }
 .countdown { font-family: var(--mono); font-size: 92px; font-weight: 800; color: #fff; letter-spacing: .04em; text-shadow: 0 0 40px rgba(59,130,246,.6); }
 .reveal { animation: reveal 1s cubic-bezier(.2,.9,.2,1); }
