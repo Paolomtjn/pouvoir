@@ -2,7 +2,7 @@ import { lazy, Suspense } from 'react';
 import { useGame, useMe } from '../../store';
 import { blockers } from '../../engine/sim';
 import { fmtDay, isHeadOfState, pollOf, candidacyOf } from '../../engine/core';
-import { money, Fold, Chev } from '../components';
+import { money, Fold, Chev, PolPortrait } from '../components';
 import SaveCenter from '../SaveCenter';
 import Dashboard from './Dashboard';
 import Inbox from './Inbox';
@@ -24,6 +24,7 @@ import Francais from './Francais';
 import Histoire from './Histoire';
 import Primaire from './Primaire';
 import International from './International';
+import Duo, { PingLayer, PresenceSync, presenceOf } from './Duo';
 import { primaireOf, primairePossible } from '../../engine/primaire';
 import { Previously, FirstVisit, Tutorial, PendingDecisions, DraftOverlay, FFSummary, PrologueOverlay } from '../Overlays';
 import { LANGS, currentLang, setLang } from '../../i18n';
@@ -80,6 +81,7 @@ export default function Game() {
 
   const nav: { id: string; ico: string; label: string; badge?: number; show?: boolean }[] = [
     { id: 'accueil', ico: '🏠', label: 'Accueil' },
+    { id: 'duo', ico: '👀', label: other ? `${other.pseudo} (l'autre joueur)` : "L'autre joueur", show: multi },
     { id: 'inbox', ico: '✉️', label: 'Boîte de réception', badge: unread },
     { id: 'agenda', ico: '📅', label: 'Agenda et actions' },
     { id: 'medias', ico: '🎙️', label: 'Médias et réseaux' },
@@ -141,12 +143,17 @@ export default function Game() {
           <span>Notoriété</span>
         </div>
         <div className="spacer" />
-        {multi && other && !hotseat && (
-          <div className="kpi hide-md">
-            <b style={{ color: other.ready ? 'var(--green)' : 'var(--muted)' }}>{other.ready ? '● prêt' : '○ pas prêt'}</b>
-            <span>{other.pseudo}</span>
-          </div>
-        )}
+        {multi && other && (() => {
+          // l'autre joueur, toujours visible : sa tête, ce qu'il fait en ce moment ; un clic ouvre sa fiche
+          const pr = presenceOf(s, other, role, netStatus);
+          return (
+            <button className={'duo-chip' + (tab === 'duo' ? ' on' : '')} title={`${other.pseudo} : ${pr.text}`} onClick={() => setTab('duo')}>
+              <span className="pp"><PolPortrait s={s} p={s.pols[other.polId]} size={30} /></span>
+              <span className="duo-dot" style={{ background: pr.dot }} />
+              <span className="txt"><b>{other.pseudo}</b><small>{pr.text}</small></span>
+            </button>
+          );
+        })()}
         <span className="chip hide-md" title={seasonOf(s).desc}>{seasonOf(s).name}</span>
         <PendingDecisions />
         {role !== 'client' && (
@@ -157,12 +164,15 @@ export default function Game() {
         <button className={'btn continue ' + (isRunning ? 'running' : 'primary')} onClick={action}>{label}</button>
         <GearMenu />
       </div>
-      <SideNav items={nav.filter((n) => n.show !== false && (!focusMode || ['accueil', 'inbox', 'agenda', 'debat', 'gouv', 'campagne', 'options'].includes(n.id)))} tab={tab} setTab={setTab} />
+      <SideNav items={nav.filter((n) => n.show !== false && (!focusMode || ['accueil', 'duo', 'inbox', 'agenda', 'debat', 'gouv', 'campagne', 'options'].includes(n.id)))} tab={tab} setTab={setTab} />
+      {multi && <PresenceSync label={overlay?.kind === 'election' ? 'La soirée électorale' : tab === 'duo' ? 'Ta fiche 👀' : nav.find((n) => n.id === tab)?.label ?? tab} />}
+      {multi && <PingLayer />}
       <div className={'main' + (full ? ' full' : '')}>
         <Suspense fallback={<div className="muted">Chargement…</div>}>
           {role === 'client' && netStatus !== 'connecté' && <div className="card hl" style={{ marginBottom: 12 }}>🔌 Connexion perdue avec l'autre appareil : reconnexion automatique en cours… Ta partie est gardée par l'hôte, rien n'est perdu.</div>}
           <FirstVisit tab={tab} />
           {tab === 'accueil' && <Dashboard />}
+          {tab === 'duo' && <Duo />}
           {tab === 'inbox' && <Inbox />}
           {tab === 'agenda' && <Agenda />}
           {tab === 'medias' && <Media />}
@@ -215,7 +225,7 @@ export default function Game() {
 type NavItem = { id: string; ico: string; label: string; badge?: number; show?: boolean };
 /** Le menu de gauche, rangé en groupes qui se déroulent. Sur iPad (menu en icônes), ☰ le déplie en entier. */
 const NAV_GROUPS: { id: string; label: string; items: string[] }[] = [
-  { id: 'base', label: "L'essentiel", items: ['accueil', 'inbox', 'agenda', 'medias', 'debat'] },
+  { id: 'base', label: "L'essentiel", items: ['accueil', 'duo', 'inbox', 'agenda', 'medias', 'debat'] },
   { id: 'course', label: 'La course', items: ['sondages', 'campagne', 'primaire', 'parti', 'equipe'] },
   { id: 'moi', label: 'Ma vie politique', items: ['reseau', 'groupes', 'perso', 'secrets', 'histoire'] },
   { id: 'pays', label: 'Le pays et le monde', items: ['francais', 'gouv', 'parlement', 'monde', 'inter', 'actu', 'presse', 'chat'] },
@@ -387,7 +397,6 @@ function Options() {
       )}
       {ctx.s.players.length > 1 && <Ceremony />}
       <Comfort />
-      {ctx.s.players.length > 1 && <DuoPanel />}
       {(localStorage.getItem('pouvoir_debug') || location.search.includes('debug')) && role !== 'client' && <DebugConsole />}
       <Fold id="opt_joueurs" title="Joueurs" defaultOpen={false} style={{ marginTop: 14 }}>
         {ctx.s.players.map((p) => (
@@ -481,33 +490,6 @@ function Comfort() {
 }
 
 /** 2P-09 le carnet partagé, 2P-05 la guerre des médias. */
-function DuoPanel() {
-  const { s } = useMe()!;
-  const [a, b] = s.players;
-  const camps = Object.values(s.medias).filter((m) => s.countries['250'].medias.includes(m.id)).map((m) => {
-    const ra = a.flags['rel_' + m.id] ?? 0;
-    const rb = b.flags['rel_' + m.id] ?? 0;
-    return { m, side: ra - rb > 8 ? a.pseudo : rb - ra > 8 ? b.pseudo : 'neutre' };
-  });
-  const events = [
-    ...(s.pacts ?? []).map((p) => ({ day: p.day, t: `Pacte ${p.secret ? 'secret ' : ''}proposé par ${s.players.find((x) => x.id === p.from)?.pseudo} : ${p.status}` })),
-    ...a.log.filter((l) => l.text.includes(s.pols[b.polId].name)).map((l) => ({ day: l.day, t: `${a.pseudo} : ${l.text}` })),
-    ...b.log.filter((l) => l.text.includes(s.pols[a.polId].name)).map((l) => ({ day: l.day, t: `${b.pseudo} : ${l.text}` })),
-    ...Object.values(s.pvp ?? {}).filter((x: any) => x.results).map((x: any) => ({ day: x.day, t: `Débat entre vous : ${x.results[a.id]?.headline ?? ''}` })),
-  ].sort((x, y) => y.day - x.day);
-  return (
-    <div className="card" style={{ marginTop: 14 }}>
-      <h3>Votre partie à deux</h3>
-      <b className="small">La guerre des médias</b>
-      <div className="row wrap" style={{ gap: 6, margin: '6px 0' }}>{camps.map((c) => <span key={c.m.id} className="chip">{c.m.name} : {c.side}</span>)}</div>
-      <div className="sep" />
-      <b className="small">Le carnet de vos confrontations</b>
-      {!events.length && <p className="tiny muted">Rien encore. Pactes, débats et coups bas apparaîtront ici.</p>}
-      {events.slice(0, 15).map((e, i) => <p key={i} className="tiny" style={{ marginTop: 3 }}><span className="muted">{fmtDay(s, e.day)}</span> · {e.t}</p>)}
-    </div>
-  );
-}
-
 /** 2R-05 · la console de test (mode débogage). */
 function DebugConsole() {
   const ctx = useMe()!;

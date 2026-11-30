@@ -223,6 +223,8 @@ export const useGame = create<Store>((set, get) => {
         if (msg.setup.prologue && msg.setup.custom) startPrologue(s, s.players[1]);
         get().notify(`${msg.setup.pseudo || 'Le joueur 2'} a rejoint la partie !`);
         set({ screen: 'game' });
+        // on sauvegarde tout de suite : si le Mac redémarre, le second joueur garde son personnage
+        get().save();
       }
       st.transport?.send({ type: 'welcome', pid: 'p2' });
       bump();
@@ -230,6 +232,8 @@ export const useGame = create<Store>((set, get) => {
     } else if (msg.type === 'action') {
       const r = applyAction(s, 'p2', msg.action);
       st.transport?.send({ type: 'result', id: msg.id, r });
+      // les messages entre vous sont gardés tout de suite (pas les petits signes)
+      if (msg.action.t === 'chat' && !msg.action.text.startsWith('[')) get().save();
       if (msg.action.t === 'ready' && msg.action.ready && canRun(s) && !get().running) {
         set({ running: true });
         loop = setTimeout(step, get().speed);
@@ -380,6 +384,7 @@ export const useGame = create<Store>((set, get) => {
       const r = applyAction(st.s, st.me, a);
       bump();
       broadcast(true);
+      if (a.t === 'chat' && st.role === 'host' && !a.text.startsWith('[')) get().save();
       return r;
     },
     undoSnap: null,
@@ -490,6 +495,11 @@ export const useGame = create<Store>((set, get) => {
         const raw = localStorage.getItem(SAVE_KEY);
         if (!raw) return false;
         const s = migrate(JSON.parse(raw) as GameState);
+        // une partie à deux sur deux appareils : on rouvre le salon au lieu d'effacer le second joueur
+        if (s.salon && s.players.length > 1) {
+          get().resumeHost(s);
+          return true;
+        }
         const hot = localStorage.getItem(SAVE_KEY + '_mode') === 'hotseat' && s.players.length > 1;
         if (!hot) s.players = s.players.slice(0, 1);
         for (const p of s.players) p.ready = false;
@@ -714,6 +724,8 @@ export async function saveToSlot(n: number, name?: string) {
   return true;
 }
 export function loadState(s0: GameState, hotseat: boolean) {
+  // une partie à deux sur deux appareils : on rouvre le salon au lieu d'effacer le second joueur
+  if (s0.salon && s0.players.length > 1) return useGame.getState().resumeHost(s0);
   const s = migrate(s0);
   const hot = hotseat && s.players.length > 1;
   if (!hot) s.players = s.players.slice(0, 1);

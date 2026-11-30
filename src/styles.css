@@ -404,3 +404,23 @@ body.txt-xl .newsitem .src { font-size: 12.5px; }
 .chiffre-big { font-size: 40px; font-weight: 800; text-align: center; color: var(--gold2); padding: 18px 0; font-variant-numeric: tabular-nums; }
 .chiffre-big span { font-size: 16px; color: var(--muted); font-weight: 600; }
 .chiffre-opt { min-height: 54px; font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; }
+
+/* ---------- partie à deux : l'autre joueur toujours visible ---------- */
+.duo-chip { display: flex; align-items: center; gap: 8px; background: var(--bg2); border: 1px solid var(--line); border-radius: 999px; padding: 3px 12px 3px 3px; cursor: pointer; color: inherit; font: inherit; max-width: 250px; flex: none; }
+.duo-chip:hover, .duo-chip.on { border-color: var(--gold); }
+.duo-chip .pp { width: 30px; height: 30px; border-radius: 50%; overflow: hidden; flex: none; display: grid; place-items: center; }
+.duo-chip .txt { display: flex; flex-direction: column; min-width: 0; text-align: left; line-height: 1.15; }
+.duo-chip .txt b { font-size: 13px; }
+.duo-chip .txt small { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 170px; }
+.duo-dot { width: 9px; height: 9px; border-radius: 50%; flex: none; box-shadow: 0 0 0 2px rgba(0,0,0,.35); }
+@media (max-width: 900px) { .duo-chip .txt small { display: none; } }
+.duo-table { width: 100%; border-collapse: collapse; margin-top: 6px; }
+.duo-table th { text-align: left; font-size: 12px; color: var(--gold); font-weight: 700; padding: 4px 6px; }
+.duo-table td { padding: 6px; border-top: 1px solid var(--line); font-size: 14px; }
+.ping-layer { position: fixed; top: calc(70px + env(safe-area-inset-top)); right: 20px; z-index: 95; display: flex; flex-direction: column; align-items: flex-end; gap: 10px; pointer-events: none; }
+.ping-bubble { display: flex; align-items: center; gap: 12px; background: var(--panel2, #1a2440); border: 1px solid var(--gold); border-radius: 18px; padding: 10px 16px; box-shadow: 0 12px 34px rgba(0,0,0,.45); animation: pingIn .55s cubic-bezier(.2,1.5,.4,1); pointer-events: auto; color: inherit; font: inherit; text-align: left; max-width: 360px; }
+.ping-bubble .e { font-size: 44px; line-height: 1; }
+.ping-bubble .e.sm { font-size: 26px; }
+.ping-bubble small { display: block; font-size: 12px; color: var(--muted); }
+.ping-bubble.msg { cursor: pointer; }
+@keyframes pingIn { from { transform: scale(.3) translateY(-24px); opacity: 0; } }

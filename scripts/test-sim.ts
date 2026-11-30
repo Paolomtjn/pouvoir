@@ -365,6 +365,18 @@ console.log(`Présidentielles dans la partie longue : ${pres.join(', ')}`);
   for (const k of ['rappel', 'financement', 'parti']) check(kinds.has(k), `interviews : jamais de question « ${k} »`);
 }
 
+// partie à deux : on voit où est l'autre joueur et sa dernière activité
+{
+  const g = migrate(createGame(4242, [{ pseudo: 'A', mode: 'carriere', countryId: '250', realPolId: 'lepen' }, { pseudo: 'B', mode: 'carriere', countryId: '250', realPolId: 'melenchon' }] as any));
+  const [a, b] = g.players;
+  applyAction(g, b.id, { t: 'where', label: 'Agenda et actions' });
+  check(b.where?.label === 'Agenda et actions', 'partie à deux : l\'écran de l\'autre joueur n\'est pas enregistré');
+  const r = applyAction(g, a.id, { t: 'act', act: 'meeting' } as any);
+  check(!r.ok || a.lastAct?.id === 'meeting', 'partie à deux : la dernière activité n\'est pas enregistrée');
+  applyAction(g, a.id, { t: 'chat', text: '[ping] 👋' });
+  check(g.chat.some((m) => m.text === '[ping] 👋'), 'partie à deux : le petit signe n\'est pas passé');
+}
+
 if (fails.length) {
   console.log(`\n❌ ${fails.length} problème(s) :\n- ` + fails.slice(0, 15).join('\n- '));
   process.exit(1);

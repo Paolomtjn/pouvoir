@@ -348,6 +348,7 @@ function doAction(s: GameState, pl: Player, a: Action): ActResult {
       if (long) delete pl.flags['inv:' + a.mediaId];
       const r = resolveInterview(s, pl, a.mediaId, a.answers, long, a.perf);
       logPl(s, pl, r.headline);
+      pl.lastAct = { day: s.day, id: 'interview:' + a.mediaId };
       return { ok: true, text: r.summary, data: r };
     }
     case 'social': {
@@ -403,6 +404,10 @@ function doAction(s: GameState, pl: Player, a: Action): ActResult {
     }
     case 'ready': {
       pl.ready = a.ready;
+      return { ok: true, text: '' };
+    }
+    case 'where': {
+      pl.where = { label: String(a.label ?? '').slice(0, 60), t: Date.now() };
       return { ok: true, text: '' };
     }
     case 'style': {
@@ -537,8 +542,11 @@ function doAction(s: GameState, pl: Player, a: Action): ActResult {
       const rebels = r.an?.byGroup ? rebelsOf(s, c, r.an.byGroup) : [];
       return { ok: r.ok, text: r.text + (rebels.length ? `\nParmi les frondeurs : ${rebels.join(', ')}.` : ''), data: r };
     }
-    case 'act':
-      return doAct(s, pl, a.act, a.target, a.extra);
+    case 'act': {
+      const r = doAct(s, pl, a.act, a.target, a.extra);
+      if (r.ok) pl.lastAct = { day: s.day, id: a.act };
+      return r;
+    }
     case 'strategy': {
       if (pl.strategy && (pl.flags.stratDay ?? -999) > s.day - 30 && (pl.strategy.ligne !== a.strategy.ligne || pl.strategy.ton !== a.strategy.ton)) nudge(me, { cred: -1.5 });
       pl.flags.stratDay = s.day;

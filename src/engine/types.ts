@@ -364,6 +364,8 @@ export interface Player {
   gameOver?: { reason: string; day: number };
   staff: { dircom: string; secretaire: string; tresorier: string; conseiller: string };
   log: { day: number; text: string }[];
+  lastAct?: { day: number; id: string }; // sa dernière activité d'agenda (l'autre joueur voit les activités publiques)
+  where?: { label: string; t: number }; // l'écran où il est en ce moment (partie à deux sur deux appareils)
   score: number;
   secrets?: Secret[];
   followers?: Record<string, number>;
@@ -558,6 +560,7 @@ export type Action =
   | { t: 'debate'; rivalId: string; picks: { stance: string; tactic: string }[]; themes: string[]; opening?: string; closing?: string }
   | { t: 'ready'; ready: boolean }
   | { t: 'chat'; text: string }
+  | { t: 'where'; label: string }
   | { t: 'program'; measure: string; add: boolean }
   | { t: 'style'; avatar: Avatar }
   | { t: 'alerts'; alerts: { polls: boolean; infos: boolean; unes: boolean; daily?: boolean } }

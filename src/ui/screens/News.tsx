@@ -35,7 +35,10 @@ export function Chat() {
   const other = s.players.find((p) => p.id !== pl.id);
   const [text, setText] = useState('');
   const end = useRef<HTMLDivElement>(null);
-  useEffect(() => end.current?.scrollIntoView({ behavior: 'smooth' }), [s.chat.length]);
+  // entre accolades : les navigateurs récents renvoient une promesse ici, et React la prenait pour un nettoyage (écran noir)
+  useEffect(() => {
+    end.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [s.chat.length]);
   const send = async () => {
     if (!text.trim()) return;
     await dispatch({ t: 'chat', text: text.trim() });
@@ -63,7 +66,7 @@ export function Chat() {
               <div key={i} style={{ display: 'flex', justifyContent: mine ? 'flex-end' : 'flex-start', margin: '6px 0' }}>
                 <div style={{ maxWidth: '72%', padding: '9px 13px', borderRadius: 12, background: mine ? '#1d4ed8' : 'var(--panel2)' }}>
                   <div className="tiny" style={{ opacity: 0.7 }}>{who?.pseudo} · {fmtDay(s, m.day)}</div>
-                  <div>{m.text}</div>
+                  {/^\[(ping|réaction)\] /.test(m.text) ? <div style={{ fontSize: 28, lineHeight: 1.1 }}>{m.text.replace(/^\[(ping|réaction)\] /, '')}</div> : <div>{m.text}</div>}
                 </div>
               </div>
             );
