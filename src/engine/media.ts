@@ -8,6 +8,7 @@ import { BACKGROUNDS, PROGRAM_MEASURES } from '../data/backgrounds';
 import { addRel } from './rel';
 import questionsPlus from '../data/json/questions-plus.json';
 import { THEMES, THEME_BY_ID, TONES, PLATFORMS, type Stance } from '../data/themes';
+import { DEBATE_FORMATS } from './debats';
 import { schedule } from './events';
 import { pickCommune } from './communes';
 import questionsJson from '../data/json/questions.json';
@@ -576,13 +577,15 @@ export interface DebatePlan {
   rivals: string[];
 }
 /** Les thèmes du débat. Même tirage pour tous les participants (utile quand les deux joueurs s'affrontent). */
-export function buildDebate(s: GameState, pl: Player, rivals: string[], final = false): DebatePlan {
+export function buildDebate(s: GameState, pl: Player, rivals: string[], final = false, format?: string): DebatePlan {
   const rng = new Rng(hashStr(`deb|${s.day}|${[pl.polId, ...rivals].sort().join(',')}`));
-  const pool = ['pouvoir_achat', 'immigration', 'securite', 'retraites', 'ecologie', 'ukraine', 'moyen_orient', 'dette', 'institutions', 'ecole'];
+  const F = format ? DEBATE_FORMATS[format] : undefined;
+  // un débat à thème (économie, territoires…) pioche dans ses propres sujets
+  const pool = F?.pool?.length ? F.pool.filter((x) => THEME_BY_ID[x]) : ['pouvoir_achat', 'immigration', 'securite', 'retraites', 'ecologie', 'ukraine', 'moyen_orient', 'dette', 'institutions', 'ecole'];
   const t = s.fr.topics;
   // les sujets du moment ont plus de chances de tomber
   const ordered = t ? [...pool].sort((a, b) => (t[b] ?? 20) * (0.6 + rng.next()) - (t[a] ?? 20) * (0.6 + rng.next())) : rng.shuffle([...pool]);
-  const themes = ordered.slice(0, final ? 5 : 3);
+  const themes = ordered.slice(0, final ? 5 : Math.min(pool.length, F?.themes ?? 3));
   return { themes, rivals };
 }
 
@@ -599,6 +602,8 @@ export const CLOSINGS = [
   { id: 'rassembler', label: 'La main tendue', desc: 'S\'adresser aux électeurs des autres. Plus de crédibilité.' },
 ];
 export interface DebateExtra {
+  /** le format d'un débat en plus (débat à thème, face-à-face d'entre-deux-tours, défi) */
+  format?: string;
   opening?: string;
   closing?: string;
   /** l'adversaire est l'autre joueur : ses vrais choix remplacent ceux de l'ordinateur (S-02) */
@@ -623,7 +628,7 @@ function medianVoter(): Ideo {
 }
 
 export function resolveDebate(s: GameState, pl: Player, rivals: string[], picks: { stance: string; tactic: string }[], final = false, ex: DebateExtra = {}): DebateResult {
-  const plan = buildDebate(s, pl, rivals, final);
+  const plan = buildDebate(s, pl, rivals, final, ex.format);
   const H = ex.human;
   // ouverture
   const rOpen = H?.opening ?? R.pick(OPENINGS).id;
@@ -700,7 +705,7 @@ export function resolveDebate(s: GameState, pl: Player, rivals: string[], picks:
   const rest = 100 - myPct;
   const rtot = rivals.reduce((acc, r) => acc + rivalScore[r] + 1, 0);
   for (const r of rivals) verdict[r] = Math.round((rest * (rivalScore[r] + 1)) / rtot);
-  const mult = final ? 2 : 1.2;
+  const mult = final ? 2 : ex.format && DEBATE_FORMATS[ex.format] ? 1.2 * DEBATE_FORMATS[ex.format].poids : 1.2;
   const cand = candidacyOf(s, me.id);
   const myExpected = 100 / (rivals.length + 1);
   if (cand) cand.momentum += ((myPct - myExpected) / 100) * 0.35 * mult;

@@ -1,0 +1,35 @@
+{
+  "_doc": "Les débats en plus des trois grands rendez-vous (deux débats à plusieurs avant le 1er tour, le débat d'entre-deux-tours). formats : nom, média, audience, nombre de thèmes, poids (effet sur la campagne, 1 = débat normal, 2 = entre-deux-tours) et thèmes possibles (vide = les sujets du moment). calendrier : quand ils tombent (en jours avant ou après le 1er tour). defi : un candidat peut en défier un autre ; le favori refuse plus souvent.",
+  "formats": {
+    "eco": { "nom": "Le grand débat de l'économie", "media": "France 2", "audience": "6 millions de téléspectateurs", "themes": 3, "poids": 1.1, "pool": ["pouvoir_achat", "dette", "retraites", "travail", "fiscalite", "logement"] },
+    "regions": { "nom": "Le débat des territoires", "media": "France 3", "audience": "4 millions de téléspectateurs", "themes": 3, "poids": 0.9, "pool": ["agriculture", "sante", "ecole", "securite", "logement", "banlieues", "grand_age"] },
+    "dernier": { "nom": "Le dernier débat avant le vote", "media": "TF1", "audience": "8 millions de téléspectateurs", "themes": 3, "poids": 1.3, "pool": [] },
+    "radio_t2": { "nom": "Le débat radio de l'entre-deux-tours", "media": "France Inter", "audience": "5 millions d'auditeurs", "themes": 3, "poids": 1.2, "pool": ["institutions", "europe", "ukraine", "moyen_orient", "expression", "societe"] },
+    "eco_t2": { "nom": "Le face-à-face sur le pouvoir d'achat", "media": "BFMTV", "audience": "7 millions de téléspectateurs", "themes": 4, "poids": 1.4, "pool": ["pouvoir_achat", "retraites", "dette", "fiscalite", "travail", "logement", "sante"] },
+    "defi": { "nom": "Le débat du défi", "media": "LCI", "audience": "3 millions de téléspectateurs", "themes": 3, "poids": 1, "pool": [] }
+  },
+  "calendrier": {
+    "campagne": [
+      { "jours": -55, "format": "eco" },
+      { "jours": -40, "format": "regions" },
+      { "jours": -8, "format": "dernier" }
+    ],
+    "entre2": [
+      { "jours": 4, "format": "radio_t2" },
+      { "jours": 7, "format": "eco_t2" }
+    ]
+  },
+  "annonces": {
+    "multi": "Tu es invité·e à « {nom} » sur {media}, face à {rivaux}. {audience}.\n\nOuvre l'onglet Débat pour le jouer.",
+    "duel": "Ce soir sur {media} : « {nom} », face à {rival}. {audience}.\n\nOuvre l'onglet Débat pour le jouer."
+  },
+  "defi": {
+    "accepte": ["« Avec plaisir. Les Français jugeront. »", "« Je ne fuis jamais un débat. Rendez-vous sur le plateau. »", "« Enfin un peu de courage chez mon adversaire. J'accepte. »"],
+    "refuse": ["« Je n'ai pas de temps à perdre avec ce candidat. »", "« Je débattrai le moment venu, pas quand on me le demande. »", "« Mon programme parle pour moi. »"],
+    "news_accepte": "{rival} accepte le défi de {moi} : débat sur LCI dans deux jours",
+    "news_refuse": "{rival} refuse de débattre avec {moi} : la chaise vide",
+    "deja": "Tu as déjà défié ce candidat il y a peu. Attends quelques jours.",
+    "pas_candidat": "Il faut être candidat·e pour défier quelqu'un en débat.",
+    "entre2": "Entre les deux tours, tu ne peux défier que ton adversaire du second tour."
+  }
+}

@@ -41,6 +41,8 @@ import { buriedNews } from './rythme';
 import { launchProject, motionCensure, introduce, passFief, childHeir } from './extras';
 import { hoursStep } from './hours';
 import { CITY_DEPT, REGION_CODE, DEPTS } from '../data/departements';
+import { defierCandidat } from './debats';
+import { resolvePresInterview, entretienPossible } from './entretien';
 
 export interface ActResult {
   ok: boolean;
@@ -232,7 +234,7 @@ export interface ActDef {
   money?: number;
   who: 'candidat' | 'chef' | 'any' | 'journaliste';
   desc: string;
-  target?: 'city' | 'theme' | 'pol' | 'party' | 'country' | 'region' | 'law' | 'stance' | 'player' | 'media' | 'lobby' | 'chantier';
+  target?: 'city' | 'theme' | 'pol' | 'party' | 'country' | 'region' | 'law' | 'stance' | 'player' | 'media' | 'lobby' | 'chantier' | 'entretien';
 }
 
 export const ACTS: ActDef[] = [
@@ -251,7 +253,8 @@ export const ACTS: ActDef[] = [
   { id: 'prep_debat', label: 'Préparer un débat', cost: 1, who: 'candidat', desc: 'Séance avec des sparring-partners. Bonus au prochain débat (jusqu\'à 3 séances).' },
   { id: 'declarer', label: 'Déclarer sa candidature', cost: 0, who: 'candidat', desc: 'Entrer officiellement dans la course à la présidentielle.' },
   { id: 'retirer', label: 'Retirer sa candidature', cost: 0, who: 'candidat', target: 'pol', desc: 'Abandonner la course et soutenir quelqu\'un.' },
-  { id: 'allocution', label: 'Allocution télévisée', cost: 1, who: 'chef', target: 'stance', desc: 'S\'adresser à la nation sur un sujet.' },
+  { id: 'allocution', label: 'Allocution télévisée', cost: 1, who: 'chef', target: 'stance', desc: 'Parler seul·e face caméra, depuis ton bureau : s\'adresser à la nation sur un sujet.' },
+  { id: 'entretien_pres', label: 'Grand entretien présidentiel', cost: 1, who: 'chef', target: 'entretien', desc: 'Deux journalistes t\'interrogent en direct : 10 à 15 questions sur ton bilan, tes lois, tes promesses et ce qui se passe dans le monde.' },
   { id: 'deplacement', label: 'Déplacement de terrain', cost: 1, who: 'chef', target: 'region', desc: 'Visiter une région, une usine, un hôpital.' },
   { id: 'syndicats', label: 'Recevoir les syndicats', cost: 1, who: 'chef', desc: 'Faire baisser la tension sociale.' },
   { id: 'sonder', label: 'Sonder un ministre', cost: 1, who: 'chef', target: 'pol', desc: 'Long tête-à-tête pour savoir à qui tu peux te fier.' },
@@ -281,6 +284,7 @@ export const ACTS: ActDef[] = [
   { id: 'transmettre_fief', label: 'Transmettre ta mairie', cost: 1, who: 'any', desc: 'Passer ta mairie à un proche, au risque d\'être accusé·e de népotisme.' },
   { id: 'sommet_joueurs', label: 'Sommet avec l\'autre joueur', cost: 1, who: 'chef', target: 'player', desc: 'Si vous dirigez deux pays : une négociation face à face sur le commerce et la défense.' },
   { id: 'defier', label: 'Défier en débat', cost: 0, who: 'any', target: 'player', desc: 'Défier l\'autre joueur en débat télévisé. Refuser lui coûtera en image.' },
+  { id: 'defier_cand', label: 'Défier un candidat en débat', cost: 0, who: 'candidat', target: 'pol', desc: 'Lancer un défi à un autre candidat : s\'il accepte, débat dans deux jours sur LCI. Le favori refuse souvent… mais refuser lui coûte (la chaise vide).' },
   { id: 'accuser', label: 'Accuser de trahison', cost: 0, who: 'any', target: 'player', desc: 'Si tu penses que l\'autre joueur est le traître caché. Une seule fois.' },
   { id: 'p2_ia', label: 'Pousser une IA contre l\'autre joueur', cost: 1, money: 0.1, who: 'any', target: 'pol', desc: 'Convaincre un candidat géré par l\'ordinateur d\'attaquer l\'autre joueur.' },
   { id: 'p2_alliance', label: 'Proposer une alliance', cost: 0, who: 'any', target: 'player', desc: 'Proposer un pacte écrit à l\'autre joueur : on ne s\'attaque plus, désistements, Matignon, argent… Le jeu repère les trahisons.' },
@@ -363,6 +367,7 @@ function doAction(s: GameState, pl: Player, a: Action): ActResult {
     case 'debate': {
       const m = pl.inbox.find((x) => x.kind === 'debate' && !x.resolved);
       const final = !!m?.ref?.p?.final;
+      const format: string | undefined = m?.ref?.p?.format;
       const rivals = a.rivalId.split(',');
       // S-02 · face-à-face entre les deux joueurs : on attend les choix des deux
       const other = rivals.length === 1 ? s.players.find((o) => o.id !== pl.id && o.polId === rivals[0]) : undefined;
@@ -372,7 +377,7 @@ function doAction(s: GameState, pl: Player, a: Action): ActResult {
         slot[pl.id] = { picks: a.picks, opening: a.opening, closing: a.closing };
         const theirs = slot[other.id];
         if (!theirs) return { ok: true, text: `Tes réponses sont enregistrées. On attend ${s.pols[other.polId].name}…`, data: { pending: true } };
-        const r = resolveDebate(s, pl, rivals, a.picks, final, { opening: a.opening, closing: a.closing, human: { pl: other, picks: theirs.picks, opening: theirs.opening, closing: theirs.closing } });
+        const r = resolveDebate(s, pl, rivals, a.picks, final, { format, opening: a.opening, closing: a.closing, human: { pl: other, picks: theirs.picks, opening: theirs.opening, closing: theirs.closing } });
         slot.results = { [pl.id]: r, [other.id]: mirrorDebate(s, r, me.id) };
         for (const [who, res] of [[pl, r], [other, slot.results[other.id]]] as const) {
           const mm = who.inbox.find((x) => x.kind === 'debate' && !x.resolved);
@@ -384,7 +389,7 @@ function doAction(s: GameState, pl: Player, a: Action): ActResult {
         }
         return { ok: true, text: r.headline, data: r };
       }
-      const r = resolveDebate(s, pl, rivals, a.picks, final, { opening: a.opening, closing: a.closing });
+      const r = resolveDebate(s, pl, rivals, a.picks, final, { format, opening: a.opening, closing: a.closing });
       bump(pl, 'debats');
       if (Object.entries(r.verdict).sort((x, y) => y[1] - x[1])[0]?.[0] === me.id) {
         bump(pl, 'debatsGagnes');
@@ -628,6 +633,10 @@ function doAct(s: GameState, pl: Player, act: string, target?: string, extra?: a
   const party = pl.partyId ? s.parties[pl.partyId] : null;
   const cand = candidacyOf(s, me.id);
   if (def.money && party && party.treasury < def.money) return { ok: false, text: `Pas assez d'argent (il faut ${def.money} M€).` };
+  if (act === 'entretien_pres') {
+    const ok = entretienPossible(s, pl);
+    if (!ok.ok) return { ok: false, text: ok.text };
+  }
   const sp = spend(s, pl, def.cost);
   if (sp) return { ok: false, text: sp };
   if (def.money && party) party.treasury = Math.round((party.treasury - def.money) * 1000) / 1000;
@@ -863,6 +872,12 @@ function doAct(s: GameState, pl: Player, act: string, target?: string, extra?: a
     case 'negocier_syndicats':
       openNego(s, pl, 'syndicats', 'L\'intersyndicale', 'les salaires et les conditions de travail');
       return { ok: true, text: 'La négociation t\'attend dans ta boîte de réception.' };
+    case 'defier_cand':
+      return defierCandidat(s, pl, target ?? '');
+    case 'entretien_pres': {
+      const ex = (typeof extra === 'object' && extra) || {};
+      return resolvePresInterview(s, pl, Array.isArray(ex.items) ? ex.items : [], Array.isArray(ex.perf) ? ex.perf : []);
+    }
     case 'defier': {
       const other = s.players.find((o) => o.id !== pl.id);
       if (!other) return { ok: false, text: '' };

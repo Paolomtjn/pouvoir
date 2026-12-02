@@ -12,6 +12,7 @@ import { FR_DATES, SEGMENTS } from '../data/france';
 import { majorityParties } from './politics';
 import { registerDataEvents, TOPIC_BASE, ensureStaff } from './v3';
 import { migrateV4 } from './v4';
+import { planDebats } from './debats';
 
 registerTemplates(V2_TEMPLATES);
 
@@ -37,6 +38,8 @@ export function migrate(s: GameState): GameState {
   P.year ??= 2027;
   P.debates ??= FR_DATES.debats.map((d) => dayOf(s, d));
   P.debatT2 ??= dayOf(s, FR_DATES.debatT2);
+  // les débats en plus : aussi dans les parties déjà commencées (seuls ceux à venir auront lieu)
+  P.debatsPlus ??= planDebats(P.round1);
   P.passation ??= dayOf(s, FR_DATES.passation);
   for (const c of P.candidates) c.enthusiasm ??= 50;
   for (const pl of s.players) {

@@ -1,0 +1,132 @@
+{
+  "_doc": "Le grand entretien présidentiel : deux journalistes (fictifs) t'interrogent pendant 10 à 15 questions sur ton mandat (ton bilan, tes lois, tes promesses, ton gouvernement, tes scandales) et sur ce qui se passe dans le monde. {titre} = Monsieur le Président / Madame la Présidente. Chaque réponse a des effets (approval = popularité, cred = crédibilité, symp = opinion) ; fx_bad / fx_good s'ajoutent quand la situation est mauvaise ou bonne. note : ce que disent les commentateurs.",
+  "journalistes": { "F": ["Claire Vasseur", "Hélène Dutreil", "Sophie Garnier", "Nadia Benali", "Camille Roussel"], "H": ["Julien Moreau", "Marc Ferrand", "Thomas Lebreton", "Karim Haddad", "Antoine Delorme"] },
+  "plateaux": [["TF1", "France 2"], ["France 2", "TF1"], ["BFMTV", "LCI"], ["France 5", "France Inter"]],
+  "attente_jours": 30,
+  "questions": {
+    "ouverture": {
+      "textes": ["{titre}, cela fait {mois} mois que vous êtes à l'Élysée. Quel bilan tirez-vous ?", "{titre}, merci de nous recevoir. {mois} mois après votre élection, où en est la France ?"],
+      "reponses": {
+        "fier": { "label": "Défendre fièrement mon bilan", "text": "Nous avons tenu le cap. La France va mieux qu'il y a {mois} mois, et je l'assume.", "tag": "Assumer", "fx": { "approval": 1, "cred": 0.5 }, "fx_bad": { "approval": -2.5, "cred": -1.5 }, "note": ["Un bilan défendu avec aplomb.", "Défendre un bilan pareil… les Français ne s'y retrouvent pas."] },
+        "humble": { "label": "Reconnaître ce qui n'a pas marché", "text": "Tout n'a pas été réussi. J'ai entendu les Français, et je veux corriger ce qui doit l'être.", "tag": "Humilité", "fx": { "approval": 1, "symp": 1 }, "fx_good": { "cred": -0.5 }, "note": ["L'humilité touche juste.", "Un mea culpa un peu forcé."] },
+        "cap": { "label": "Fixer le cap pour la suite", "text": "Le plus important, c'est ce qui vient : voici mes trois priorités pour les mois qui viennent.", "tag": "Cap", "fx": { "approval": 0.5, "cred": 1 }, "note": ["Un président qui regarde devant.", "Il esquive la question du bilan."] }
+      }
+    },
+    "popularite": {
+      "textes": ["Vous êtes à {approval} % de popularité. Comment l'expliquez-vous ?", "{approval} % des Français vous font confiance. Est-ce que ça vous inquiète, ou est-ce que ça vous rassure ?"],
+      "reponses": {
+        "sondages": { "label": "Je ne gouverne pas avec les sondages", "text": "Je ne regarde pas les sondages. Je fais ce qui est juste pour le pays.", "tag": "Hauteur", "fx": { "cred": 0.5 }, "fx_bad": { "approval": -1 }, "note": ["Il prend de la hauteur.", "Ça sonne comme du mépris."] },
+        "entendre": { "label": "J'entends le message des Français", "text": "Ces chiffres, je les prends au sérieux. Ils me disent que je dois mieux expliquer, et aller plus vite.", "tag": "Écoute", "fx": { "approval": 1, "symp": 0.5 }, "note": ["Une réponse à l'écoute.", "Encore des mots."] },
+        "resultats": { "label": "Les résultats viendront", "text": "Les réformes prennent du temps. Les Français verront les résultats, j'en suis sûr.", "tag": "Patience", "fx": { "approval": 0.3, "cred": 0.3 }, "fx_good": { "approval": 0.8 }, "note": ["Une confiance tranquille.", "On demande encore de la patience aux Français."] }
+      }
+    },
+    "chomage": {
+      "textes": ["Le chômage est à {chomage} %. Vous aviez promis de le faire baisser. C'est un échec ?", "{chomage} % de chômage : que dites-vous à ceux qui cherchent du travail ?"],
+      "reponses": {
+        "chiffres": { "label": "Citer les chiffres", "text": "Des centaines de milliers d'emplois ont été créés. Les faits sont là.", "tag": "Chiffres", "fx": { "cred": 1 }, "fx_bad": { "cred": -1.5, "approval": -1 }, "note": ["Des chiffres précis, ça rassure.", "Les chiffres ne collent pas avec ce que vivent les gens."] },
+        "plan": { "label": "Annoncer un plan pour l'emploi", "text": "J'annonce un grand plan pour l'emploi des jeunes et la formation, dès le mois prochain.", "tag": "Annonce", "fx": { "approval": 1.2 }, "note": ["Une annonce concrète.", "Encore un plan."] },
+        "monde": { "label": "Le contexte mondial est difficile", "text": "Le monde traverse une crise. La France résiste mieux que ses voisins.", "tag": "Contexte", "fx": { "approval": -0.3, "cred": 0.3 }, "note": ["Une explication qui se tient.", "Il rejette la faute sur le monde entier."] }
+      }
+    },
+    "inflation": {
+      "textes": ["Les prix ont augmenté de {inflation} % sur un an. Les Français n'arrivent plus à finir le mois. Que faites-vous ?", "Le pouvoir d'achat reste la première inquiétude des Français. Qu'allez-vous faire concrètement ?"],
+      "reponses": {
+        "cheque": { "label": "Une aide directe aux ménages", "text": "Une aide sera versée aux familles modestes dès cet été.", "tag": "Aide", "fx": { "approval": 1.5, "cred": -0.5 }, "note": ["Un geste concret, ça parle.", "Encore de la dette, disent les économistes."] },
+        "salaires": { "label": "Appeler à augmenter les salaires", "text": "J'appelle les entreprises à partager la valeur : les salaires doivent suivre.", "tag": "Salaires", "fx": { "approval": 0.8 }, "note": ["Un appel bien reçu.", "Un appel qui n'engage que lui."] },
+        "rigueur": { "label": "Tenir les finances publiques", "text": "On ne peut pas tout payer avec de la dette. Je préfère être honnête avec les Français.", "tag": "Sérieux", "fx": { "cred": 1.2, "approval": -0.8 }, "note": ["Un discours de vérité.", "Les Français attendaient autre chose."] }
+      }
+    },
+    "dette": {
+      "textes": ["La dette atteint {dette} % de la richesse nationale. Vous laisserez une ardoise à vos successeurs ?", "Les agences de notation s'inquiètent de la dette française. Allez-vous augmenter les impôts ?"],
+      "reponses": {
+        "economies": { "label": "Des économies sur l'État", "text": "Pas de hausse d'impôts : nous ferons des économies sur le train de vie de l'État.", "tag": "Économies", "fx": { "cred": 1, "approval": 0.3 }, "note": ["Une ligne claire.", "Personne ne sait où seront ces économies."] },
+        "impots": { "label": "Un effort des plus aisés", "text": "Les plus riches et les grandes entreprises devront participer davantage.", "tag": "Justice", "fx": { "approval": 0.8, "cred": -0.3 }, "note": ["Une mesure populaire.", "Les entreprises grincent des dents."] },
+        "investir": { "label": "Investir n'est pas gaspiller", "text": "Cette dette finance l'avenir : la transition, la défense, l'école.", "tag": "Avenir", "fx": { "cred": -0.5 }, "note": ["Un argument qui se défend.", "Les marchés n'aiment pas ça."] }
+      }
+    },
+    "croissance": {
+      "textes": ["La croissance est à {croissance} %. L'économie française décroche ?", "Avec {croissance} % de croissance, peut-on encore parler de relance ?"],
+      "reponses": {
+        "confiance": { "label": "Rassurer", "text": "Nos fondamentaux sont solides. Les investisseurs reviennent en France.", "tag": "Confiance", "fx": { "cred": 0.5 }, "fx_bad": { "cred": -1 }, "note": ["Un ton rassurant.", "Rassurant, mais loin de la réalité."] },
+        "industrie": { "label": "Relancer l'industrie", "text": "Je lance un plan de réindustrialisation : des usines, des emplois, partout en France.", "tag": "Industrie", "fx": { "approval": 1 }, "note": ["Les Français aiment entendre ça.", "Combien ça coûte ?"] }
+      }
+    },
+    "loi": {
+      "textes": ["Vous avez fait adopter « {loi} ». L'opposition dit que ça ne change rien pour les Français. Que répondez-vous ?", "« {loi} » : est-ce la réforme dont vous êtes le plus fier, ou celle que vous regrettez ?"],
+      "textes_493": ["Vous avez fait passer « {loi} » à coups de 49.3, sans vote. Ce n'est pas un passage en force ?"],
+      "reponses": {
+        "defendre": { "label": "Défendre la réforme", "text": "C'était nécessaire, et c'était dans mon programme. Je l'ai fait.", "tag": "Assumer", "fx": { "cred": 1 }, "fx_bad": { "approval": -0.8 }, "note": ["Il assume ses choix.", "Ça braque ceux qui étaient contre."] },
+        "temps": { "label": "Il faut laisser le temps", "text": "Les effets se verront dans quelques mois. Jugez-nous sur les résultats.", "tag": "Patience", "fx": { "approval": 0.3 }, "note": ["Ça se tient.", "Toujours plus tard…"] },
+        "corriger": { "label": "Je suis prêt à corriger", "text": "Si certains points ne marchent pas, je les corrigerai. Je ne suis pas dogmatique.", "tag": "Ouverture", "fx": { "approval": 0.8, "cred": -0.5 }, "note": ["Une ouverture appréciée.", "Il recule déjà ?"] }
+      }
+    },
+    "promesse": {
+      "textes": ["Pendant la campagne, vous aviez promis « {mesure} ». Où en est-on ?", "« {mesure} » : c'était votre promesse. Les Français l'attendent toujours."],
+      "reponses": {
+        "bientot": { "label": "Ce sera fait avant la fin du mandat", "text": "Ce sera fait. Je m'y engage devant les Français, avec un calendrier précis.", "tag": "Promesse", "fx": { "approval": 0.8, "cred": -0.3 }, "note": ["Un engagement clair.", "Une promesse de plus…"] },
+        "renoncer": { "label": "Assumer d'y renoncer", "text": "La situation a changé. Je préfère dire la vérité : ce n'est plus possible aujourd'hui.", "tag": "Vérité", "fx": { "cred": 1, "approval": -1 }, "note": ["Une franchise rare.", "Une promesse trahie, disent ses électeurs."] },
+        "parlement": { "label": "C'est le Parlement qui bloque", "text": "J'ai voulu le faire. Ce sont les oppositions qui bloquent au Parlement.", "tag": "Blâme", "fx": { "approval": -0.3, "symp": -0.5 }, "note": ["Il désigne les responsables.", "Toujours la faute des autres."] }
+      }
+    },
+    "monde": {
+      "textes": ["« {titre_news} ». Quelle est la position de la France ?", "Dans le monde, on retient ceci : « {titre_news} ». Que fait la France ?", "« {titre_news} » : la France a-t-elle encore du poids ?"],
+      "reponses": {
+        "fermete": { "label": "La fermeté", "text": "La France ne transigera pas. Nous défendrons nos intérêts et nos valeurs.", "tag": "Fermeté", "fx": { "cred": 1, "approval": 0.3 }, "note": ["Un président qui tient son rang.", "Des mots forts… et après ?"] },
+        "dialogue": { "label": "Le dialogue", "text": "J'ai parlé à tous les dirigeants concernés. La diplomatie, c'est le dialogue.", "tag": "Diplomatie", "fx": { "cred": 0.5 }, "note": ["Une voix de la raison.", "Jugé un peu naïf."] },
+        "europe": { "label": "Agir avec l'Europe", "text": "Seuls, nous ne pesons pas assez. Avec nos partenaires européens, nous agirons ensemble.", "tag": "Europe", "fx": { "cred": 0.6, "approval": 0.2 }, "note": ["Une réponse d'homme d'État.", "Les souverainistes grincent."] }
+      }
+    },
+    "guerre": {
+      "textes": ["La guerre entre {pays_a} et {pays_b} continue. La France doit-elle s'engager davantage ?"],
+      "reponses": {
+        "aider": { "label": "Aider davantage", "text": "Nous livrerons plus d'aide, et nous serons aux côtés de ceux qui se défendent.", "tag": "Engagement", "fx": { "cred": 1, "approval": -0.3 }, "note": ["Un engagement assumé.", "Ça inquiète une partie des Français."] },
+        "paix": { "label": "Pousser pour la paix", "text": "La France doit être la puissance de paix : je propose une conférence internationale.", "tag": "Paix", "fx": { "approval": 0.8, "cred": 0.3 }, "note": ["Une initiative qui plaît.", "Une conférence de plus…"] },
+        "prudence": { "label": "Rester prudent", "text": "Nous ne serons pas entraînés dans une escalade. La sécurité des Français d'abord.", "tag": "Prudence", "fx": { "approval": 0.5 }, "note": ["Une prudence rassurante.", "Jugé trop timoré."] }
+      }
+    },
+    "social": {
+      "textes": ["« {titre_news} ». Entendez-vous la colère des Français ?", "Le pays a connu des mouvements de colère : « {titre_news} ». Avez-vous sous-estimé la crise ?"],
+      "reponses": {
+        "ecoute": { "label": "Ouvrir une grande concertation", "text": "J'ai entendu. J'invite les syndicats et les élus à l'Élysée dès la semaine prochaine.", "tag": "Écoute", "fx": { "approval": 1, "symp": 0.5 }, "note": ["Le geste est apprécié.", "Une concertation de plus…"] },
+        "fermete": { "label": "Ne rien céder à la violence", "text": "Je respecte la colère, pas les violences. L'ordre républicain sera tenu.", "tag": "Ordre", "fx": { "cred": 0.8 }, "fx_bad": { "approval": -0.5 }, "note": ["Ferme et clair.", "Il ne comprend pas la colère."] },
+        "reforme": { "label": "Garder le cap des réformes", "text": "Si je m'arrête à chaque manifestation, rien ne bougera jamais.", "tag": "Cap", "fx": { "cred": 0.5, "approval": -0.8 }, "note": ["Une détermination saluée par certains.", "Ça va remettre de l'huile sur le feu."] }
+      }
+    },
+    "scandale": {
+      "textes": ["La presse a révélé « {secret} ». Avez-vous quelque chose à vous reprocher ?", "« {secret} » : est-ce que cette affaire ne vous empêche pas de gouverner ?"],
+      "reponses": {
+        "dementi": { "label": "Démentir fermement", "text": "C'est faux. Je n'ai rien à me reprocher, et la justice le dira.", "tag": "Démenti", "fx": { "cred": -0.5 }, "note": ["Un démenti net.", "Un démenti qui ne convainc pas."] },
+        "transparence": { "label": "Jouer la transparence", "text": "Je réponds à toutes les questions, et je donnerai tous les documents à la justice.", "tag": "Transparence", "fx": { "cred": 0.8, "approval": 0.5 }, "note": ["Une transparence qui rassure.", "Trop tard pour la transparence."] },
+        "presse": { "label": "Dénoncer un acharnement", "text": "Certains médias mènent une campagne contre moi. Les Français ne sont pas dupes.", "tag": "Contre-attaque", "fx": { "approval": -0.5, "symp": -0.8 }, "note": ["Sa base le soutient.", "Attaquer la presse, ça passe mal."] }
+      }
+    },
+    "gouvernement": {
+      "textes": ["Votre Premier ministre, {pm}, est-il toujours la bonne personne ?", "On parle d'un remaniement. Faites-vous toujours confiance à {pm} ?"],
+      "reponses": {
+        "soutien": { "label": "Soutenir mon Premier ministre", "text": "{pm} a toute ma confiance. Nous travaillons main dans la main.", "tag": "Soutien", "fx": { "cred": 0.5 }, "fx_bad": { "approval": -0.5 }, "note": ["Une équipe soudée.", "Il s'accroche à une équipe usée."] },
+        "remaniement": { "label": "Ne pas exclure un remaniement", "text": "Le moment venu, je prendrai les décisions nécessaires pour donner un nouveau souffle.", "tag": "Nouveau souffle", "fx": { "approval": 0.8, "cred": -0.3 }, "note": ["Un changement attendu.", "Le Premier ministre est fragilisé."] },
+        "president": { "label": "C'est moi qui fixe le cap", "text": "Le cap, c'est moi qui le fixe. Le gouvernement l'applique.", "tag": "Autorité", "fx": { "cred": 0.5, "symp": -0.5 }, "note": ["Un président qui décide.", "Ça fait « hyperprésident »."] }
+      }
+    },
+    "avenir": {
+      "textes": ["Serez-vous candidat à votre réélection ?", "Pensez-vous déjà au prochain mandat ?"],
+      "reponses": {
+        "travail": { "label": "Je suis concentré sur ma mission", "text": "Ce n'est pas le sujet. Je suis au travail pour les Français, jusqu'au dernier jour.", "tag": "Mission", "fx": { "cred": 0.5 }, "note": ["Une réponse classique, mais efficace.", "Il élude."] },
+        "oui": { "label": "Oui, j'ai encore beaucoup à faire", "text": "Oui. Le travail n'est pas fini, et je veux le mener à bien.", "tag": "Ambition", "fx": { "approval": -0.3, "cred": 0.3 }, "note": ["Un président combatif.", "Déjà en campagne ?"] },
+        "peuple": { "label": "Ce sont les Français qui décideront", "text": "Ce n'est pas à moi de le dire. Les Français jugeront le moment venu.", "tag": "Humilité", "fx": { "approval": 0.3 }, "note": ["Une réponse humble.", "Une non-réponse."] }
+      }
+    },
+    "cloture": {
+      "textes": ["Pour finir, {titre} : un dernier mot aux Français qui nous regardent ce soir ?"],
+      "reponses": {
+        "espoir": { "label": "Un message d'espoir", "text": "Nous avons toutes les raisons d'avoir confiance. La France est un grand pays, et elle va se relever.", "tag": "Espoir", "fx": { "approval": 1 }, "note": ["Une fin pleine d'élan.", "Un peu creux."] },
+        "unite": { "label": "Un appel à l'unité", "text": "Ce qui nous rassemble est plus fort que ce qui nous divise. Je serai le président de tous.", "tag": "Unité", "fx": { "approval": 0.8, "symp": 0.5 }, "note": ["Un appel rassembleur.", "Déjà entendu."] },
+        "effort": { "label": "Un appel à l'effort", "text": "Les temps sont durs. J'ai besoin de chacun d'entre vous pour redresser le pays.", "tag": "Effort", "fx": { "cred": 1, "approval": -0.3 }, "note": ["Un discours de vérité.", "Encore des efforts pour les mêmes."] }
+      }
+    },
+    "sujet": {
+      "textes": ["Parlons de {theme}, le sujet qui préoccupe les Français en ce moment. Que comptez-vous faire ?", "{theme} : les Français attendent des actes. Quelle est votre ligne ?"]
+    }
+  },
+  "titres": { "top": "Entretien présidentiel : {nom} convainc", "bon": "Entretien présidentiel : {nom} rassure à moitié", "moyen": "Entretien présidentiel : {nom} peine à convaincre", "mauvais": "Entretien présidentiel : {nom} déçoit" }
+}

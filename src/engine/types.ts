@@ -480,6 +480,8 @@ export interface Presidentielle {
   year?: number;
   debates?: number[];
   debatT2?: number;
+  /** les débats en plus (débats à thème, face-à-face d'entre-deux-tours, défis acceptés) */
+  debatsPlus?: { day: number; format: string; kind: 'multi' | 'duel'; a?: string; b?: string }[];
   passation?: number;
 }
 

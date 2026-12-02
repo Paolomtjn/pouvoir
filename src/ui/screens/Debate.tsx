@@ -2,6 +2,7 @@ import { useEffect, useState, lazy, Suspense } from 'react';
 import { useGame, useMe } from '../../store';
 import { buildDebate, DEBATE_TACTICS, lean, OPENINGS, CLOSINGS } from '../../engine/media';
 import { pvpKey } from '../../engine/sim';
+import { DEBATE_FORMATS } from '../../engine/debats';
 import { THEME_BY_ID } from '../../data/themes';
 import { PolPortrait, leanColor, Bar, visible } from '../components';
 
@@ -21,6 +22,8 @@ export default function Debate() {
   const [shown, setShown] = useState(0);
   const rivals: string[] = m?.ref?.p?.rivals ?? result?.rivals ?? [];
   const final = !!m?.ref?.p?.final || !!result?.final;
+  const format: string | undefined = m?.ref?.p?.format ?? result?.format;
+  const F = format ? DEBATE_FORMATS[format] : undefined;
   const other = rivals.length === 1 ? s.players.find((o) => o.id !== pl.id && o.polId === rivals[0]) : undefined;
   const slot: any = other ? s.pvp?.[pvpKey(s, pol.id, other.polId)] : undefined;
   const pvpRes = slot?.results?.[pl.id];
@@ -30,7 +33,7 @@ export default function Debate() {
     if (pvpRes && !result) reveal({ ...pvpRes, rivals, final });
   }, [!!pvpRes]);
   if (!mOpen && !result && !pvpRes) return <p className="muted">Aucun débat prévu pour l'instant.</p>;
-  const plan = buildDebate(s, pl, rivals, final);
+  const plan = buildDebate(s, pl, rivals, final, format);
   const round = picks.length;
   const cur = plan.themes[round];
   const th = cur ? THEME_BY_ID[cur] : null;
@@ -48,7 +51,7 @@ export default function Debate() {
   const submit = async (all: { stance: string; tactic: string }[], close: string | null) => {
     const r = await dispatch({ t: 'debate', rivalId: rivals.join(','), picks: all, themes: plan.themes, opening: opening ?? undefined, closing: close ?? undefined });
     if (r.data?.pending) return;
-    reveal({ ...r.data, rivals, final });
+    reveal({ ...r.data, rivals, final, format });
   };
   const choose = async (st: string, tac: string) => {
     const next = [...picks, { stance: st, tactic: tac }];
@@ -68,7 +71,7 @@ export default function Debate() {
           </Suspense>
           <div className="row" style={{ marginTop: 8 }}>
             <b>{pol.name}</b>
-            <span className="tiny gold" style={{ margin: '0 auto', textTransform: 'uppercase', letterSpacing: '.12em' }}>{final ? 'Le grand débat d\'entre-deux-tours · 17 millions de téléspectateurs' : 'Débat télévisé · en direct'}</span>
+            <span className="tiny gold" style={{ margin: '0 auto', textTransform: 'uppercase', letterSpacing: '.12em' }}>{final ? 'Le grand débat d\'entre-deux-tours · 17 millions de téléspectateurs' : F ? `${F.nom} · ${F.media} · ${F.audience}` : 'Débat télévisé · en direct'}</span>
             <b>{rp.name}{rivals.length > 1 ? ` et ${rivals.length - 1} autre${rivals.length > 2 ? 's' : ''}` : ''}</b>
           </div>
         </div>

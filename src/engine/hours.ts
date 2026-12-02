@@ -62,6 +62,7 @@ export function hoursDaily(s: GameState) {
       const sc = score ?? pollOf(s, pl.polId);
       openHours(s, pl, 'soir_election', { score: sc.toFixed(1).replace('.', ','), tendance: sc > pollOf(s, pl.polId) ? 'plutôt bonnes' : R.chance(0.5) ? 'mitigées' : 'mauvaises' });
     }
-    if ((P.debates ?? []).includes(s.day + 0) || (P.phase === 'entre2' && s.day === P.debatT2 && P.finalists?.includes(pl.polId))) openHours(s, pl, 'jour_debat');
+    const plus = (P.debatsPlus ?? []).some((d) => d.day === s.day && (d.kind === 'multi' ? s.day < P.round1 : d.a ? d.a === pl.polId || d.b === pl.polId : P.phase === 'entre2' && P.finalists?.includes(pl.polId)));
+    if ((P.debates ?? []).includes(s.day + 0) || plus || (P.phase === 'entre2' && s.day === P.debatT2 && P.finalists?.includes(pl.polId))) openHours(s, pl, 'jour_debat');
   }
 }

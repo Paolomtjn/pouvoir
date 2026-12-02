@@ -10,6 +10,7 @@ import { genName } from './names';
 import { DATA_TAGS } from './dataev';
 import { THEMES } from '../data/themes';
 import { aiSuccession } from './roles';
+import { DEBATE_FORMATS } from './debats';
 
 const ch = (id: string, label: string, tag?: string, cost?: number): Choice => ({ id, label, tag, cost });
 const CRISIS_IDS = new Set(['attentat', 'emeutes', 'epidemie', 'catastrophe', 'cyber', 'petrole', 'greve_generale', 'chaine_preavis', 'migrants', 'agri_blocage', 'notation']);
@@ -68,6 +69,12 @@ export function upcoming(s: GameState, pl: Player): { label: string; day: number
     add('1er tour de la présidentielle', P.round1);
     add('2nd tour de la présidentielle', P.round2);
     if (P.phase === 'entre2') add('Débat d\'entre-deux-tours', P.debatT2);
+    for (const d of P.debatsPlus ?? []) {
+      const F = DEBATE_FORMATS[d.format];
+      if (!F) continue;
+      if (d.kind === 'multi' && d.day < P.round1) add(`${F.nom} (${F.media})`, d.day);
+      else if (d.kind === 'duel' && (d.a ? d.a === pl.polId || d.b === pl.polId : P.phase === 'entre2' && P.finalists?.includes(pl.polId))) add(`${F.nom} (${F.media})`, d.day);
+    }
     const y = dateOf(s, s.day).getUTCFullYear();
     for (const yy of [2029, 2034]) if (yy >= y) add(`Européennes ${yy}`, dayOf(s, `${yy}-06-09`));
     for (const yy of [2032, 2038]) if (yy >= y) add(`Municipales ${yy}`, dayOf(s, `${yy}-03-15`));

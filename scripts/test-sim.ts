@@ -2,6 +2,7 @@ import { resolveInterview } from '../src/engine/media';
 import { THEME_BY_ID } from '../src/data/themes';
 import { interContacts } from '../src/engine/international';
 import { primaireOf } from '../src/engine/primaire';
+import { buildPresInterview } from '../src/engine/entretien';
 // Tests automatiques (idée X-05) : des parties accélérées pour vérifier que la simulation reste crédible.
 // Lancer : npm run test:sim
 import { createGame } from '../src/engine/world';
@@ -375,6 +376,36 @@ console.log(`Présidentielles dans la partie longue : ${pres.join(', ')}`);
   check(!r.ok || a.lastAct?.id === 'meeting', 'partie à deux : la dernière activité n\'est pas enregistrée');
   applyAction(g, a.id, { t: 'chat', text: '[ping] 👋' });
   check(g.chat.some((m) => m.text === '[ping] 👋'), 'partie à deux : le petit signe n\'est pas passé');
+}
+
+// plus de débats : le calendrier, un défi, et le grand entretien présidentiel
+{
+  const g = migrate(createGame(5150, [{ pseudo: 'A', mode: 'carriere', countryId: '250', realLeader: true }] as any));
+  const P1 = g.players[0];
+  check((g.fr.pres.debatsPlus ?? []).length >= 5, 'débats : le calendrier des débats en plus est vide');
+  for (let d = 0; d < 90; d++) advanceDay(g);
+  const iv = buildPresInterview(g, P1);
+  check(iv.questions.length >= 10 && iv.questions.length <= 15, `entretien présidentiel : ${iv.questions.length} questions (il en faut 10 à 15)`);
+  check(iv.questions.every((q) => q.answers.length >= 2 && q.text.length > 10), 'entretien présidentiel : une question sans réponses');
+  P1.creneaux = 5;
+  const before = g.countries['250'].approval;
+  const r = applyAction(g, P1.id, { t: 'act', act: 'entretien_pres', extra: { items: iv.questions.map((q) => ({ kind: q.kind, ans: q.answers[0].id, ctx: q.ctx, ref: q.ref })), perf: iv.questions.map(() => 0.9) } } as any);
+  check(r.ok && g.countries['250'].approval !== before, 'entretien présidentiel : sans effet');
+  const again = applyAction(g, P1.id, { t: 'act', act: 'entretien_pres', extra: { items: [], perf: [] } } as any);
+  check(!again.ok, 'entretien présidentiel : on peut le refaire le jour même');
+}
+{
+  const g = migrate(createGame(5151, [{ pseudo: 'A', mode: 'carriere', countryId: '250', realPolId: 'lepen' }] as any));
+  const P1 = g.players[0];
+  const c = g.fr.pres.candidates.find((x) => x.polId === P1.polId);
+  if (c) c.status = 'declare';
+  const rival = g.fr.pres.candidates.find((x) => x.polId !== P1.polId && x.status !== 'retire');
+  if (rival) {
+    const r = applyAction(g, P1.id, { t: 'act', act: 'defier_cand', target: rival.polId } as any);
+    check(r.ok, 'défi en débat : refusé à tort (' + r.text + ')');
+    const twice = applyAction(g, P1.id, { t: 'act', act: 'defier_cand', target: rival.polId } as any);
+    check(!twice.ok, 'défi en débat : on peut défier deux fois de suite le même candidat');
+  }
 }
 
 if (fails.length) {

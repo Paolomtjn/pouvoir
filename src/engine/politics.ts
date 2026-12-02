@@ -18,6 +18,7 @@ import { AI_PROFILES, DEFAULT_PROFILE } from '../data/ai';
 import { offerSupports, topics } from './v3';
 import { smsAfterElection } from './rel';
 import { afterElection } from './vie';
+import { planDebats, debatsDaily } from './debats';
 
 export function mods(g: Government) {
   if (!g.mods) g.mods = { growth: 0, unemployment: 0, deficit: 0, tension: 30 };
@@ -122,6 +123,7 @@ export function frenchDaily(s: GameState) {
     addNews(s, '250', `Le Conseil constitutionnel publie la liste officielle : ${list.length} candidats`, 'campagne', 'Le Monde');
   }
   for (const d of P.debates ?? FR_DATES.debats.map((x) => dayOf(s, x))) if (s.day === d) multiDebate(s);
+  debatsDaily(s);
   if (s.day === P.round1) round1(s);
   if (P.phase === 'entre2' && s.day === (P.debatT2 ?? dayOf(s, FR_DATES.debatT2))) finalDebate(s);
   if (s.day === P.round2 && P.finalists) round2(s);
@@ -530,7 +532,7 @@ export function startPresidential(s: GameState, year: number) {
   }
   s.fr.pres = {
     year, round1: r1, round2: r1 + 14, parrOpen: r1 - 72, parrClose: r1 - 37, listDay: r1 - 33, candidates, phase: 'precampagne',
-    debates: [r1 - 87, r1 - 24], debatT2: r1 + 10, passation: r1 + 26,
+    debates: [r1 - 87, r1 - 24], debatT2: r1 + 10, passation: r1 + 26, debatsPlus: planDebats(r1),
   };
   fr.nextElection = dateOf(s, r1).toISOString().slice(0, 10);
   addNews(s, '250', `Présidentielle ${year} : la course est lancée, ${candidates.filter((c) => c.status !== 'retire').length} prétendants déjà sur les rangs`, 'campagne', 'Le Monde');

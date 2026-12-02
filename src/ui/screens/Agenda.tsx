@@ -13,6 +13,8 @@ import MeetingGame from '../MeetingGame';
 import TerrainGame from '../TerrainGame';
 import { SpeechWriter, PressConference } from '../SpeechGames';
 import { StageOverlay } from '../Stage3D';
+import PresInterview from '../PresInterview';
+import { entretienPossible } from '../../engine/entretien';
 const PressRoomScene = lazy(() => import('../three/Scenes3D').then((m) => ({ default: m.PressRoomScene })));
 const OfficeScene = lazy(() => import('../three/Scenes3D').then((m) => ({ default: m.OfficeScene })));
 import { LOBBIES, lobbyRel } from '../../engine/societe';
@@ -27,7 +29,7 @@ const GATHER = ['meeting', 'meeting_multi', 'marche', 'porte'];
 /** Les actions rangées par familles, pour ne pas avoir trente cartes d'un coup. */
 const ACT_GROUPS: { id: string; label: string; ico: string; ids: string[]; open?: boolean }[] = [
   { id: 'terrain', ico: '🚶', label: 'Sur le terrain', ids: ['meeting', 'maires', 'porte', 'deplacement', 'meeting_multi', 'marche'], open: true },
-  { id: 'parole', ico: '🎙️', label: 'Prendre la parole', ids: ['conf', 'allocution', 'attaque_media', 'prep_debat', 'defier', 'scoop', 'interview_pol', 'edito', 'factcheck'], open: true },
+  { id: 'parole', ico: '🎙️', label: 'Prendre la parole', ids: ['conf', 'allocution', 'entretien_pres', 'attaque_media', 'prep_debat', 'defier', 'defier_cand', 'scoop', 'interview_pol', 'edito', 'factcheck'], open: true },
   { id: 'orga', ico: '🗂️', label: 'Préparer et s\'organiser', ids: ['dossier', 'sondage', 'fonds', 'observer', 'chantier'], open: true },
   { id: 'reseau', ico: '🤝', label: 'Réseau et alliances', ids: ['dejeuner', 'debaucher', 'faveur', 'reconcilier', 'presenter', 'negocier_syndicats', 'syndicats', 'consulter', 'sonder', 'p2_alliance', 'sommet_joueurs'] },
   { id: 'coups', ico: '🗡️', label: 'Coups durs', ids: ['attaque', 'denoncer', 'preparer_attaque', 'accuser', 'motion_censure', 'enqueter', 'p2_ia', 'p2_financer', 'p2_destab'] },
@@ -68,6 +70,7 @@ export default function Agenda() {
     if (a.target === 'player' && !multi) return false;
     if (a.id === 'declarer' && (country.id !== '250' || cand)) return false;
     if (a.id === 'retirer' && !cand) return false;
+    if (a.id === 'defier_cand' && (!cand || cand.status === 'retire' || country.id !== '250' || !['campagne', 'parrainages', 'precampagne', 'entre2'].includes(s.fr.pres.phase) || (s.fr.pres.phase === 'entre2' && !s.fr.pres.finalists?.includes(pol.id)))) return false;
     if (a.id === 'dissoudre' && country.id !== '250' && country.regime === 'presidentiel') return false;
     return true;
   });
@@ -138,10 +141,11 @@ export default function Agenda() {
             {GATHER.includes(a.id) && (weekend
               ? <p className="tiny good" style={{ margin: '-4px 0 10px' }}>🎉 C'est le week-end : il y aura bien plus de monde !</p>
               : <p className="tiny gold" style={{ margin: '-4px 0 10px' }}>💬 {advName}, {advRole} : « Garde ça pour le week-end, il y aura bien plus de monde. »</p>)}
+            {a.id === 'entretien_pres' && !entretienPossible(s, pl).ok && open !== a.id && <p className="tiny muted" style={{ margin: '-4px 0 10px' }}>⏳ {entretienPossible(s, pl).text}</p>}
             {open === a.id ? (
               <Target a={a} onRun={(t, e) => run(a, t, e)} onCancel={() => setOpen(null)} />
             ) : (
-              <button className="btn sm block" disabled={pl.creneaux < a.cost || (a.cost > 0 && done)} onClick={() => (a.target || a.id === 'marche' || a.id === 'porte' ? setOpen(a.id) : run(a))}>
+              <button className="btn sm block" disabled={pl.creneaux < a.cost || (a.cost > 0 && done) || (a.id === 'entretien_pres' && !entretienPossible(s, pl).ok)} onClick={() => (a.target || a.id === 'marche' || a.id === 'porte' ? setOpen(a.id) : run(a))}>
                 {a.cost > 0 && done ? 'Demain' : a.target ? 'Choisir…' : 'Lancer'}
               </button>
             )}
@@ -165,6 +169,7 @@ function Target({ a, onRun, onCancel }: { a: ActDef; onRun: (target?: string, ex
   const [text, setText] = useState('');
   const [game, setGame] = useState<'speech' | 'press' | null>(null);
   const fr = country.id === '250';
+  if (a.target === 'entretien') return <PresInterview onClose={onCancel} />;
   if (a.target === 'chantier') {
     return (
       <div className="col">
@@ -262,6 +267,8 @@ function Target({ a, onRun, onCancel }: { a: ActDef; onRun: (target?: string, ex
     }
     if (a.id === 'debaucher') pool = pool.filter((p) => p.partyId !== pl.partyId);
     if (a.id === 'retirer') pool = s.fr.pres.candidates.filter((c) => c.status !== 'retire' && c.polId !== pol.id).map((c) => s.pols[c.polId]);
+    // défier : les autres candidats encore en course (entre les deux tours, seulement ton adversaire)
+    if (a.id === 'defier_cand') pool = (s.fr.pres.phase === 'entre2' ? (s.fr.pres.finalists ?? []).filter((id) => id !== pol.id) : s.fr.pres.candidates.filter((c) => c.status !== 'retire' && c.polId !== pol.id).map((c) => c.polId)).map((id) => s.pols[id]).filter((p) => p && !p.playerId);
     if ((a as any).role) {
       // les métiers peuvent viser l'autre joueur ; certains n'agissent que sur leurs clients ou leurs dossiers
       pool = Object.values(s.pols).filter((p) => p.countryId === '250' && p.alive && p.id !== pol.id);
