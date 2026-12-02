@@ -39,6 +39,8 @@ export function migrate(s: GameState): GameState {
   P.debates ??= FR_DATES.debats.map((d) => dayOf(s, d));
   P.debatT2 ??= dayOf(s, FR_DATES.debatT2);
   // les débats en plus : aussi dans les parties déjà commencées (seuls ceux à venir auront lieu)
+  // un débat du jour annulé par erreur en ouvrant son message (ancien bug) : il redevient jouable
+  for (const pl of s.players) for (const m of pl.inbox) if (m.kind === 'debate' && m.resolved === 'lu' && m.day >= s.day - 1) delete m.resolved;
   if (!P.debatsPlus) {
     P.debatsPlus = planDebats(P.round1);
     // une partie déjà entre les deux tours : un face-à-face qui vient de passer est reprogrammé dans les jours qui viennent

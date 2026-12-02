@@ -57,7 +57,7 @@ export function blockers(s: GameState, pl: Player) {
     (m) =>
       !m.resolved &&
       ((m.choices && m.urgent) ||
-        (m.kind === 'debate' && !m.read) ||
+        m.kind === 'debate' ||
         (m.kind === 'election' && !m.read) ||
         ((m.kind === 'nego' || m.kind === 'hours') && !m.resolved) ||
         (!m.read && m.day === s.day && al?.polls && m.kind === 'poll') ||
@@ -327,7 +327,8 @@ function doAction(s: GameState, pl: Player, a: Action): ActResult {
       const m = pl.inbox.find((x) => x.id === a.msgId);
       if (m) {
         m.read = true;
-        if ((m.kind === 'debate' || m.kind === 'election') && !m.choices) m.resolved = m.resolved ?? 'lu';
+        // ouvrir le message d'un débat ne l'annule pas : il reste à jouer (seule la soirée électorale se « lit »)
+        if (m.kind === 'election' && !m.choices) m.resolved = m.resolved ?? 'lu';
       }
       return { ok: true, text: '' };
     }
@@ -410,6 +411,20 @@ function doAction(s: GameState, pl: Player, a: Action): ActResult {
     case 'ready': {
       pl.ready = a.ready;
       return { ok: true, text: '' };
+    }
+    case 'debate_skip': {
+      // ne pas aller au débat : la chaise vide, ça se paie
+      const m = pl.inbox.find((x) => x.kind === 'debate' && !x.resolved);
+      if (!m) return { ok: false, text: 'Aucun débat prévu.' };
+      const final = !!m.ref?.p?.final;
+      m.resolved = 'absent';
+      m.read = true;
+      m.outcome = 'Tu ne t\'es pas présenté·e : la chaise vide.';
+      const cd = candidacyOf(s, me.id);
+      if (cd) cd.momentum -= final ? 0.03 : 0.012;
+      nudge(me, { cred: final ? -3 : -1, noto: 0.5 });
+      addNews(s, c.id, `${me.name} sèche le débat : la chaise vide`, 'campagne', 'BFMTV');
+      return { ok: true, text: 'Tu ne vas pas au débat. Les commentateurs parlent de la chaise vide : ça te coûte un peu.' };
     }
     case 'where': {
       pl.where = { label: String(a.label ?? '').slice(0, 60), t: Date.now() };

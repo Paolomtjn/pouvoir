@@ -93,6 +93,11 @@ export default function Debate() {
           <p className="muted">On attend que {s.pols[other!.polId].name} ({other!.pseudo}) termine son débat. Le résultat s'affichera ici pour vous deux.</p>
         </div>
       )}
+      {!result && !waiting && mOpen && picks.length === 0 && !opening && (
+        <div className="row" style={{ justifyContent: 'flex-end', marginBottom: 8 }}>
+          <button className="btn sm ghost" data-confirm title="Double-clique pour confirmer" onClick={async () => { const r = await dispatch({ t: 'debate_skip' }); useGame.getState().notify(r.text); setTab('accueil'); }}>Ne pas y aller (chaise vide)</button>
+        </div>
+      )}
       {!result && !waiting && needOpening && (
         <PhasePicker title="Ouverture : tes premiers mots" sub="La première minute donne le ton du débat." items={OPENINGS} onPick={setOpening} />
       )}

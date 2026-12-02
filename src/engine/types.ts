@@ -563,6 +563,7 @@ export type Action =
   | { t: 'ready'; ready: boolean }
   | { t: 'chat'; text: string }
   | { t: 'where'; label: string }
+  | { t: 'debate_skip' }
   | { t: 'program'; measure: string; add: boolean }
   | { t: 'style'; avatar: Avatar }
   | { t: 'alerts'; alerts: { polls: boolean; infos: boolean; unes: boolean; daily?: boolean } }

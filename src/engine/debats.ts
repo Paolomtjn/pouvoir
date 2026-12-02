@@ -65,6 +65,12 @@ function duel(s: GameState, f: string, a: string, b: string) {
 /** Chaque jour : les débats prévus ce jour-là. */
 export function debatsDaily(s: GameState) {
   const P = s.fr.pres;
+  // un débat jamais joué (vieille partie, ou passé sans y aller) : il est manqué
+  for (const pl of s.players) for (const m of pl.inbox) if (m.kind === 'debate' && !m.resolved && m.day < s.day - 1) {
+    m.resolved = 'absent';
+    m.read = true;
+    m.outcome = 'Débat manqué.';
+  }
   for (const d of P.debatsPlus ?? []) {
     if (d.day !== s.day || !DEBATE_FORMATS[d.format]) continue;
     if (d.kind === 'multi' && (P.phase === 'campagne' || P.phase === 'parrainages' || P.phase === 'precampagne') && s.day < P.round1) multi(s, d.format);

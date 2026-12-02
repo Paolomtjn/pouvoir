@@ -6,7 +6,7 @@ import { buildPresInterview } from '../src/engine/entretien';
 // Tests automatiques (idée X-05) : des parties accélérées pour vérifier que la simulation reste crédible.
 // Lancer : npm run test:sim
 import { createGame } from '../src/engine/world';
-import { advanceDay, applyAction, ACTS } from '../src/engine/sim';
+import { advanceDay, applyAction, ACTS, blockers } from '../src/engine/sim';
 import { migrate, indicators } from '../src/engine/v2';
 import { isHeadOfState, fmtDay } from '../src/engine/core';
 import { buildInterview, buildDebate } from '../src/engine/media';
@@ -406,6 +406,19 @@ console.log(`Présidentielles dans la partie longue : ${pres.join(', ')}`);
     const twice = applyAction(g, P1.id, { t: 'act', act: 'defier_cand', target: rival.polId } as any);
     check(!twice.ok, 'défi en débat : on peut défier deux fois de suite le même candidat');
   }
+}
+
+// ouvrir le message d'un débat ne doit pas l'annuler
+{
+  const g = migrate(createGame(5152, [{ pseudo: 'A', mode: 'carriere', countryId: '250', realPolId: 'lepen' }] as any));
+  const P1 = g.players[0];
+  sendMsg(g, P1, { kind: 'debate', urgent: true, from: 'x', role: 'x', subject: 'Débat test', body: '', ref: { tpl: '_debate', p: { rivals: ['melenchon'], big: true } } });
+  const dm = P1.inbox.find((m) => m.kind === 'debate')!;
+  applyAction(g, P1.id, { t: 'read', msgId: dm.id });
+  check(!dm.resolved, 'débat : ouvrir le message annule le débat');
+  check(blockers(g, P1).some((m) => m.id === dm.id), 'débat : un débat pas encore joué ne bloque pas la journée');
+  applyAction(g, P1.id, { t: 'debate_skip' } as any);
+  check(dm.resolved === 'absent', 'débat : « ne pas y aller » ne marche pas');
 }
 
 if (fails.length) {
