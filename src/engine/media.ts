@@ -9,6 +9,7 @@ import { addRel } from './rel';
 import questionsPlus from '../data/json/questions-plus.json';
 import { THEMES, THEME_BY_ID, TONES, PLATFORMS, type Stance } from '../data/themes';
 import { DEBATE_FORMATS } from './debats';
+import { combatSetup, runCombat, combatVerdict } from './debatCombat';
 import { schedule } from './events';
 import { pickCommune } from './communes';
 import questionsJson from '../data/json/questions.json';
@@ -143,7 +144,7 @@ export function rememberPosition(s: GameState, pl: Player, me: Politician, theme
   if (kind === 'volte' || kind === 'oppose') pl.flags.flipflops = (pl.flags.flipflops ?? 0) + 1;
 }
 
-function fitOf(me: Politician, ideo: Partial<Ideo>) {
+export function fitOf(me: Politician, ideo: Partial<Ideo>) {
   return clamp(1 - dist(me.ideo, ideo) * 2.3, 0, 1);
 }
 
@@ -570,7 +571,7 @@ export const DEBATE_TACTICS = [
   { id: 'emotion', label: 'Émotion', desc: 'Parler des vrais gens. Bat « Chiffres ».' },
   { id: 'projet', label: 'Défendre son projet', desc: 'Rester sur le fond. Bat « Émotion ».' },
 ];
-const BEATS: Record<string, string> = { attaque: 'projet', chiffres: 'attaque', emotion: 'chiffres', projet: 'emotion' };
+export const BEATS: Record<string, string> = { attaque: 'projet', chiffres: 'attaque', emotion: 'chiffres', projet: 'emotion' };
 
 export interface DebatePlan {
   themes: string[];
@@ -595,7 +596,7 @@ export const OPENINGS = [
   { id: 'attaque', label: 'Attaquer d\'entrée', desc: 'Déstabiliser l\'adversaire dès la première minute. Bat « Parler de soi ».' },
   { id: 'proximite', label: 'Parler de soi, de ses racines', desc: 'Toucher les gens. Bat « Une vision ».' },
 ];
-const OPEN_BEATS: Record<string, string> = { vision: 'attaque', attaque: 'proximite', proximite: 'vision' };
+export const OPEN_BEATS: Record<string, string> = { vision: 'attaque', attaque: 'proximite', proximite: 'vision' };
 export const CLOSINGS = [
   { id: 'espoir', label: 'L\'espoir', desc: 'Finir sur une note positive. Efficace si tu as bien débattu.' },
   { id: 'peur', label: 'Le danger', desc: '« Si mon adversaire gagne… ». Mobilise ta base, braque les autres.' },
@@ -604,12 +605,16 @@ export const CLOSINGS = [
 export interface DebateExtra {
   /** le format d'un débat en plus (débat à thème, face-à-face d'entre-deux-tours, défi) */
   format?: string;
+  /** le combat : la réussite de chaque coup (mini-jeu), la manche de la phrase qui tue, tes réactions aux coupures */
+  perf?: number[];
+  punch?: number;
+  interrupts?: string[];
   opening?: string;
   closing?: string;
   /** l'adversaire est l'autre joueur : ses vrais choix remplacent ceux de l'ordinateur (S-02) */
   human?: { pl: Player; picks: { stance: string; tactic: string }[]; opening?: string; closing?: string };
 }
-export type DebateResult = { rounds: { theme: string; me: string; rival: string; rivalTactic: string; win: boolean | null; text: string }[]; verdict: Record<string, number>; headline: string; opening?: string; closing?: string };
+export type DebateResult = { rounds: { theme: string; me: string; rival: string; rivalTactic: string; win: boolean | null; text: string }[]; verdict: Record<string, number>; headline: string; opening?: string; closing?: string; ko?: 'moi' | 'rival' | null; hp?: { me: number; rv: Record<string, number> } };
 
 /** Le point de vue de l'autre joueur sur le même débat. */
 export function mirrorDebate(s: GameState, r: DebateResult, aId: string): DebateResult {
@@ -620,7 +625,7 @@ export function mirrorDebate(s: GameState, r: DebateResult, aId: string): Debate
   };
 }
 
-function medianVoter(): Ideo {
+export function medianVoter(): Ideo {
   const tot = SEGMENTS.reduce((a, s) => a + s.share * s.turnout, 0);
   const m: any = { eco: 0, auth: 0, souv: 0, soc: 0, env: 0 };
   for (const sg of SEGMENTS) for (const k in m) m[k] += ((sg.ideo as any)[k] * sg.share * sg.turnout) / tot;
@@ -628,6 +633,8 @@ function medianVoter(): Ideo {
 }
 
 export function resolveDebate(s: GameState, pl: Player, rivals: string[], picks: { stance: string; tactic: string }[], final = false, ex: DebateExtra = {}): DebateResult {
+  // contre l'ordinateur, le débat se joue comme un combat (manches, barres de vie, K.O.)
+  if (!ex.human) return resolveCombatDebate(s, pl, rivals, picks, final, ex);
   const plan = buildDebate(s, pl, rivals, final, ex.format);
   const H = ex.human;
   // ouverture
@@ -722,6 +729,53 @@ export function resolveDebate(s: GameState, pl: Player, rivals: string[], picks:
   const headline = `Débat : ${s.pols[winner].name} jugé·e le/la plus convaincant·e (${verdict[winner]} %)`;
   addNews(s, '250', headline, 'campagne', 'Elabe pour BFMTV');
   return { rounds, verdict, headline, opening: final ? `${OPENINGS.find((o) => o.id === ex.opening)?.label ?? '—'} contre ${OPENINGS.find((o) => o.id === rOpen)?.label}${openA ? ' : tu prends l\'ascendant d\'entrée.' : openB ? ' : ton adversaire démarre mieux.' : '.'}` : undefined, closing: final ? CLOSINGS.find((c) => c.id === ex.closing)?.label : undefined };
+}
+
+/** Le débat-combat contre l'ordinateur : le moteur rejoue exactement le combat de l'écran. */
+function resolveCombatDebate(s: GameState, pl: Player, rivals: string[], picks: { stance: string; tactic: string }[], final: boolean, ex: DebateExtra): DebateResult {
+  const me = s.pols[pl.polId];
+  const setup = combatSetup(s, pl, rivals, final, ex.format);
+  const st = runCombat(s, pl, setup, { picks, perf: ex.perf, punch: ex.punch, interrupts: ex.interrupts, opening: final ? ex.opening : undefined });
+  pl.flags.debatePrep = 0;
+  for (const r of rivals) delete pl.flags['atk_' + r];
+  const verdict = combatVerdict(st, me.id);
+  // la conclusion du grand duel
+  if (final && ex.closing) {
+    const c = candidacyOf(s, me.id);
+    const won = st.hpMe >= Math.min(...Object.values(st.hpRv));
+    let bonus = 2;
+    if (ex.closing === 'espoir') bonus = won ? 4 : 1;
+    if (ex.closing === 'peur') {
+      if (c) c.enthusiasm = clamp((c.enthusiasm ?? 50) + 4, 0, 100);
+      nudge(me, { symp: -1 });
+    }
+    if (ex.closing === 'rassembler') nudge(me, { cred: 1 });
+    verdict[me.id] = clamp(verdict[me.id] + bonus, 8, 90);
+    const rest = 100 - verdict[me.id];
+    const tot = rivals.reduce((a, r) => a + (verdict[r] ?? 1), 0) || 1;
+    for (const r of rivals) verdict[r] = Math.round((rest * (verdict[r] ?? 1)) / tot);
+  }
+  const myPct = verdict[me.id];
+  const F = ex.format ? DEBATE_FORMATS[ex.format] : undefined;
+  const mult = (final ? 2 : F ? 1.2 * F.poids : 1.2) * (st.ko ? 1.25 : 1);
+  const cand = candidacyOf(s, me.id);
+  const myExpected = 100 / (rivals.length + 1);
+  if (cand) cand.momentum += ((myPct - myExpected) / 100) * 0.35 * mult;
+  for (const r of rivals) {
+    const rc = candidacyOf(s, r);
+    if (rc) rc.momentum += ((verdict[r] - myExpected) / 100) * 0.25 * mult;
+  }
+  nudge(me, { noto: 3, cred: (myPct - myExpected) / 6 });
+  const winner = Object.entries(verdict).sort((a, b) => b[1] - a[1])[0][0];
+  const headline = st.ko ? `Débat : ${s.pols[winner].name} met son adversaire K.O. (${verdict[winner]} % le jugent plus convaincant·e)` : `Débat : ${s.pols[winner].name} jugé·e le/la plus convaincant·e (${verdict[winner]} %)`;
+  addNews(s, '250', headline, 'campagne', 'Elabe pour BFMTV');
+  const rounds = st.log.map((x) => ({ theme: x.theme, me: x.me, rival: x.rival, rivalTactic: setup.moves[x.i].tactic, win: x.win, text: x.text }));
+  return {
+    rounds, verdict, headline,
+    opening: final ? `${OPENINGS.find((o) => o.id === ex.opening)?.label ?? '—'} contre ${OPENINGS.find((o) => o.id === setup.rOpen)?.label}` : undefined,
+    closing: final ? CLOSINGS.find((c) => c.id === ex.closing)?.label : undefined,
+    ko: st.ko, hp: { me: st.hpMe, rv: st.hpRv },
+  } as DebateResult;
 }
 
 export function profileLabel(me: Politician) {

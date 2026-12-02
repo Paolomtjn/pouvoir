@@ -3,6 +3,7 @@ import { useGame, useMe } from '../../store';
 import { buildDebate, DEBATE_TACTICS, lean, OPENINGS, CLOSINGS } from '../../engine/media';
 import { pvpKey } from '../../engine/sim';
 import { DEBATE_FORMATS } from '../../engine/debats';
+import DebateCombat from '../DebateCombat';
 import { THEME_BY_ID } from '../../data/themes';
 import { PolPortrait, leanColor, Bar, visible } from '../components';
 
@@ -20,6 +21,8 @@ export default function Debate() {
   const [closing, setClosing] = useState<string | null>(null);
   const [result, setResult] = useState<any>(null);
   const [shown, setShown] = useState(0);
+  // contre l'ordinateur, le débat se joue comme un combat ; on garde l'écran ouvert jusqu'au résultat
+  const [fightId, setFightId] = useState<string | null>(null);
   const rivals: string[] = m?.ref?.p?.rivals ?? result?.rivals ?? [];
   const final = !!m?.ref?.p?.final || !!result?.final;
   const format: string | undefined = m?.ref?.p?.format ?? result?.format;
@@ -32,6 +35,11 @@ export default function Debate() {
   useEffect(() => {
     if (pvpRes && !result) reveal({ ...pvpRes, rivals, final });
   }, [!!pvpRes]);
+  const fightMsg = pl.inbox.find((x) => x.id === (fightId ?? (mOpen && !other ? mOpen.id : '')));
+  if (fightMsg) {
+    if (!fightId) setTimeout(() => setFightId(fightMsg.id), 0);
+    return <DebateCombat key={fightMsg.id} m={fightMsg} />;
+  }
   if (!mOpen && !result && !pvpRes) return <p className="muted">Aucun débat prévu pour l'instant.</p>;
   const plan = buildDebate(s, pl, rivals, final, format);
   const round = picks.length;

@@ -390,7 +390,7 @@ function doAction(s: GameState, pl: Player, a: Action): ActResult {
         }
         return { ok: true, text: r.headline, data: r };
       }
-      const r = resolveDebate(s, pl, rivals, a.picks, final, { format, opening: a.opening, closing: a.closing });
+      const r = resolveDebate(s, pl, rivals, a.picks, final, { format, opening: a.opening, closing: a.closing, perf: a.perf, punch: a.punch, interrupts: a.interrupts });
       bump(pl, 'debats');
       if (Object.entries(r.verdict).sort((x, y) => y[1] - x[1])[0]?.[0] === me.id) {
         bump(pl, 'debatsGagnes');

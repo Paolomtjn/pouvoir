@@ -424,3 +424,24 @@ body.txt-xl .newsitem .src { font-size: 12.5px; }
 .ping-bubble small { display: block; font-size: 12px; color: var(--muted); }
 .ping-bubble.msg { cursor: pointer; }
 @keyframes pingIn { from { transform: scale(.3) translateY(-24px); opacity: 0; } }
+
+/* ---------- le débat comme un combat ---------- */
+.fight-hud { display: grid; grid-template-columns: 1fr auto 1fr; gap: 14px; align-items: center; margin-bottom: 10px; position: sticky; top: -18px; z-index: 6; padding: 10px 6px 8px; background: linear-gradient(180deg, var(--bg) 70%, transparent); }
+.fighter { position: relative; }
+.fighter .hp { height: 16px; border-radius: 8px; background: #1e293b; border: 1px solid var(--line2); overflow: hidden; margin: 4px 0 2px; }
+.fighter.rv .hp { transform: scaleX(-1); }
+.fighter .hp > i { display: block; height: 100%; transition: width .7s cubic-bezier(.2,.8,.2,1), background .4s; }
+.fighter.shake { animation: shake .45s; }
+@keyframes shake { 10%, 90% { transform: translateX(-2px); } 20%, 80% { transform: translateX(4px); } 30%, 50%, 70% { transform: translateX(-7px); } 40%, 60% { transform: translateX(7px); } }
+.dmg-pop { position: absolute; top: -6px; left: 50%; transform: translateX(-50%); font-size: 26px; font-weight: 900; color: #f87171; text-shadow: 0 2px 10px rgba(0,0,0,.6); animation: dmgpop 1.2s ease-out forwards; pointer-events: none; }
+@keyframes dmgpop { 0% { opacity: 0; transform: translate(-50%, 6px) scale(.6); } 20% { opacity: 1; transform: translate(-50%, -6px) scale(1.25); } 100% { opacity: 0; transform: translate(-50%, -34px) scale(1); } }
+.fight-vs { text-align: center; line-height: 1.1; }
+.fight-vs b { font-size: 26px; font-weight: 900; color: var(--gold); }
+.gauge-dot { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--gold); display: inline-block; }
+.gauge-dot.on { background: var(--gold); box-shadow: 0 0 10px var(--gold); }
+.hit-card.win { border-color: var(--green); }
+.hit-card.lose { border-color: var(--red); }
+.ko-banner { font-size: 30px; font-weight: 900; letter-spacing: .08em; color: #fde047; text-shadow: 0 0 18px rgba(250,204,21,.7); margin-top: 8px; animation: kopop .6s cubic-bezier(.2,1.6,.4,1); }
+.ko-banner.big { font-size: 34px; margin: 0 0 6px; }
+@keyframes kopop { from { transform: scale(.3); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .fighter.shake, .dmg-pop, .ko-banner { animation: none; } }

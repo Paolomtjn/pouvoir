@@ -3,6 +3,7 @@ import { THEME_BY_ID } from '../src/data/themes';
 import { interContacts } from '../src/engine/international';
 import { primaireOf } from '../src/engine/primaire';
 import { buildPresInterview } from '../src/engine/entretien';
+import { combatSetup, newCombat, exchange, applyExchange, applyCut, interruptResult, runCombat } from '../src/engine/debatCombat';
 // Tests automatiques (idée X-05) : des parties accélérées pour vérifier que la simulation reste crédible.
 // Lancer : npm run test:sim
 import { createGame } from '../src/engine/world';
@@ -419,6 +420,26 @@ console.log(`Présidentielles dans la partie longue : ${pres.join(', ')}`);
   check(blockers(g, P1).some((m) => m.id === dm.id), 'débat : un débat pas encore joué ne bloque pas la journée');
   applyAction(g, P1.id, { t: 'debate_skip' } as any);
   check(dm.resolved === 'absent', 'débat : « ne pas y aller » ne marche pas');
+}
+
+// le débat-combat : l'écran (manche par manche) et le moteur calculent le même combat
+{
+  const g = migrate(createGame(5153, [{ pseudo: 'A', mode: 'carriere', countryId: '250', realPolId: 'bardella' }] as any));
+  const P1 = g.players[0];
+  const setup = combatSetup(g, P1, ['melenchon'], false, 'eco_t2');
+  const picks = setup.themes.map((t, i) => ({ stance: THEME_BY_ID[t].stances[i % 4].id, tactic: ['attaque', 'chiffres', 'emotion', 'projet'][i % 4] }));
+  const perf = picks.map((_, i) => [0.9, 0.4, 0.7, 0.95][i % 4]);
+  let st = newCombat(setup);
+  const cutsChosen: string[] = [];
+  for (let i = 0; i < setup.themes.length && !st.ko; i++) {
+    st = applyExchange(st, exchange(g, P1, setup, i, picks[i], perf[i], false));
+    if (!st.ko && setup.interrupts.includes(i)) { cutsChosen.push('ironie'); st = applyCut(st, setup.moves[i].rv, interruptResult(g, P1, setup, i, 'ironie')); }
+  }
+  const full = runCombat(g, P1, setup, { picks, perf, interrupts: cutsChosen });
+  check(full.hpMe === st.hpMe && JSON.stringify(full.hpRv) === JSON.stringify(st.hpRv), 'débat-combat : l\'écran et le moteur ne donnent pas le même résultat');
+  sendMsg(g, P1, { kind: 'debate', urgent: true, from: 'x', role: 'x', subject: 'Débat test', body: '', ref: { tpl: '_debate', p: { rivals: ['melenchon'], big: true, format: 'eco_t2' } } });
+  const r = applyAction(g, P1.id, { t: 'debate', rivalId: 'melenchon', picks, themes: setup.themes, perf, interrupts: cutsChosen } as any);
+  check(r.ok && r.data?.hp?.me === st.hpMe, 'débat-combat : le résultat officiel ne correspond pas au combat joué');
 }
 
 if (fails.length) {

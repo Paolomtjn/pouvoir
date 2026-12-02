@@ -559,7 +559,7 @@ export type Action =
   | { t: 'law'; lawId: string; use493?: boolean; param?: number; deals?: Record<string, string> }
   | { t: 'budget'; budget: any }
   | { t: 'appoint'; portfolio: string; polId: string }
-  | { t: 'debate'; rivalId: string; picks: { stance: string; tactic: string }[]; themes: string[]; opening?: string; closing?: string }
+  | { t: 'debate'; rivalId: string; picks: { stance: string; tactic: string }[]; themes: string[]; opening?: string; closing?: string; perf?: number[]; punch?: number; interrupts?: string[] }
   | { t: 'ready'; ready: boolean }
   | { t: 'chat'; text: string }
   | { t: 'where'; label: string }

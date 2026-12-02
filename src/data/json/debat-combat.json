@@ -1,0 +1,69 @@
+{
+  "_doc": "Le débat comme un combat : chaque thème est une manche. L'adversaire attaque (attaques, selon son coup), ton équipe essaie de lire son coup (lectures), tu choisis ta position et ton coup, puis tu le places (mini-jeu). coups : ce qui s'affiche après l'échange. coupures : quand l'adversaire te coupe la parole, et tes réactions. {nom} = l'adversaire, {tactique} = le nom du coup.",
+  "attaques": {
+    "attaque": [
+      "Vous dites ça aujourd'hui, mais vous disiez l'inverse il y a six mois !",
+      "Les Français n'ont pas oublié vos contradictions.",
+      "Vous n'avez aucune crédibilité sur ce sujet, et vous le savez."
+    ],
+    "chiffres": [
+      "Les chiffres vous donnent tort, et je vais vous le prouver.",
+      "Votre programme ne tient pas une seconde : faisons les comptes.",
+      "Vous inventez des chiffres. Voici les vrais."
+    ],
+    "emotion": [
+      "Moi, je pense à cette mère de famille qui n'arrive plus à remplir son frigo.",
+      "Allez dire ça aux Français qui souffrent !",
+      "Derrière vos grands mots, il y a des gens qui n'en peuvent plus."
+    ],
+    "projet": [
+      "Mon projet est clair, et je vais vous l'expliquer.",
+      "Revenons au fond : voici ce que je propose.",
+      "Moi, j'ai un plan. Vous, vous avez des slogans."
+    ]
+  },
+  "lectures": {
+    "sure": "🔍 Ton équipe l'a vu venir : {nom} va jouer « {tactique} ».",
+    "doute": "🤔 Difficile à lire… peut-être « {tactique} » ?"
+  },
+  "coups": {
+    "contre": "Contre parfait ! Tu retournes son attaque.",
+    "contre_subi": "{nom} avait prévu ton coup et te contre.",
+    "critique": "Coup critique ! La salle réagit.",
+    "gagne": "Tu touches juste.",
+    "perdu": "{nom} te met en difficulté.",
+    "nul": "Échange serré : personne ne prend l'avantage.",
+    "punch_ok": "LA phrase qui tue ! Elle tournera en boucle demain.",
+    "punch_rate": "Ta grande phrase tombe à plat… Aïe."
+  },
+  "coupures": [
+    "{nom} te coupe la parole : « Ce n'est pas vrai ! Vous mentez aux Français ! »",
+    "{nom} t'interrompt en plein milieu de ta phrase.",
+    "{nom} lève les yeux au ciel et ricane pendant que tu parles.",
+    "{nom} parle par-dessus toi : les journalistes n'arrivent plus à reprendre la main."
+  ],
+  "reactions": {
+    "calme": {
+      "label": "« Laissez-moi finir, s'il vous plaît. »",
+      "desc": "Rester calme et digne. Marche si tu as du sang-froid.",
+      "ok": "Ton calme impressionne : c'est {nom} qui perd ses nerfs.",
+      "ko": "Tu te laisses déborder : on ne t'entend plus."
+    },
+    "couper": {
+      "label": "Lui couper la parole à ton tour",
+      "desc": "Rendre coup pour coup. Marche si tu as du charisme.",
+      "ok": "Tu reprends la main avec autorité. La salle applaudit.",
+      "ko": "La foire d'empoigne : les deux passent mal, toi un peu plus."
+    },
+    "ironie": {
+      "label": "Une petite phrase ironique",
+      "desc": "Faire rire la salle. Marche si tu es éloquent·e.",
+      "ok": "« Vous avez fini ? » La salle éclate de rire.",
+      "ko": "Ton trait d'humour tombe à plat."
+    }
+  },
+  "ko": {
+    "moi": "K.O. ! Tu as écrasé ce débat.",
+    "rival": "K.O.… {nom} t'a mis au tapis."
+  }
+}
