@@ -39,7 +39,18 @@ export function migrate(s: GameState): GameState {
   P.debates ??= FR_DATES.debats.map((d) => dayOf(s, d));
   P.debatT2 ??= dayOf(s, FR_DATES.debatT2);
   // les débats en plus : aussi dans les parties déjà commencées (seuls ceux à venir auront lieu)
-  P.debatsPlus ??= planDebats(P.round1);
+  if (!P.debatsPlus) {
+    P.debatsPlus = planDebats(P.round1);
+    // une partie déjà entre les deux tours : un face-à-face qui vient de passer est reprogrammé dans les jours qui viennent
+    if (P.phase === 'entre2') {
+      let next = s.day + 1;
+      for (const d of P.debatsPlus) {
+        if (d.kind !== 'duel' || d.day > s.day) continue;
+        while (P.debatsPlus.some((x) => x !== d && x.day === next) || next === P.debatT2) next++;
+        if (next < P.round2 - 1) d.day = next++;
+      }
+    }
+  }
   P.passation ??= dayOf(s, FR_DATES.passation);
   for (const c of P.candidates) c.enthusiasm ??= 50;
   for (const pl of s.players) {
