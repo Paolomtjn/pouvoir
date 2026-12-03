@@ -470,6 +470,7 @@ function checkCohabitation(s: GameState) {
   const pres = s.players.find((p) => p.polId === fr.leaderId);
   const other = s.players.find((p) => p.id !== pres?.id && p.countryId === '250' && p.partyId);
   if (!pres || !other || g.pmId === other.polId) return;
+  if (pres.elysee?.stage === 'ok') return; // en mode Élysée, le choix du Premier ministre après les législatives s'en charge
   const ch = fr.chambers[0];
   const top = ch.groups.slice().sort((a, b) => b.seats - a.seats)[0];
   if (!top?.partyIds.includes(other.partyId!)) return;

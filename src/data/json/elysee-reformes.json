@@ -1,0 +1,154 @@
+{
+  "_doc": "Les grandes réformes du mode Élysée (src/engine/reformes.ts). Chaque réforme suit un chemin en 9 étapes sur plusieurs mois. loi : la loi du jeu qui sert au vote et qui est adoptée à la fin. immediat : la réaction à l'annonce (souvent négative). reel : l'effet réel, qui arrive des mois après la promulgation (delai, en mois). greve : le risque de grève (0 à 1). cc : le risque de censure partielle par le Conseil constitutionnel. Effets possibles : approval, symp, cred, tension, deficit, growth, unemployment, democracy, seg, lobby, rel, poids, capital.",
+  "etapes": [
+    { "id": "annonce", "nom": "Annonce", "court": "Annonce", "ico": "📣", "desc": "Tu annonces la réforme. Les groupes d'intérêt réagissent tout de suite." },
+    { "id": "concertation", "nom": "Concertation", "court": "Concertation", "ico": "🤝", "desc": "Les syndicats, les élus et les associations sont consultés. Plus c'est long, moins il y aura de grèves." },
+    { "id": "conseil_etat", "nom": "Avis du Conseil d'État", "court": "Conseil d'État", "ico": "⚖️", "desc": "Les juristes de l'État relisent le texte. Ils peuvent demander des changements." },
+    { "id": "conseil_ministres", "nom": "Conseil des ministres", "court": "Conseil des ministres", "ico": "🪑", "desc": "Le texte est adopté en Conseil des ministres, le mercredi." },
+    { "id": "assemblee", "nom": "Assemblée nationale", "court": "Assemblée", "ico": "🏛️", "desc": "Les députés débattent, amendent, puis votent. Ou c'est le 49.3." },
+    { "id": "senat", "nom": "Sénat", "court": "Sénat", "ico": "🏰", "desc": "Les sénateurs relisent le texte et peuvent le modifier." },
+    { "id": "cmp", "nom": "Commission mixte paritaire", "court": "CMP", "ico": "🤝", "desc": "Sept députés et sept sénateurs cherchent un compromis. Sinon, l'Assemblée a le dernier mot." },
+    { "id": "cc", "nom": "Conseil constitutionnel", "court": "Conseil constit.", "ico": "📜", "desc": "Si l'opposition le saisit, il vérifie que la loi respecte la Constitution." },
+    { "id": "effets", "nom": "Décrets et effets réels", "court": "Effets", "ico": "✒️", "desc": "La loi est promulguée. Les décrets sortent, et les vrais effets arrivent des mois plus tard." }
+  ],
+  "concertation": [
+    { "sem": 2, "label": "Deux semaines : on fonce", "desc": "La réforme ira plus vite, mais on t'accusera de passage en force. Risque de grève plus fort.", "greve": 1.5, "fx": { "approval": -1, "cred": -0.5 } },
+    { "sem": 4, "label": "Un mois : le temps normal", "desc": "Le rythme habituel d'une grande réforme.", "greve": 1, "fx": {} },
+    { "sem": 8, "label": "Deux mois : on prend le temps", "desc": "Les syndicats apprécient. Moins de grèves ensuite, mais les effets arriveront plus tard.", "greve": 0.45, "fx": { "lobby": { "cfdt": 3, "fo": 2 } } }
+  ],
+  "textes": {
+    "annonce": "Tu annonces « {nom} ». Les réactions tombent dans l'heure.",
+    "concertation_fin": "La concertation sur « {nom} » est terminée. Le texte part au Conseil d'État.",
+    "ce_ok": "Le Conseil d'État rend un avis favorable sur « {nom} ». Rien à changer.",
+    "ce_demande": "Le Conseil d'État demande des changements sur « {nom} ». Les juristes estiment que deux articles risquent d'être censurés plus tard.",
+    "cm": "« {nom} » est adopté en Conseil des ministres. Direction le Parlement.",
+    "an_debut": "Le débat sur « {nom} » commence à l'Assemblée. Des milliers d'amendements sont déposés.",
+    "an_vote": "Le débat sur « {nom} » touche à sa fin. Les députés vont voter. Tes conseillers comptent les voix : {pour} pour, {contre} contre (à peu près).",
+    "senat_ok": "Le Sénat adopte « {nom} » ({pour} pour, {contre} contre).",
+    "senat_modif": "Le Sénat modifie « {nom} » ({pour} pour, {contre} contre) : le texte revient édulcoré.",
+    "cmp_ok": "Accord en commission mixte paritaire sur « {nom} ».",
+    "cmp_echec": "Échec de la commission mixte paritaire sur « {nom} ». L'Assemblée aura le dernier mot, après une nouvelle lecture.",
+    "cc_saisi": "L'opposition saisit le Conseil constitutionnel sur « {nom} ». Verdict dans un mois.",
+    "cc_valide": "Le Conseil constitutionnel valide « {nom} ». La loi est promulguée.",
+    "cc_partiel": "Le Conseil constitutionnel censure plusieurs articles de « {nom} ». Le reste de la loi est promulgué.",
+    "cc_total": "Le Conseil constitutionnel censure TOUTE la loi « {nom} ». Des mois de travail pour rien.",
+    "promulgation": "« {nom} » est promulguée au Journal officiel. Les effets réels sont attendus vers {date}.",
+    "effets": "Les effets de « {nom} » se font enfin sentir.",
+    "retrait": "Tu retires « {nom} ». L'opposition crie victoire.",
+    "rejet": "L'Assemblée rejette « {nom} » ({pour} pour, {contre} contre). La réforme est morte."
+  },
+  "reformes": [
+    {
+      "id": "retraites", "nom": "La réforme des retraites", "ico": "👴", "theme": "travail", "loi": "retraites65",
+      "resume": "Reculer l'âge de départ à 65 ans pour sauver le système. Indispensable pour les uns, injuste pour les autres.",
+      "greve": 0.75, "cc": 0.15,
+      "immediat": { "approval": -3, "tension": 6, "seg": { "ouvriers": -3, "employes": -2, "cadres": 1 }, "lobby": { "cgt": -8, "fo": -6, "cfdt": -5, "medef": 5 } },
+      "reel": { "deficit": -0.3, "approval": 1, "seg": { "retraites": 1 } }, "delai": [10, 18]
+    },
+    {
+      "id": "retraites_62", "nom": "Le retour de la retraite à 62 ans", "ico": "🧓", "theme": "travail", "loi": "retraites62",
+      "resume": "Abroger la dernière réforme et revenir à 62 ans. La rue applaudit, Bruxelles s'inquiète.",
+      "greve": 0.05, "cc": 0.05,
+      "immediat": { "approval": 2, "seg": { "ouvriers": 3, "employes": 2, "cadres": -1 }, "lobby": { "cgt": 6, "fo": 6, "medef": -6 }, "rel": { "276": -4 } },
+      "reel": { "approval": 1, "seg": { "ouvriers": 1 } }, "delai": [6, 12]
+    },
+    {
+      "id": "ecole", "nom": "La réforme de l'école", "ico": "🏫", "theme": "ecole", "loi": "ecole",
+      "resume": "Autorité, uniforme, savoirs fondamentaux. Les parents sont partagés, les syndicats d'enseignants vent debout.",
+      "greve": 0.35, "cc": 0.1,
+      "immediat": { "seg": { "retraites": 2, "jeunes": -2 }, "lobby": { "parents": -3 } },
+      "reel": { "approval": 1, "seg": { "employes": 1, "retraites": 1 } }, "delai": [12, 24]
+    },
+    {
+      "id": "hopital", "nom": "Le grand plan pour l'hôpital", "ico": "🏥", "theme": "sante", "loi": "hopital",
+      "resume": "Des moyens pour les urgences et les déserts médicaux. Populaire, mais cher.",
+      "greve": 0.05, "cc": 0.05,
+      "immediat": { "approval": 1, "seg": { "retraites": 2 }, "lobby": { "medecins": 4 } },
+      "reel": { "approval": 2, "seg": { "retraites": 1, "employes": 1 } }, "delai": [12, 20]
+    },
+    {
+      "id": "securite", "nom": "La loi de programmation sécurité", "ico": "🚓", "theme": "securite", "loi": "police",
+      "resume": "Plus de policiers, plus de gendarmes, plus de moyens. La droite applaudit, les associations s'inquiètent.",
+      "greve": 0, "cc": 0.2,
+      "immediat": { "seg": { "retraites": 2, "artisans": 1, "jeunes": -1 }, "lobby": { "droits": -3 } },
+      "reel": { "approval": 1, "seg": { "retraites": 1 } }, "delai": [6, 14]
+    },
+    {
+      "id": "immigration", "nom": "La loi immigration", "ico": "🛂", "theme": "immigration", "loi": "immigration",
+      "resume": "Durcir les conditions d'entrée et d'expulsion. Très attendue par une partie du pays, combattue par l'autre.",
+      "greve": 0.1, "cc": 0.45,
+      "immediat": { "approval": 1, "tension": 3, "seg": { "ouvriers": 2, "retraites": 2, "jeunes": -3, "cadres": -1 }, "lobby": { "droits": -8 } },
+      "reel": { "approval": 1 }, "delai": [6, 12]
+    },
+    {
+      "id": "regularisation", "nom": "La régularisation des sans-papiers qui travaillent", "ico": "🪪", "theme": "immigration", "loi": "regularisation",
+      "resume": "Donner des papiers à ceux qui travaillent dans les métiers en tension. Le patronat est pour, la droite contre.",
+      "greve": 0, "cc": 0.1,
+      "immediat": { "seg": { "jeunes": 2, "ouvriers": -2, "retraites": -2 }, "lobby": { "droits": 6, "medef": 2, "commercants": 3 } },
+      "reel": { "growth": 0.05 }, "delai": [6, 12]
+    },
+    {
+      "id": "nucleaire", "nom": "La relance du nucléaire", "ico": "⚛️", "theme": "ecologie", "loi": "nucleaire",
+      "resume": "Quatorze nouveaux réacteurs. De l'emploi et de l'électricité pour des décennies, mais les écologistes s'étranglent.",
+      "greve": 0.05, "cc": 0.05,
+      "immediat": { "lobby": { "nucleaire": 8, "ecolos": -8 }, "seg": { "ouvriers": 1, "jeunes": -1 } },
+      "reel": { "growth": 0.1, "approval": 1 }, "delai": [18, 24]
+    },
+    {
+      "id": "planif", "nom": "La planification écologique", "ico": "🌱", "theme": "ecologie", "loi": "planif_eco",
+      "resume": "Un grand plan pour le climat : rénovation, transports, énergie. Les jeunes adorent, les agriculteurs grincent.",
+      "greve": 0.1, "cc": 0.05,
+      "immediat": { "seg": { "jeunes": 3, "agriculteurs": -2 }, "lobby": { "ecolos": 8, "medef": -3, "fnsea": -3 } },
+      "reel": { "growth": 0.05, "approval": 1, "seg": { "jeunes": 1 } }, "delai": [12, 24]
+    },
+    {
+      "id": "rigueur", "nom": "Le plan d'économies", "ico": "✂️", "theme": "pouvoir_achat", "loi": "rigueur",
+      "resume": "Quarante milliards d'économies. Bruxelles et les marchés applaudissent, les services publics souffrent.",
+      "greve": 0.55, "cc": 0.05,
+      "immediat": { "approval": -3, "tension": 6, "lobby": { "cgt": -5, "fo": -5 }, "rel": { "276": 5 } },
+      "reel": { "deficit": -0.3, "approval": 1, "poids": 2 }, "delai": [8, 16]
+    },
+    {
+      "id": "relance", "nom": "Le plan de relance", "ico": "🚀", "theme": "pouvoir_achat", "loi": "relance",
+      "resume": "Cinquante milliards pour l'activité. Tout le monde aime, sauf ceux qui regardent la dette.",
+      "greve": 0, "cc": 0.03,
+      "immediat": { "approval": 1, "seg": { "artisans": 1, "employes": 1 }, "rel": { "276": -4 } },
+      "reel": { "growth": 0.1, "unemployment": -0.2 }, "delai": [6, 14]
+    },
+    {
+      "id": "fiscalite", "nom": "La taxe sur les très grandes fortunes", "ico": "💶", "theme": "pouvoir_achat", "loi": "taxe_riches",
+      "resume": "Faire payer les plus riches. Très populaire, mais les grandes fortunes menacent de partir.",
+      "greve": 0, "cc": 0.3,
+      "immediat": { "approval": 1, "seg": { "ouvriers": 2, "employes": 2, "cadres": -3, "artisans": -1 }, "lobby": { "medef": -6 } },
+      "reel": { "deficit": -0.1 }, "delai": [8, 14]
+    },
+    {
+      "id": "smic", "nom": "La hausse du SMIC", "ico": "💰", "theme": "pouvoir_achat", "loi": "smic",
+      "resume": "Plus 10 % pour les plus bas salaires. Les salariés applaudissent, les petits patrons s'inquiètent.",
+      "greve": 0, "cc": 0.03,
+      "immediat": { "approval": 2, "seg": { "ouvriers": 3, "employes": 3, "artisans": -3 }, "lobby": { "medef": -8, "cpme": -8, "cgt": 5 } },
+      "reel": { "approval": 1, "seg": { "employes": 1 } }, "delai": [4, 8]
+    },
+    {
+      "id": "dependance", "nom": "La cinquième branche : la dépendance", "ico": "🤝", "theme": "sante", "loi": "dependance",
+      "resume": "Financer l'accompagnement des personnes âgées. Une réforme attendue depuis vingt ans.",
+      "greve": 0, "cc": 0.05,
+      "immediat": { "seg": { "retraites": 3 } },
+      "reel": { "approval": 1, "seg": { "retraites": 2 } }, "delai": [12, 20]
+    },
+    {
+      "id": "proportionnelle", "nom": "La proportionnelle aux législatives", "ico": "🗳️", "theme": "institutions", "loi": "proportionnelle",
+      "resume": "Chaque parti aurait des députés selon ses voix. Plus juste, disent les uns ; ingouvernable, disent les autres.",
+      "greve": 0, "cc": 0.1,
+      "immediat": { "seg": { "jeunes": 1 } },
+      "reel": { "democracy": 2, "approval": 1 }, "delai": [6, 12]
+    },
+    {
+      "id": "defense", "nom": "La loi de programmation militaire", "ico": "🎖️", "theme": "monde", "loi": "defense",
+      "resume": "Des milliards pour les armées sur cinq ans. Les alliés apprécient, la gauche proteste.",
+      "greve": 0, "cc": 0.03,
+      "immediat": { "rel": { "840": 5, "804": 5 }, "seg": { "retraites": 1, "jeunes": -1 } },
+      "reel": { "poids": 4, "approval": 1 }, "delai": [10, 18]
+    }
+  ]
+}

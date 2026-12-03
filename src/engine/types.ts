@@ -404,6 +404,7 @@ export interface Player {
   positions?: Record<string, { stance: string; day: number }>; // ce que tu as déjà dit sur chaque thème (ton profil se construit ainsi)
   askedQ?: string[]; // questions d'interview déjà posées (pour ne pas les répéter)
   elysee?: Elysee; // le mode Élysée, quand on est président·e de la République
+  matignon?: { since: number; presId: string; conseils: number }; // Premier ministre joueur en cohabitation
 }
 
 /** Le mode Élysée : tout ce qui change quand on devient président·e (voir engine/elysee.ts). */
@@ -435,6 +436,57 @@ export interface Elysee {
   finRegne?: boolean;
   ended?: number;
   pmSince?: number;
+  // ---------- Élysée 2 : le temps long ----------
+  poids?: number; // le poids de la France dans le monde, 0 à 100
+  senat?: number; // la relation avec le Sénat, 0 à 100
+  capAn?: { theme: string; until: number }; // le thème de l'année (vœux) ou de la rentrée
+  vacances?: number; // en vacances jusqu'à ce jour
+  rdv?: Record<string, number>; // rendez-vous de l'année déjà tenus (id → jour)
+  hommage?: number; // un hommage national aux Invalides est prévu ce jour-là
+  etiquette?: { id: string; texte: string; day: number }; // « le mot qui colle » (bilan d'un an)
+  crise?: CriseState; // la crise en cours
+  crises?: { id: string; day: number; note: string; niveau: number }[]; // les crises passées et leur note
+  lastCrisis?: number;
+  cohab?: { pmId: string; since: number; player?: string }; // la cohabitation
+  lastLeg?: number; // dernières législatives déjà traitées
+  renvoisTotal?: number;
+}
+
+/** Une crise en cours (engine/crises.ts). */
+export interface CriseState {
+  id: string;
+  start: number;
+  next: number; // la prochaine phase à jouer
+  niveau: number;
+  rises: number; // combien de fois la crise est montée d'un cran
+  pts: Record<string, number>; // r rapidité, p présence, j justesse, s résultat
+  log: string[];
+  vars?: Record<string, string>;
+  wait?: string; // le message en attente
+}
+
+/** Une grande réforme sur son chemin de 9 étapes (engine/reformes.ts). */
+export interface Reforme {
+  uid: string;
+  id: string;
+  by: string; // le joueur qui la porte, ou 'ia' (le Premier ministre de cohabitation non joueur)
+  start: number;
+  etape: number;
+  until: number; // fin de l'étape en cours
+  conc: number; // semaines de concertation
+  k: number; // la force du texte (il s'édulcore au fil des étapes)
+  cc: number; // risque de censure partielle
+  status: 'encours' | 'faite' | 'retiree' | 'rejetee' | 'censuree';
+  ordo?: boolean; // par ordonnances
+  greve?: boolean;
+  senatRej?: boolean;
+  saisi?: boolean; // le Conseil constitutionnel est saisi
+  reserves?: boolean; // le président (cohabitation) a exprimé des réserves
+  wait?: string; // la décision attendue (message)
+  reelDay?: number; // jour des effets réels
+  reelDone?: boolean;
+  votes?: { pour: number; contre: number };
+  log: { day: number; text: string }[];
 }
 
 /** Les métiers jouables (2B). */
@@ -555,6 +607,7 @@ export interface GameState {
   chat: ChatMsg[];
   rel: Record<string, number>; // relations entre pays 'a|b' -> -100..100
   unes?: { day: number; items: Une[] }[];
+  reformes?: Reforme[]; // les grandes réformes du mode Élysée
   delayed?: { day: number; countryId: string; label: string; fx: { growth?: number; unemployment?: number; deficit?: number; approval?: number } }[];
   pacts?: Pact[];
   pvp?: Record<string, Record<string, any>>;
@@ -596,7 +649,9 @@ export type Action =
   | { t: 'chat'; text: string }
   | { t: 'where'; label: string }
   | { t: 'debate_skip' }
-  | { t: 'elysee'; step: 'investiture' | 'feuille' | 'conseil' | 'renvoi' | 'lu'; msgId: string; data?: any }
+  | { t: 'elysee'; step: 'investiture' | 'feuille' | 'conseil' | 'renvoi' | 'lu' | 'rdv' | 'crise' | 'pmchoix' | 'dissoudre'; msgId: string; data?: any }
+  | { t: 'reforme'; id: string; conc: number; ordo?: boolean }
+  | { t: 'matignon'; step: 'conseil'; msgId: string; data?: any }
   | { t: 'program'; measure: string; add: boolean }
   | { t: 'style'; avatar: Avatar }
   | { t: 'alerts'; alerts: { polls: boolean; infos: boolean; unes: boolean; daily?: boolean } }

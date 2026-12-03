@@ -44,6 +44,8 @@ import { CITY_DEPT, REGION_CODE, DEPTS } from '../data/departements';
 import { defierCandidat } from './debats';
 import { resolvePresInterview, entretienPossible } from './entretien';
 import { elyseeDaily, elyseeAction, elyseeOnAct, elyseeBlock493, elyseeOnLaw, elyseeOnAppoint, elyseeAppointCost } from './elysee';
+import { elysee2Daily, elysee2Action, reformeAction, matignonAction } from './elysee2';
+import { reformLawBlock } from './reformes';
 
 export interface ActResult {
   ok: boolean;
@@ -93,6 +95,11 @@ export function advanceDay(s: GameState) {
   }
   try {
     elyseeDaily(s);
+  } catch (e) {
+    console.error(e);
+  }
+  try {
+    elysee2Daily(s);
   } catch (e) {
     console.error(e);
   }
@@ -420,7 +427,18 @@ function doAction(s: GameState, pl: Player, a: Action): ActResult {
       return { ok: true, text: '' };
     }
     case 'elysee':
+      if (a.step === 'rdv' || a.step === 'crise' || a.step === 'pmchoix' || a.step === 'dissoudre') return elysee2Action(s, pl, a.step, a.msgId, a.data);
+      if (a.step === 'lu') {
+        // « lu » sur une scène à jouer : on la joue avec les choix par défaut, pour ne jamais la laisser en suspens
+        const tpl = pl.inbox.find((x) => x.id === a.msgId)?.ref?.tpl;
+        const step2 = tpl === '_rdv' ? 'rdv' : tpl === '_crise' ? 'crise' : tpl === '_pmchoix' ? 'pmchoix' : '';
+        if (step2) return elysee2Action(s, pl, step2, a.msgId, {});
+      }
       return elyseeAction(s, pl, a.step, a.msgId, a.data);
+    case 'reforme':
+      return reformeAction(s, pl, a.id, a.conc, a.ordo);
+    case 'matignon':
+      return matignonAction(s, pl, a.msgId, a.data);
     case 'debate_skip': {
       // ne pas aller au débat : la chaise vide, ça se paie
       const m = pl.inbox.find((x) => x.kind === 'debate' && !x.resolved);
@@ -490,6 +508,7 @@ function doAction(s: GameState, pl: Player, a: Action): ActResult {
       const g = s.govs[c.id];
       if (!g || !isHeadOfState(s, pl)) return { ok: false, text: 'Tu ne diriges pas le pays.' };
       if (cohabPM(s, c.id) && cohabPM(s, c.id)!.id !== pl.id) return { ok: false, text: 'Cohabitation : c\'est ton Premier ministre (l\'autre joueur) qui fait le budget.' };
+      if (pl.elysee?.cohab && pl.elysee.stage === 'ok') return { ok: false, text: 'Cohabitation : c\'est le gouvernement de Matignon qui fait le budget.' };
       const before = g.budget.taxes ?? { ...TAX_BASE };
       const prevB = { ...g.budget };
       g.budget = { ...g.budget, ...a.budget };
@@ -524,6 +543,7 @@ function doAction(s: GameState, pl: Player, a: Action): ActResult {
       const pmP = cohabPM(s, c.id);
       if (pmP && pmP.id === pl.id && (DOMAINE_RESERVE.includes(a.portfolio) || a.portfolio === 'Premier ministre')) return { ok: false, text: 'Cohabitation : la Défense et les Affaires étrangères sont le domaine réservé du président.' };
       if (pmP && pmP.id !== pl.id && !DOMAINE_RESERVE.includes(a.portfolio)) return { ok: false, text: 'Cohabitation : tu ne peux nommer que les ministres de ton domaine réservé (Armées, Affaires étrangères).' };
+      if (!pmP && pl.elysee?.cohab && pl.elysee.stage === 'ok' && !DOMAINE_RESERVE.includes(a.portfolio)) return { ok: false, text: 'Cohabitation : le gouvernement est celui de Matignon. Tu ne nommes que les ministres de ton domaine réservé (Armées, Affaires étrangères). Pour en sortir, il faut dissoudre l\'Assemblée.' };
       const p = s.pols[a.polId];
       if (!p) return { ok: false, text: '' };
       const elCost = elyseeAppointCost(s, pl, a.portfolio);
@@ -554,6 +574,9 @@ function doAction(s: GameState, pl: Player, a: Action): ActResult {
       if (a.use493 && c.id === '250' && !can493(s, g, a.lawId)) return { ok: false, text: 'Le 49.3 a déjà servi sur un autre texte pendant cette session parlementaire (octobre à juin). Il reste utilisable pour le budget.' };
       const pmL = cohabPM(s, c.id);
       if (pmL && pmL.id !== pl.id) return { ok: false, text: 'Cohabitation : c\'est le gouvernement de ton Premier ministre (l\'autre joueur) qui présente les lois. Il te reste le référendum et la dissolution.' };
+      if (!pmL && pl.elysee?.cohab && pl.elysee.stage === 'ok') return { ok: false, text: 'Cohabitation : c\'est le gouvernement de Matignon qui présente les lois. Il te reste les réserves, le référendum et la dissolution.' };
+      const rfb = reformLawBlock(s, pl, a.lawId);
+      if (rfb) return { ok: false, text: rfb };
       const b493 = a.use493 ? elyseeBlock493(s, pl) : null;
       if (b493) return { ok: false, text: b493 };
       const sp = spend(s, pl, 1);

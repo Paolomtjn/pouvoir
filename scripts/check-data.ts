@@ -9,6 +9,9 @@ import roles from '../src/data/json/roles.json';
 import laws from '../src/data/json/laws.json';
 import lobbies from '../src/data/json/lobbies.json';
 import pack from '../docs/pack-exemple.json';
+import refs from '../src/data/json/elysee-reformes.json';
+import cal from '../src/data/json/elysee-calendrier.json';
+import crises from '../src/data/json/elysee-crises.json';
 
 const known = new Set(Object.keys(TPL_BY_ID));
 const errs: string[] = [];
@@ -23,8 +26,35 @@ errs.push(...validateLaws((laws as any).laws));
 const lawIds = new Set((laws as any).laws.map((l: any) => l.id));
 for (const l of (lobbies as any).lobbies) for (const d of l.demands) if (d.type !== 'tax' && !lawIds.has(d.ref)) errs.push(`lobbies.json › ${l.id} : la loi « ${d.ref} » n'existe pas`);
 errs.push(...validatePack(pack, known));
+// le mode Élysée : réformes, calendrier, crises
+for (const r of (refs as any).reformes) {
+  if (!lawIds.has(r.loi)) errs.push(`elysee-reformes.json › ${r.id} : la loi « ${r.loi} » n'existe pas`);
+  if (!(r.delai?.[0] <= r.delai?.[1])) errs.push(`elysee-reformes.json › ${r.id} : délai invalide`);
+}
+if ((refs as any).etapes.length !== 9) errs.push('elysee-reformes.json : il faut 9 étapes');
+const rdvs = [...(cal as any).rendezvous, (cal as any).anniversaire, (cal as any).mi_mandat, (cal as any).hommage];
+for (const r of rdvs) {
+  if (r.date && !(r.date[0] >= 1 && r.date[0] <= 12 && r.date[1] >= 1 && r.date[1] <= 31)) errs.push(`elysee-calendrier.json › ${r.id} : date invalide`);
+  for (const st of r.etapes ?? []) {
+    if (!['choix', 'blocs', 'nego'].includes(st.type)) errs.push(`elysee-calendrier.json › ${r.id} : type d'étape inconnu (${st.type})`);
+    if (st.type !== 'nego' && !(st.choix?.length >= 2)) errs.push(`elysee-calendrier.json › ${r.id} › ${st.titre} : il faut au moins deux choix`);
+    if (st.type === 'blocs' && !(st.n >= 1 && st.n <= st.choix.length)) errs.push(`elysee-calendrier.json › ${r.id} › ${st.titre} : n invalide`);
+    if (st.type === 'nego') for (const ma of st.manches ?? []) for (const c of ma.choix) if (!(c.obj >= 0 && c.obj < st.objectifs.length)) errs.push(`elysee-calendrier.json › ${r.id} › ${c.id} : objectif inconnu`);
+  }
+}
+for (const c of (crises as any).crises) {
+  if (!(c.niveau >= 1 && c.niveau <= 4) || !c.phases?.length) errs.push(`elysee-crises.json › ${c.id} : niveau ou phases invalides`);
+  let last = -1;
+  for (const ph of c.phases ?? []) {
+    if (ph.jour < last) errs.push(`elysee-crises.json › ${c.id} : les phases doivent être dans l'ordre des jours`);
+    last = ph.jour;
+    if (!(ph.choix?.length >= 2)) errs.push(`elysee-crises.json › ${c.id} › ${ph.quand} : il faut au moins deux choix`);
+    for (const ch of ph.choix ?? []) for (const k of Object.keys({ ...ch.note, ...ch.risque?.note })) if (!'rpjs'.includes(k)) errs.push(`elysee-crises.json › ${c.id} › ${ch.id} : critère inconnu (${k})`);
+  }
+}
 const nEv = (ev1 as any).events.length + (ev2 as any).events.length + (ev3 as any).events.length;
 console.log(`${nEv} événements en données, ${known.size} modèles d'événements au total, ${(laws as any).laws.length} lois, ${(lobbies as any).lobbies.length} groupes d'intérêt, ${(roles as any).roles.length} nouveaux métiers.`);
+console.log(`Mode Élysée : ${(refs as any).reformes.length} grandes réformes, ${rdvs.length} rendez-vous du calendrier, ${(crises as any).crises.length} crises.`);
 if (errs.length) {
   console.log(`\n❌ ${errs.length} erreur(s) :\n- ` + errs.join('\n- '));
   process.exit(1);

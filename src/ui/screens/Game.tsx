@@ -27,6 +27,9 @@ import International from './International';
 import Duo, { PingLayer, PresenceSync, presenceOf } from './Duo';
 import { Bureau, ConseilScreen, FeuilleOverlay, Bilan100Overlay } from '../Elysee';
 import Investiture from '../Investiture';
+import { ReformesScreen, RdvOverlay, CriseOverlay, PmChoixOverlay } from '../Elysee2';
+import { reformRole } from '../../engine/reformes';
+import { CRISE_BY_ID, NIVEAUX } from '../../engine/crises';
 import { elyseeOn, isPresidentElu, mandateDay, mandateYear, ROMAN } from '../../engine/elysee';
 import { campSeats } from '../../engine/politics';
 import { useUI } from '../uiState';
@@ -65,19 +68,29 @@ export default function Game() {
   const bascule = useUI((x) => x.bascule ?? 0);
   const setUI = useUI((x) => x.set);
   // la cérémonie d'investiture s'ouvre d'elle-même, une fois par session
-  const invMsg = ctx?.pl.inbox.find((m) => !m.resolved && (m.ref?.tpl === '_investiture' || m.ref?.tpl === '_feuille'));
+  const invMsg = ctx?.pl.inbox.find((m) => !m.resolved && (m.ref?.tpl === '_ceremonie' || m.ref?.tpl === '_feuille'));
   useEffect(() => {
     if (invMsg && !AUTO_OPENED.has(invMsg.id) && !useGame.getState().overlay) {
       AUTO_OPENED.add(invMsg.id);
       setUI({ elyseeOpen: invMsg.id });
     }
   }, [invMsg?.id]);
+  // la cellule de crise s'ouvre d'elle-même (une fois), quand l'écran est libre
+  const criseMsg = ctx?.pl.inbox.find((m) => !m.resolved && m.ref?.tpl === '_crise');
+  const ffSummary = useGame((x) => x.ffSummary);
+  useEffect(() => {
+    if (criseMsg && !AUTO_OPENED.has(criseMsg.id) && !useGame.getState().overlay && !ffSummary) {
+      AUTO_OPENED.add(criseMsg.id);
+      setUI({ elyseeOpen: criseMsg.id });
+    }
+  }, [criseMsg?.id, !!ffSummary]);
   if (!ctx) return null;
   const { s, pl, pol, country, party } = ctx;
   const chef = isHeadOfState(s, pl);
   const el = elyseeOn(s, pl);
   const elu = isPresidentElu(s, pl);
-  const openEl = pl.inbox.find((m) => m.id === elyseeOpen && !m.resolved);
+  // une scène reste ouverte après la décision, le temps de lire le résultat (elle se ferme avec son bouton)
+  const openEl = pl.inbox.find((m) => m.id === elyseeOpen && (!m.resolved || ['_rdv', '_crise', '_pmchoix'].includes(m.ref?.tpl ?? '')));
   const myBlock = blockers(s, pl);
   const other = s.players.find((p) => p.id !== pl.id);
   const otherBlock = other ? blockers(s, other).length : 0;
@@ -101,15 +114,21 @@ export default function Game() {
       else setTab(myBlock.some((m) => m.kind === 'debate') ? 'debat' : 'inbox');
     };
   } else if (isRunning) label = '⏸ Pause';
-  else if (el && (role === 'solo' || role === 'hotseat')) {
+  else if (el && (role === 'solo' || (hotseat && (!other || other.ready)))) {
     // à l'Élysée, le temps avance semaine par semaine (il s'arrête sur les rendez-vous et les urgences)
     label = ffBusy ? '⏳ La semaine passe…' : 'Semaine suivante ▶';
     action = () => { if (!ffBusy) useGame.getState().fastForward(7); };
+  } else if (el && hotseat && other) {
+    // à deux sur le même appareil : le président finit sa semaine, puis l'autre joueur joue la sienne
+    label = `Au tour de ${other.pseudo} ▶`;
   }
   else if (multi && pl.ready) label = otherBlock ? `${other!.pseudo} doit répondre…` : `En attente de ${other!.pseudo}…`;
 
   const reelection = el && s.day >= s.fr.pres.round1 - 400;
   const conseilPending = pl.inbox.some((m) => !m.resolved && m.ref?.tpl === '_conseil');
+  const refRole = fr ? reformRole(s, pl) : null;
+  const refWait = (s.reformes ?? []).filter((r) => r.status === 'encours' && r.by === pl.id && r.wait).length;
+  const crise = el ? pl.elysee!.crise : undefined;
   const todoEl = pl.inbox.filter((m) => !m.resolved && (m.choices?.length || m.kind === 'elysee')).length;
   const navCampagne: { id: string; ico: string; label: string; badge?: number; show?: boolean }[] = [
     { id: 'accueil', ico: '🏠', label: 'Accueil' },
@@ -128,6 +147,8 @@ export default function Game() {
     { id: 'francais', ico: '🧑‍🤝‍🧑', label: 'Les Français' },
     { id: 'histoire', ico: '📖', label: 'Mon histoire' },
     { id: 'gouv', ico: '🏛️', label: 'Gouvernement', show: chef },
+    { id: 'reformes', ico: '📜', label: 'Les réformes', show: refRole === 'pm', badge: refWait },
+    { id: 'conseil', ico: '🪑', label: 'Le Conseil des ministres', show: !!pl.matignon, badge: conseilPending ? 1 : 0 },
     { id: 'parlement', ico: '🪑', label: 'Parlement' },
     { id: 'monde', ico: '🌍', label: 'Monde' },
     { id: 'inter', ico: '🌐', label: 'Alliés à l\'étranger', show: (pl.role ?? 'politique') === 'politique' },
@@ -149,7 +170,8 @@ export default function Game() {
     ? [
         ...navCampagne.slice(0, 2),
         { id: 'conseil', ico: '🪑', label: 'Le Conseil des ministres', badge: conseilPending ? 1 : 0 },
-        ...navCampagne.slice(2),
+        { id: 'reformes', ico: '📜', label: 'Les grandes réformes', badge: refWait },
+        ...navCampagne.slice(2).filter((n) => n.id !== 'reformes' && n.id !== 'conseil'),
       ].map((n) => (EL_NAMES[n.id] ? { ...n, ico: EL_NAMES[n.id][0], label: EL_NAMES[n.id][1], badge: n.id === 'inbox' ? todoEl : n.badge } : n))
     : navCampagne;
 
@@ -181,7 +203,7 @@ export default function Game() {
             <>
               <div className="kpi" title="Popularité"><b className={country.approval >= 40 ? 'good' : 'bad'}>{Math.round(country.approval)} %</b><span>Popularité</span></div>
               <div className="kpi" title="Ta capacité à imposer des choses difficiles"><b className="gold">{Math.round(pl.elysee!.capital)}</b><span>Capital politique</span></div>
-              <div className="kpi hide-md" title="Les sièges de ton camp à l'Assemblée (majorité absolue : 289)"><b className={seats >= 289 ? 'good' : 'bad'}>{seats}/577</b><span>Majorité</span></div>
+              <div className="kpi hide-md" title={pl.elysee!.cohab ? 'Les sièges qui soutiennent le gouvernement de Matignon (majorité absolue : 289)' : "Les sièges de ton camp à l'Assemblée (majorité absolue : 289)"}><b className={seats >= 289 ? 'good' : 'bad'}>{seats}/577</b><span>{pl.elysee!.cohab ? 'Majorité de Matignon' : 'Majorité'}</span></div>
               <div className="kpi hide-md" title={grace > 0 ? 'Les lois passent plus facilement au début du mandat' : "L'usure du pouvoir abaisse le plafond de ta popularité"}>{grace > 0 ? <><b>{grace} j</b><span>État de grâce</span></> : <><b className={pl.elysee!.usure > 40 ? 'bad' : ''}>{Math.round(pl.elysee!.usure)}</b><span>Usure</span></>}</div>
             </>
           );
@@ -207,6 +229,13 @@ export default function Game() {
           <b>{Math.round(pol.notoriete)}</b>
           <span>Notoriété</span>
         </div>}
+        {crise && CRISE_BY_ID[crise.id] && (
+          <button className={'crise-chip niv' + crise.niveau} title={CRISE_BY_ID[crise.id].nom} onClick={() => { const m = crise.wait ? pl.inbox.find((x) => x.id === crise.wait && !x.resolved) : undefined; if (m) setUI({ elyseeOpen: m.id }); else setTab('accueil'); }}>
+            🚨 <span className="hide-md">{NIVEAUX[crise.niveau]}</span>
+          </button>
+        )}
+        {el && pl.elysee!.cohab && <span className="chip cohab-chip hide-md" title="Cohabitation : Matignon gouverne la politique intérieure">Cohabitation</span>}
+        {!el && pl.matignon && <span className="chip cohab-chip hide-md" title="Tu es Premier ministre de cohabitation">Matignon</span>}
         <div className="spacer" />
         {multi && other && (() => {
           // l'autre joueur, toujours visible : sa tête, ce qu'il fait en ce moment ; un clic ouvre sa fiche
@@ -230,7 +259,7 @@ export default function Game() {
         <button className={'btn continue ' + (isRunning ? 'running' : 'primary')} onClick={action}>{label}</button>
         <GearMenu />
       </div>
-      <SideNav groupsDef={el ? NAV_GROUPS_EL : NAV_GROUPS} items={nav.filter((n) => n.show !== false && (!focusMode || ['accueil', 'duo', 'inbox', 'agenda', 'debat', 'gouv', 'campagne', 'conseil', 'options'].includes(n.id)))} tab={tab} setTab={setTab} />
+      <SideNav groupsDef={el ? NAV_GROUPS_EL : NAV_GROUPS} items={nav.filter((n) => n.show !== false && (!focusMode || ['accueil', 'duo', 'inbox', 'agenda', 'debat', 'gouv', 'campagne', 'conseil', 'reformes', 'options'].includes(n.id)))} tab={tab} setTab={setTab} />
       {multi && <PresenceSync label={overlay?.kind === 'election' ? 'La soirée électorale' : tab === 'duo' ? 'Ta fiche 👀' : nav.find((n) => n.id === tab)?.label ?? tab} />}
       {multi && <PingLayer />}
       <div className={'main' + (full ? ' full' : '')}>
@@ -239,6 +268,7 @@ export default function Game() {
           <FirstVisit tab={tab} />
           {tab === 'accueil' && (el ? <Bureau /> : <Dashboard />)}
           {tab === 'conseil' && <ConseilScreen />}
+          {tab === 'reformes' && <ReformesScreen />}
           {tab === 'duo' && <Duo />}
           {tab === 'inbox' && <Inbox />}
           {tab === 'agenda' && <Agenda />}
@@ -266,9 +296,12 @@ export default function Game() {
         </Suspense>
       </div>
       {overlay?.kind === 'election' && <ElectionNight idx={overlay.idx} />}
-      {!overlay && openEl?.ref?.tpl === '_investiture' && <Investiture msgId={openEl.id} onClose={() => setUI({ elyseeOpen: null })} />}
+      {!overlay && openEl?.ref?.tpl === '_ceremonie' && <Investiture msgId={openEl.id} onClose={() => setUI({ elyseeOpen: null })} />}
       {!overlay && openEl?.ref?.tpl === '_feuille' && <FeuilleOverlay msgId={openEl.id} onClose={() => setUI({ elyseeOpen: null })} />}
       {!overlay && openEl?.ref?.tpl === '_bilan100' && <Bilan100Overlay msg={openEl} onClose={() => setUI({ elyseeOpen: null })} />}
+      {!overlay && openEl?.ref?.tpl === '_rdv' && <RdvOverlay key={openEl.id} msg={openEl} onClose={() => setUI({ elyseeOpen: null })} />}
+      {!overlay && openEl?.ref?.tpl === '_crise' && <CriseOverlay key={openEl.id} msg={openEl} onClose={() => setUI({ elyseeOpen: null })} />}
+      {!overlay && openEl?.ref?.tpl === '_pmchoix' && <PmChoixOverlay key={openEl.id} msg={openEl} onClose={() => setUI({ elyseeOpen: null })} />}
       <Previously />
       <Tutorial />
       <DraftOverlay />
@@ -298,7 +331,7 @@ type NavItem = { id: string; ico: string; label: string; badge?: number; show?: 
 const AUTO_OPENED = new Set<string>();
 const NAV_GROUPS_EL: { id: string; label: string; items: string[] }[] = [
   { id: 'el_base', label: "L'Élysée", items: ['accueil', 'duo', 'inbox', 'agenda', 'conseil', 'debat'] },
-  { id: 'el_gouv', label: 'Gouverner', items: ['gouv', 'parlement'] },
+  { id: 'el_gouv', label: 'Gouverner', items: ['reformes', 'gouv', 'parlement'] },
   { id: 'el_pays', label: 'Le pays', items: ['francais', 'groupes', 'medias', 'presse', 'actu'] },
   { id: 'el_monde', label: 'Le monde', items: ['monde', 'inter', 'chat'] },
   { id: 'el_camp', label: 'Mon camp', items: ['parti', 'equipe', 'reseau', 'secrets', 'histoire', 'perso', 'campagne', 'sondages'] },
@@ -307,7 +340,7 @@ const NAV_GROUPS: { id: string; label: string; items: string[] }[] = [
   { id: 'base', label: "L'essentiel", items: ['accueil', 'duo', 'inbox', 'agenda', 'medias', 'debat'] },
   { id: 'course', label: 'La course', items: ['sondages', 'campagne', 'primaire', 'parti', 'equipe'] },
   { id: 'moi', label: 'Ma vie politique', items: ['reseau', 'groupes', 'perso', 'secrets', 'histoire'] },
-  { id: 'pays', label: 'Le pays et le monde', items: ['francais', 'gouv', 'parlement', 'monde', 'inter', 'actu', 'presse', 'chat'] },
+  { id: 'pays', label: 'Le pays et le monde', items: ['francais', 'gouv', 'reformes', 'conseil', 'parlement', 'monde', 'inter', 'actu', 'presse', 'chat'] },
 ];
 function SideNav({ items, tab, setTab, groupsDef = NAV_GROUPS }: { items: NavItem[]; tab: string; setTab: (t: string) => void; groupsDef?: { id: string; label: string; items: string[] }[] }) {
   const [closed, setClosed] = useState<Record<string, boolean>>(() => {

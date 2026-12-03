@@ -275,8 +275,8 @@ export function dailyV2(s: GameState) {
   if (d.getUTCMonth() === 0 && d.getUTCDate() === 1) s.front = Math.max(0.1, (s.front ?? BALANCE.front) - BALANCE.frontDecayPerYear);
   for (const pl of s.players) {
     if (pl.gameOver) continue;
-    if (d.getUTCMonth() === 11 && d.getUTCDate() === 31) schedule(s, pl, 'voeux', 0, {});
-    if (weekday(s) === 3 && isHeadOfState(s, pl) && !pl.elysee?.stage?.match(/ok|investiture|feuille/) && (s.govs[pl.countryId]?.ministers.length ?? 0) >= 2) schedule(s, pl, 'conseil_ministres', 0, {}); // en mode Élysée, c'est le vrai Conseil du mercredi
+    if (d.getUTCMonth() === 11 && d.getUTCDate() === 31 && pl.elysee?.stage !== 'ok') schedule(s, pl, 'voeux', 0, {}); // à l'Élysée, les vœux sont un grand rendez-vous du calendrier
+    if (weekday(s) === 3 && isHeadOfState(s, pl) && !pl.elysee?.stage?.match(/ok|investiture|feuille/) && !pl.matignon && (s.govs[pl.countryId]?.ministers.length ?? 0) >= 2) schedule(s, pl, 'conseil_ministres', 0, {}); // en mode Élysée, c'est le vrai Conseil du mercredi
     processSecrets(s, pl);
     if (weekday(s) === 1) {
       partyConfidence(s, pl);

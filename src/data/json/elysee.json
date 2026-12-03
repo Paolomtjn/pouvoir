@@ -167,5 +167,11 @@
       { "min": 9, "texte": "« Un démarrage poussif »" },
       { "min": 0, "texte": "« Cent jours pour rien ? »" }
     ]
-  }
+  },
+  "cohab_consignes": [
+    { "id": "domaine", "label": "« La défense et le monde, c'est moi »", "desc": "Tu rappelles ton domaine réservé. Ta stature internationale monte, Matignon se crispe.", "effet": "Tu rappelles ton domaine réservé. Matignon se le tient pour dit.", "fx": { "poids": 1, "cred": 0.5 }, "pmTrust": -3 },
+    { "id": "garde", "label": "Le mettre en garde, devant la presse", "desc": "Tu critiques la politique du gouvernement. Tes électeurs adorent, la cohabitation se tend.", "effet": "Ta mise en garde fait les gros titres. Le Premier ministre perd un peu de son crédit.", "fx": { "symp": 1 }, "pmTrust": -8, "pmSymp": -2 },
+    { "id": "user", "label": "Le laisser s'user", "desc": "Tu ne dis rien. C'est lui qui gouverne, c'est lui qui prendra les coups.", "effet": "Tu restes au-dessus de la mêlée. Matignon encaisse seul les mécontentements.", "fx": { "usure": -1 }, "pmTrust": 0, "pmSymp": -1 },
+    { "id": "courtois", "label": "Une cohabitation courtoise", "desc": "Vous travaillez en bonne intelligence, pour le pays.", "effet": "Un entretien cordial. Les Français apprécient ce sens de l'État.", "fx": { "approval": 0.5 }, "pmTrust": 6 }
+  ]
 }

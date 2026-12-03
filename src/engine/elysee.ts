@@ -32,6 +32,16 @@ export const CREN_ELYSEE = 5;
 
 // ---------------------------------------------------------------- petits outils
 const fr = (s: GameState, pl: Player) => s.countries[pl.countryId];
+/** Branchements posés par les autres modules du mode Élysée (cohabitation…), pour éviter les imports croisés. */
+export const EL_HOOKS: { conseil?: (s: GameState, pl: Player) => boolean } = {};
+/** Le joueur qui est à l'Élysée (s'il y en a un). */
+export function presidentPlayer(s: GameState): Player | undefined {
+  return s.players.find((p) => elyseeOn(s, p));
+}
+/** La relation de la France avec un pays (−100 à +100). */
+export function relOf(s: GameState, id: string) {
+  return s.rel[id < '250' ? `${id}|250` : `250|${id}`] ?? 0;
+}
 /** Le joueur est-il le chef de l'État français ? (le mode Élysée n'existe qu'en France) */
 export function isPresidentFr(s: GameState, pl: Player) {
   const c = fr(s, pl);
@@ -59,7 +69,7 @@ export function ministerOf(s: GameState, portfolio: string): Politician | undefi
   const m = g?.ministers.find((x) => x.portfolio === portfolio);
   return m ? s.pols[m.polId] : undefined;
 }
-function campParties(s: GameState, pl: Player): Set<string> {
+export function campParties(s: GameState, pl: Player): Set<string> {
   const me = s.pols[pl.polId];
   const set = new Set<string>();
   if (me.partyId) set.add(me.partyId);
@@ -69,7 +79,7 @@ function campParties(s: GameState, pl: Player): Set<string> {
   }
   return set;
 }
-function seatsOf(s: GameState, parties: Set<string>) {
+export function seatsOf(s: GameState, parties: Set<string>) {
   const ch = s.countries['250'].chambers[0];
   return ch ? ch.groups.filter((g) => g.partyIds.some((p) => parties.has(p))).reduce((a, g) => a + g.seats, 0) : 0;
 }
@@ -105,6 +115,9 @@ export function applyEl(x: Ctx, fx: Fx | undefined, k = 1) {
   applyFx(x, base);
   if (e && fx.capital) e.capital = clamp(e.capital + fx.capital * (fx.capital > 0 ? k : 1), 0, 100);
   if (e && fx.pmTrust) e.pmTrust = clamp(e.pmTrust + fx.pmTrust, 0, 100);
+  if (e && fx.poids) e.poids = clamp((e.poids ?? 50) + fx.poids * k, 0, 100);
+  if (e && fx.senat) e.senat = clamp((e.senat ?? 50) + fx.senat * k, 0, 100);
+  if (e && fx.usure) e.usure = clamp(e.usure + fx.usure, 0, 100);
   if (fx.inflation) x.c.inflation = Math.max(-1, x.c.inflation + fx.inflation * k);
   if (fx.lobby) for (const id in fx.lobby) addLobby(x.s, x.pl, id, fx.lobby[id] * k);
   if (fx.rel) for (const id in fx.rel) {
@@ -116,7 +129,7 @@ export function applyEl(x: Ctx, fx: Fx | undefined, k = 1) {
 
 let NAMES: { seg: Record<string, string>; lobby: Record<string, string> } | null = null;
 const names = () => (NAMES ??= { seg: Object.fromEntries(SEGMENTS.map((g) => [g.id, g.name])), lobby: Object.fromEntries(LOBBIES.map((l: any) => [l.id, l.name])) });
-const COUNTRY_NAME: Record<string, string> = { '276': 'Allemagne', '840': 'États-Unis', '804': 'Ukraine', '826': 'Royaume-Uni', '380': 'Italie' };
+const COUNTRY_NAME: Record<string, string> = { '276': 'Allemagne', '840': 'États-Unis', '804': 'Ukraine', '826': 'Royaume-Uni', '380': 'Italie', '724': 'Espagne', '616': 'Pologne', '356': 'Inde', '156': 'Chine', '643': 'Russie', '392': 'Japon', '124': 'Canada', '076': 'Brésil', '686': 'Sénégal' };
 const num = (v: number, d = 1) => (v > 0 ? '+' : '−') + Math.abs(v).toFixed(d).replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '').replace('.', ',');
 /** Les effets en clair, pour les montrer avant de cliquer (« Popularité +2 », « Déficit +0,1 pt »…). */
 export function fxLabels(fx: Fx | undefined, capital?: number): { t: string; good: boolean }[] {
@@ -136,6 +149,11 @@ export function fxLabels(fx: Fx | undefined, capital?: number): { t: string; goo
   if (fx.confidence) add(`Confiance du parti ${num(fx.confidence, 0)}`, fx.confidence > 0);
   if (fx.members) add(fx.members > 0 ? 'Militants ▲' : 'Militants ▼', fx.members > 0);
   if (fx.pmTrust) add(`Confiance de Matignon ${num(fx.pmTrust, 0)}`, fx.pmTrust > 0);
+  if (fx.poids) add(`Poids de la France ${num(fx.poids, 0)}`, fx.poids > 0);
+  if (fx.senat) add(`Relation avec le Sénat ${num(fx.senat, 0)}`, fx.senat > 0);
+  if (fx.usure) add(`Usure ${num(fx.usure, 0)}`, fx.usure < 0);
+  if (fx.fatigue) add(`Fatigue ${num(fx.fatigue, 0)}`, fx.fatigue < 0);
+  if (fx.stability) add(`Stabilité ${num(fx.stability, 0)}`, fx.stability > 0);
   for (const k in fx.seg ?? {}) add(`${names().seg[k] ?? k} ${fx.seg[k] > 0 ? '▲' : '▼'}`, fx.seg[k] > 0);
   for (const k in fx.lobby ?? {}) add(`${names().lobby[k] ?? k} ${fx.lobby[k] > 0 ? '▲' : '▼'}`, fx.lobby[k] > 0);
   for (const k in fx.rel ?? {}) add(`${COUNTRY_NAME[k] ?? 'Un pays'} ${fx.rel[k] > 0 ? '▲' : '▼'}`, fx.rel[k] > 0);
@@ -156,6 +174,8 @@ function snapshot(s: GameState, pl: Player): Elysee['start'] {
 /** Appelé au chargement et chaque jour : fait entrer (ou sortir) les joueurs du mode Élysée. */
 export function ensureElysee(s: GameState) {
   hooks();
+  // la cérémonie s'appelait « _investiture », comme le message des investitures aux législatives : on les sépare
+  for (const pl of s.players ?? []) for (const m of pl.inbox) if (m.kind === 'elysee' && m.ref?.tpl === '_investiture') m.ref.tpl = '_ceremonie';
   if (!s.players?.some((pl) => isPresidentFr(s, pl) !== (!!pl.elysee && pl.elysee.stage !== 'fini') || (isPresidentElu(s, pl) && !pl.flags.passationAsk))) return;
   useRng(s);
   try {
@@ -242,7 +262,7 @@ export function enterElysee(s: GameState, pl: Player) {
     sendMsg(s, pl, {
       kind: 'elysee', urgent: true, from: 'Protocole de l\'Élysée', role: 'Cérémonie d\'investiture', subject: 'Ta cérémonie d\'investiture',
       body: `${titreOf(me)}, tout est prêt dans la cour de l'Élysée.\n\nLa passation de pouvoir, la proclamation, le grand collier, ton premier discours, la remontée des Champs-Élysées… puis tes premières décisions : ton Premier ministre, tes trois premières signatures et ta feuille de route des 100 jours.\n\nQuand tu sors de la cérémonie, la partie change : bienvenue à l'Élysée.`,
-      ref: { tpl: '_investiture', p: {} },
+      ref: { tpl: '_ceremonie', p: {} },
     });
   } else {
     sendMsg(s, pl, {
@@ -283,7 +303,7 @@ export function pmProfiles(s: GameState, pl: Player): PmCard[] {
   return out;
 }
 
-function appointPM(s: GameState, pl: Player, pmId: string) {
+export function appointPM(s: GameState, pl: Player, pmId: string) {
   const g = s.govs['250'];
   const c = s.countries['250'];
   const p = s.pols[pmId];
@@ -305,7 +325,7 @@ export function elyseeAction(s: GameState, pl: Player, step: ElyseeStep, msgId: 
   const m = pl.inbox.find((x) => x.id === msgId);
   if (step === 'renvoi') return renvoi(s, pl, m);
   if (!m || m.resolved) return { ok: false, text: 'C\'est déjà fait.' };
-  if (step === 'investiture' && m.ref?.tpl === '_investiture') return investiture(s, pl, m, d ?? {});
+  if (step === 'investiture' && m.ref?.tpl === '_ceremonie') return investiture(s, pl, m, d ?? {});
   if (step === 'feuille' && m.ref?.tpl === '_feuille') {
     const pr = ((d?.priorites ?? []) as string[]).filter((id) => PRIO_BY_ID[id]).slice(0, 3);
     if (pr.length < 3) return { ok: false, text: 'Choisis trois priorités.' };
@@ -444,7 +464,7 @@ const condOk = (s: GameState, cond?: Record<string, any>) => {
   return true;
 };
 export interface ConseilP { dil: string; nom?: { id: string; poste: string; ministre: string; cands: { id: 'ministre' | 'moi'; name: string; comp: number; loy: number; desc: string }[] }; comm?: { ministre: string; texte: string }; textes: string[]; retour?: boolean }
-function buildConseil(s: GameState, pl: Player): ConseilP | null {
+export function buildConseil(s: GameState, pl: Player): ConseilP | null {
   const e = pl.elysee!;
   const has = (pf: string) => !!ministerOf(s, pf);
   let dil: Dilemme | undefined;
@@ -503,7 +523,7 @@ function sendConseil(s: GameState, pl: Player) {
   });
 }
 
-function recomputeAmbiance(s: GameState, pl: Player) {
+export function recomputeAmbiance(s: GameState, pl: Player) {
   const g = s.govs['250'];
   if (!g || !pl.elysee) return;
   const loys = [g.pmId, ...g.ministers.map((m) => m.polId)].map((id) => (id ? s.pols[id]?.stats.loyaute : undefined)).filter((v): v is number => v !== undefined);
@@ -525,6 +545,10 @@ function conseil(s: GameState, pl: Player, m: Message, pickId: string, nomId: st
   const lines: string[] = [];
   const A = ministerOf(s, d.a);
   const B = ministerOf(s, d.b);
+  if (e.capAn && e.capAn.until >= s.day && e.capAn.theme === d.theme && pickId !== 'D') {
+    k *= 1.2;
+    lines.push('   Le thème de l\'année : cet arbitrage compte davantage.');
+  }
   const loyLine = (who: Politician | undefined, pf: string, v: number) => {
     if (!who || !v) return;
     who.stats.loyaute = clamp(who.stats.loyaute + v, 0, 99);
@@ -631,6 +655,7 @@ function renvoi(s: GameState, pl: Player, m: Message | undefined): { ok: boolean
   const month = Math.floor(s.day / 30);
   if (!e.renvois || e.renvois.month !== month) e.renvois = { month, n: 0 };
   e.renvois.n++;
+  e.renvoisTotal = (e.renvoisTotal ?? 0) + 1;
   let extra = '';
   if (e.renvois.n > 3) {
     e.capital = clamp(e.capital - 1, 0, 100);
@@ -672,6 +697,16 @@ function sendPmTete(s: GameState, pl: Player) {
   const me = s.pols[pl.polId];
   const e = pl.elysee!;
   const ombre = pm.notoriete > me.notoriete - 5 && pm.sympathie > me.sympathie;
+  if (e.cohab) {
+    sendMsg(s, pl, {
+      kind: 'event', urgent: false, from: pm.name, role: 'Premier ministre de cohabitation · l\'entretien du vendredi', subject: 'L\'entretien avec Matignon',
+      body: `${pm.name} vient pour l'entretien hebdomadaire. Vous n'êtes pas du même camp, et tout le monde le sait. Confiance entre l'Élysée et Matignon : ${Math.round(e.pmTrust)}/100.\n\nQuelle attitude adoptes-tu ?`,
+      expires: s.day + 2,
+      choices: (ELYSEE.cohab_consignes as any[]).map((c) => ({ id: c.id, label: c.label, desc: c.desc })),
+      ref: { tpl: '_pmtete', p: { pm: pm.id, cohab: 1 } },
+    });
+    return;
+  }
   sendMsg(s, pl, {
     kind: 'event', urgent: false, from: pm.name, role: 'Premier ministre · tête-à-tête du vendredi', subject: 'Le point avec Matignon',
     body: `${pm.name} vient faire le point de la semaine. Confiance entre l'Élysée et Matignon : ${Math.round(e.pmTrust)}/100.${ombre ? '\n\nLa presse commence à dire que « le vrai patron, c\'est Matignon ». Attention à l\'ombre de ton Premier ministre.' : ''}\n\nQuelle consigne lui donnes-tu pour la semaine prochaine ?`,
@@ -706,12 +741,15 @@ function hooks() {
   };
   SPECIAL_HOOKS._pmtete = (s, pl, choiceId, p) => {
     const e = pl.elysee;
-    const c = (ELYSEE.pm_consignes as any[]).find((x) => x.id === choiceId);
+    const c = ((p.cohab ? ELYSEE.cohab_consignes : ELYSEE.pm_consignes) as any[]).find((x) => x.id === choiceId);
     if (!e || !c) return '';
     applyEl(ctxOf(s, pl), c.fx);
     e.pmTrust = clamp(e.pmTrust + (c.pmTrust ?? 0), 0, 100);
     const pm = p.pm ? s.pols[p.pm] : undefined;
     if (pm && c.pmNoto) nudge(pm, { noto: c.pmNoto, symp: 1 });
+    if (pm && c.pmSymp) nudge(pm, { symp: c.pmSymp });
+    const pmPl = pm?.playerId ? s.players.find((q) => q.polId === pm.id) : undefined;
+    if (pmPl && p.cohab) (pmPl.sms ??= []).unshift({ id: uid(s, 'sm'), day: s.day, from: 'L\'Élysée', text: `Entretien du vendredi : ${c.label}`, tone: c.pmTrust > 0 ? 'pos' : 'neg' });
     return c.effet;
   };
 }
@@ -813,19 +851,21 @@ export function elyseeDaily(s: GameState) {
     const c = fr(s, pl);
     const g = s.govs['250'];
     // l'usure : elle monte dès que l'état de grâce est fini, et elle abaisse le plafond de popularité
-    if (!g?.graceUntil || s.day > g.graceUntil) e.usure = clamp(e.usure + 1 / 30, 0, 100);
-    const ceiling = 75 - e.usure * 0.5;
+    // en cohabitation, c'est Matignon qui s'use : l'usure du président redescend doucement
+    if (e.cohab) e.usure = clamp(e.usure - 1 / 90, 0, 100);
+    else if (!g?.graceUntil || s.day > g.graceUntil) e.usure = clamp(e.usure + 1 / 30, 0, 100);
+    const ceiling = 75 - e.usure * 0.5 - (e.cohab ? 8 : 0);
     if (c.approval > ceiling) c.approval = Math.max(ceiling, c.approval - 0.6);
     const wd = weekday(s);
     if (wd === 1) {
       if (c.approval > 50 && e.capital < 70) e.capital = Math.min(70, e.capital + 1);
       else if (c.approval < 30) e.capital = clamp(e.capital - 1, 0, 100);
-      sendCabinet(s, pl);
+      if (!e.cohab) sendCabinet(s, pl);
     }
     if (wd === 3 && s.day > e.since + 1) {
       // un Conseil pas tenu la semaine dernière : le Premier ministre l'a présidé
       for (const old of pl.inbox.filter((m) => !m.resolved && m.ref?.tpl === '_conseil')) conseil(s, pl, old, R.chance(0.5) ? 'A' : 'B', 'ministre', 0.7, true);
-      sendConseil(s, pl);
+      if (!(e.cohab && EL_HOOKS.conseil?.(s, pl))) sendConseil(s, pl);
     }
     if (wd === 5 && s.day > e.since + 2) sendPmTete(s, pl);
     checkObjectives(s, pl);
@@ -901,7 +941,8 @@ export function morningNote(s: GameState, pl: Player): string[] {
   else if (e && e.pmTrust < 35) out.push('Matignon traîne des pieds : la confiance avec votre Premier ministre s\'abîme.');
   else {
     const seats = g ? campSeats(s, c, g) : seatsOf(s, campParties(s, pl));
-    out.push(seats >= 289 ? `Votre majorité tient (${seats} sièges sur 577). Prochain Conseil des ministres : mercredi.` : `Vous n'avez pas de majorité absolue : ${seats} sièges sur 577 pour votre camp. Chaque vote sera un combat.`);
+    if (e?.cohab) out.push(`Cohabitation : le gouvernement de Matignon s'appuie sur ${seats} sièges sur 577. C'est lui qui gouverne au quotidien ; à vous la défense et le monde.`);
+    else out.push(seats >= 289 ? `Votre majorité tient (${seats} sièges sur 577). Prochain Conseil des ministres : mercredi.` : `Vous n'avez pas de majorité absolue : ${seats} sièges sur 577 pour votre camp. Chaque vote sera un combat.`);
   }
   const n = s.news.find((x) => x.countryId === '250' && x.day >= s.day - 2);
   if (n) out.push(`À la une : « ${n.title} ».`);

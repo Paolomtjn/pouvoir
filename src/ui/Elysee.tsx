@@ -13,6 +13,8 @@ import {
 } from '../engine/elysee';
 import type { Message, Politician } from '../engine/types';
 import { PolPortrait, LineChart, Safe } from './components';
+import { BureauExtras, CriseBar } from './Elysee2';
+import { rdvUpcoming } from '../engine/calendrier';
 
 const OfficeScene = lazy(() => import('./three/Scenes3D').then((m) => ({ default: m.OfficeScene })));
 const ConseilScene = lazy(() => import('./three/Scenes3D').then((m) => ({ default: m.ConseilScene })));
@@ -52,7 +54,11 @@ export function WeekStrip({ compact }: { compact?: boolean }) {
   const setUI = useUI((x) => x.set);
   const monday = s.day - ((weekday(s) + 6) % 7);
   const NAMES = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
-  const FIXED: Record<number, { tpl: string; label: string }> = { 0: { tpl: '_cabinet', label: 'Réunion de cabinet' }, 2: { tpl: '_conseil', label: 'Conseil des ministres' }, 4: { tpl: '_pmtete', label: 'Tête-à-tête avec Matignon' } };
+  const cohab = !!pl.elysee?.cohab;
+  const FIXED: Record<number, { tpl: string; label: string }> = cohab
+    ? { 2: { tpl: '_cohabconseil', label: 'Conseil des ministres (Matignon)' }, 4: { tpl: '_pmtete', label: 'Entretien avec Matignon' } }
+    : { 0: { tpl: '_cabinet', label: 'Réunion de cabinet' }, 2: { tpl: '_conseil', label: 'Conseil des ministres' }, 4: { tpl: '_pmtete', label: 'Tête-à-tête avec Matignon' } };
+  const rdvs = rdvUpcoming(s, pl, 7);
   return (
     <div className={'week' + (compact ? ' compact' : '')}>
       {NAMES.map((n, i) => {
@@ -60,19 +66,20 @@ export function WeekStrip({ compact }: { compact?: boolean }) {
         const f = FIXED[i];
         const msg = f ? pl.inbox.find((m) => m.ref?.tpl === f.tpl && m.day === day) : undefined;
         const today = day === s.day;
+        const rdv = !f ? rdvs.find((u) => u.day === day) : undefined;
         const st = msg ? (msg.resolved ? (msg.resolved === 'pm' || msg.outcome?.startsWith('(') ? '↺' : '✓') : today ? '◀' : '') : '';
         const open = () => {
           if (!f) { setTab('agenda'); return; }
           if (!msg) return;
-          if (f.tpl === '_conseil') setTab('conseil');
+          if (f.tpl === '_conseil' || f.tpl === '_cohabconseil') setTab('conseil');
           else { setUI({ selMsg: msg.id }); setTab('inbox'); }
         };
         return (
           <button key={i} className={'week-day' + (today ? ' today' : '') + (day < s.day ? ' past' : '') + (f ? ' fixed' : '')} onClick={open}>
             <span className="wd">{compact ? n.slice(0, 3) : n}</span>
-            <span className="wl">{f ? f.label : 'Rendez-vous libre'}</span>
+            <span className="wl">{f ? f.label : rdv ? `${rdv.def.ico} ${rdv.def.nom}` : 'Rendez-vous libre'}</span>
             {st && <span className="ws">{st}</span>}
-            {!f && day >= s.day && <span className="ws plus">+</span>}
+            {!f && !rdv && day >= s.day && <span className="ws plus">+</span>}
           </button>
         );
       })}
@@ -102,7 +109,7 @@ export function Bureau() {
   const prio = prioProgress(pl);
   const hist = (pl.hist ?? []).filter((h) => h.approval !== undefined && h.day >= e.since - 7);
   const pts: [number, number][] = [...hist.map((h) => [h.day, h.approval!] as [number, number]), [s.day, Math.round(country.approval)]];
-  const up = upcoming(s, pl).filter((u) => !/tour de la présidentielle|parrainages|Débat|réunion d'équipe/.test(u.label));
+  const up = [...rdvUpcoming(s, pl, 90).map((u) => ({ day: u.day, label: `${u.def.ico} ${u.def.nom}` })), ...upcoming(s, pl).filter((u) => !/tour de la présidentielle|parrainages|Débat|réunion d'équipe/.test(u.label))].sort((a, b) => a.day - b.day);
   const une = s.news.find((n) => n.countryId === '250');
   const low = grumpiest(s);
   const tension = Math.round(g?.mods?.tension ?? 30);
@@ -126,6 +133,7 @@ export function Bureau() {
         </div>
       </div>
 
+      <CriseBar />
       {block.length > 0 && (
         <div className="paper urgent-bar">
           <b>Sur ton bureau, ça ne peut pas attendre</b>
@@ -176,7 +184,7 @@ export function Bureau() {
         <Paper objet="Ta popularité depuis l'investiture" fem={fem} className="span2">
           {pts.length > 2 ? <LineChart series={[{ id: 'pop', name: 'Popularité', color: '#a8812f', pts }]} days={[pts[0][0], Math.max(pts[0][0] + 1, s.day)]} fmtX={(d) => fmtDay(s, d).split(' ').slice(0, 2).join(' ')} height={170} /> : <p className="small muted">La courbe se dessinera au fil des semaines. Aujourd'hui : <b>{Math.round(country.approval)} %</b>.</p>}
         </Paper>
-        <Paper objet="Matignon et le Conseil" fem={fem}>
+        {!e.cohab && <Paper objet="Matignon et le Conseil" fem={fem}>
           {pm && (
             <div className="row" style={{ gap: 10, marginBottom: 8 }}>
               <PolPortrait s={s} p={pm} size={46} />
@@ -190,7 +198,8 @@ export function Bureau() {
           <div className="small">Ambiance au Conseil : <b className="gold-ink">{dots(e.ambiance)}</b></div>
           {low && <div className="tiny muted" style={{ marginTop: 4 }}>Le plus mécontent : {low.p.name} ({low.pf}), loyauté {low.p.stats.loyaute}</div>}
           <button className="btn sm ink" style={{ marginTop: 8 }} onClick={() => setTab('conseil')}>Le Conseil des ministres</button>
-        </Paper>
+        </Paper>}
+        <BureauExtras />
 
         <Paper objet="La une du jour" fem={fem}>
           {une ? <><div className="tiny caps-ink">{une.media ?? 'AFP'}</div><h3 className="une">« {une.title} »</h3></> : <p className="small muted">Rien à la une.</p>}
@@ -227,7 +236,9 @@ export function ConseilScreen() {
   const [busy, setBusy] = useState(false);
   if (!ctx) return null;
   const { s, pl, pol, party } = ctx;
-  const e = pl.elysee;
+  // le Premier ministre joueur (cohabitation) prépare et tranche le Conseil ; le président préside
+  const mat = !pl.elysee && !!pl.matignon;
+  const e = pl.elysee ?? (mat ? s.players.find((x) => x.id === pl.matignon!.presId)?.elysee : undefined);
   const m = pl.inbox.find((x) => !x.resolved && x.ref?.tpl === '_conseil');
   if (!e) return <p className="muted">Le Conseil des ministres est réservé au président.</p>;
   const g = s.govs['250'];
@@ -251,7 +262,7 @@ export function ConseilScreen() {
   const close = async (byPM = false) => {
     if (!m || busy) return;
     setBusy(true);
-    const r = byPM ? await dispatch({ t: 'elysee', step: 'renvoi', msgId: m.id }) : await dispatch({ t: 'elysee', step: 'conseil', msgId: m.id, data: { pick, nom } });
+    const r = mat ? await dispatch({ t: 'matignon', step: 'conseil', msgId: m.id, data: { pick, nom } }) : byPM ? await dispatch({ t: 'elysee', step: 'renvoi', msgId: m.id }) : await dispatch({ t: 'elysee', step: 'conseil', msgId: m.id, data: { pick, nom } });
     setBusy(false);
     if (!r.ok) { useGame.getState().notify(r.text); return; }
     setRes(r.data?.lines ?? r.text.split('\n'));
@@ -262,7 +273,7 @@ export function ConseilScreen() {
     return (
       <div className="fadein conseil">
         {scene}
-        <Paper objet={`Fin du Conseil — ${fmtDay(s, s.day, true)}`} fem={fem} stamp="CONSEIL CLOS">
+        <Paper objet={mat ? undefined : `Fin du Conseil — ${fmtDay(s, s.day, true)}`} from={mat ? `Matignon · fin du Conseil` : undefined} date={mat ? fmtDay(s, s.day, true) : undefined} fem={fem} stamp="CONSEIL CLOS">
           <div className="recap">{res.map((l, i) => <p key={i} className={l.startsWith('   ') ? 'sub' : ''}>{l.trim()}</p>)}</div>
           <button className="btn ink" style={{ marginTop: 12 }} onClick={() => { setRes(null); setTab('accueil'); }}>Retour au Bureau</button>
         </Paper>
@@ -274,7 +285,8 @@ export function ConseilScreen() {
     return (
       <div className="fadein conseil">
         {scene}
-        <Paper objet="Le Conseil des ministres" fem={fem}>
+        <Paper objet={e.cohab ? 'Le Conseil des ministres · cohabitation' : 'Le Conseil des ministres'} fem={fem}>
+          {e.cohab && <p style={{ marginBottom: 8 }}>{mat ? 'Chaque mercredi, c\'est toi qui prépares l\'ordre du jour et qui tranches. Le président préside, et peut exprimer des réserves.' : 'Cohabitation : c\'est Matignon qui prépare l\'ordre du jour et qui tranche. Tu présides. Après chaque Conseil, une note arrive dans le Parapheur : tu peux exprimer des réserves, ou refuser de signer une nomination.'}</p>}
           <p>Pas de Conseil aujourd'hui. Le prochain se tiendra le <b>{fmtDay(s, nextWed, true)}</b>, à 10 heures, salon Murat.</p>
           <p className="small" style={{ marginTop: 8 }}>Ambiance autour de la table : <b className="gold-ink">{dots(e.ambiance)}</b> · {e.conseils} Conseil{e.conseils > 1 ? 's' : ''} depuis l'investiture</p>
           {e.lastConseil && (
@@ -299,7 +311,7 @@ export function ConseilScreen() {
     <div className="fadein conseil">
       {scene}
       <Paper from="Secrétariat général du gouvernement" date={`${fmtDay(s, s.day, true)}, 10 h · Salon Murat`} fem={fem}>
-        <h2 className="paper-title">Conseil des ministres</h2>
+        <h2 className="paper-title">Conseil des ministres{mat ? ' · Matignon prépare' : ''}</h2>
         <div className="odj">
           <section>
             <h4>A. Les textes</h4>
@@ -340,11 +352,11 @@ export function ConseilScreen() {
             <div className="col" style={{ gap: 6, marginTop: 10 }}>
               {d.choix.map((c) => {
                 const loy = [c.loy?.a ? { t: `${A?.name ?? d.a} ${c.loy.a > 0 ? '+' : '−'}${Math.abs(c.loy.a)} loyauté`, good: c.loy.a > 0 } : null, c.loy?.b ? { t: `${B?.name ?? d.b} ${c.loy.b > 0 ? '+' : '−'}${Math.abs(c.loy.b)} loyauté`, good: c.loy.b > 0 } : null].filter(Boolean) as { t: string; good: boolean }[];
-                const tooPoor = !!capOf(c) && e.capital + (capOf(c) ?? 0) < 0;
+                const tooPoor = !mat && !!capOf(c) && e.capital + (capOf(c) ?? 0) < 0;
                 return (
                   <button key={c.id} data-noconfirm disabled={tooPoor} className={'pick-card wide' + (pick === c.id ? ' on' : '')} onClick={() => setPick(c.id)}>
                     <span className="row" style={{ gap: 8 }}><b>{c.label}</b><span className="tiny caps-ink right">{c.id === 'A' ? `raison à : ${d.a}` : c.id === 'B' ? `raison à : ${d.b}` : 'compromis'}</span></span>
-                    <FxChips fx={c.fx} capital={c.capital} extra={loy} />
+                    <FxChips fx={c.fx} capital={mat ? undefined : c.capital} extra={loy} />
                     {c.risque && <span className="tiny muted">Risque ({Math.round(c.risque.chance * 100)} %) : {c.risque.texte}</span>}
                   </button>
                 );
@@ -363,8 +375,8 @@ export function ConseilScreen() {
           )}
         </div>
         <div className="row wrap" style={{ gap: 8, marginTop: 14, alignItems: 'center' }}>
-          <span className="small">Ambiance : <b className="gold-ink">{dots(e.ambiance)}</b> · Capital politique : <b>{Math.round(e.capital)}</b></span>
-          <button className="btn ghost-ink right" disabled={busy} onClick={() => close(true)}>Laisser le Premier ministre présider</button>
+          <span className="small">Ambiance : <b className="gold-ink">{dots(e.ambiance)}</b>{mat ? ' · Matignon tranche, le président peut exprimer des réserves' : <> · Capital politique : <b>{Math.round(e.capital)}</b></>}</span>
+          {!mat && <button className="btn ghost-ink right" disabled={busy} onClick={() => close(true)}>Laisser le Premier ministre présider</button>}
           <button className="btn ink" disabled={busy || !pick || (!!p.nom && !nom)} onClick={() => close(false)}>{!pick ? 'Tranche l\'arbitrage' : p.nom && !nom ? 'Choisis la nomination' : 'Clore le Conseil'}</button>
         </div>
       </Paper>

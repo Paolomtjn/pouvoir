@@ -85,7 +85,7 @@ export default function Inbox() {
             <p className="pre">{el ? m.body.replace(/^Monsieur le Président|^Madame la Présidente/, titreOf(pol)) : m.body}</p>
             {m.kind === 'elysee' && !m.resolved && (
               <button className={'btn lg ' + (el ? 'ink' : 'primary')} style={{ marginTop: 18 }} onClick={() => elOpen(m)}>
-                {m.ref?.tpl === '_investiture' ? '🏛️ Commencer la cérémonie' : m.ref?.tpl === '_conseil' ? '🪑 Présider le Conseil' : m.ref?.tpl === '_bilan100' ? '🗞️ Lire l\'édition spéciale' : '✒ Ouvrir'}
+                {m.ref?.tpl === '_ceremonie' ? '🏛️ Commencer la cérémonie' : m.ref?.tpl === '_conseil' ? (el ? '🪑 Présider le Conseil' : '🪑 Préparer le Conseil') : m.ref?.tpl === '_bilan100' ? '🗞️ Lire l\'édition spéciale' : m.ref?.tpl === '_rdv' ? '🗓️ Y aller' : m.ref?.tpl === '_crise' ? '🚨 Ouvrir la cellule de crise' : m.ref?.tpl === '_pmchoix' ? '🏛️ Choisir le Premier ministre' : '✒ Ouvrir'}
               </button>
             )}
             {m.kind === 'election' && m.ref?.tpl === '_election' && (
@@ -109,7 +109,7 @@ export default function Inbox() {
                     {!!c.money && <span className="chip">{c.money} M€</span>}
                   </button>
                 ))}
-                {el && m.ref?.tpl !== '_dissolution' && m.ref?.tpl !== '_passation' && <button className="btn ghost-ink" style={{ marginTop: 6 }} disabled={busy} onClick={renvoi}>↺ Renvoyer au Premier ministre</button>}
+                {el && !pl.elysee?.cohab && !['_dissolution', '_passation', '_cohabconseil', '_g7duo'].includes(m.ref?.tpl ?? '') && <button className="btn ghost-ink" style={{ marginTop: 6 }} disabled={busy} onClick={renvoi}>↺ Renvoyer au Premier ministre</button>}
                 {m.expires !== undefined && <p className="tiny dim">Sans réponse avant le {fmtDay(s, m.expires)}, {el ? 'le Premier ministre décidera' : 'ton équipe choisira'} à ta place.</p>}
               </div>
             )}

@@ -34,6 +34,10 @@ import saveV1 from '../tests/fixtures/save-v1.json';
 import saveV2 from '../tests/fixtures/save-v2.json';
 import saveV3 from '../tests/fixtures/save-v3.json';
 import { ensureElysee, isPresidentElu, elyseeOn, pmProfiles, morningNote, prioProgress, CREN_ELYSEE } from '../src/engine/elysee';
+import { REF_BY_ID, reformRole } from '../src/engine/reformes';
+import { startCrise } from '../src/engine/crises';
+import { pmChoixCards } from '../src/engine/cohabitation';
+import { cohabPM } from '../src/engine/core';
 
 // les erreurs attrapées par la boucle de jeu comptent aussi
 let engineErrors = 0;
@@ -469,7 +473,7 @@ console.log(`Présidentielles dans la partie longue : ${pres.join(', ')}`);
   };
   for (let i = 0; i < 3 && P1.elysee?.stage !== 'investiture'; i++) { clear(); advanceDay(g); }
   check(P1.elysee?.stage === 'investiture' && P1.creneauxMax === CREN_ELYSEE, 'Élysée : la passation ne lance pas la cérémonie');
-  const inv = P1.inbox.find((m) => m.ref?.tpl === '_investiture')!;
+  const inv = P1.inbox.find((m) => m.ref?.tpl === '_ceremonie')!;
   check(!P1.inbox.some((m) => m.ref?.tpl === '_dissolution' && !m.resolved), 'Élysée : la question de la dissolution n\'attend pas la fin de la cérémonie');
   const cards = pmProfiles(g, P1);
   check(cards.length >= 4 && cards.every((c) => c.survie >= 5 && c.survie <= 97), 'Élysée : les profils de Premier ministre sont incomplets');
@@ -497,6 +501,121 @@ console.log(`Présidentielles dans la partie longue : ${pres.join(', ')}`);
   check(e.capital >= 0 && e.capital <= 100 && e.ambiance >= 1 && e.ambiance <= 5 && e.usure >= 0, 'Élysée : jauges hors limites');
   check(morningNote(g, P1).length >= 2, 'Élysée : la note du matin est vide');
   check(prioProgress(P1).length === 3, 'Élysée : la feuille de route n\'a pas trois priorités');
+}
+
+// Élysée 2 : les grandes réformes, le calendrier, les crises, la cohabitation (avec un personnage, puis entre deux joueurs)
+function elyseeGame(seed: number, players: any[]) {
+  const g = migrate(createGame(seed, players));
+  const P1 = g.players[0];
+  const P = g.fr.pres;
+  P.winner = P1.polId;
+  P.phase = 'fini';
+  P.passation = g.day + 1;
+  g.elections.push({ day: g.day, countryId: '250', type: 'presidentielle', title: 'test', round: 2, results: [{ id: P1.polId, name: 'A', color: '#000', pct: 56 }], turnout: 70, winner: P1.polId } as any);
+  ensureElysee(g);
+  return g;
+}
+/** Répondre à tout ce qui bloque, pour chaque joueur (les scènes sont jouées avec leurs choix par défaut). */
+function answerAll(g: any, onReforme?: (b: any) => string) {
+  for (const pl of g.players) {
+    for (let k = 0; k < 6; k++) {
+      const bl = blockers(g, pl);
+      if (!bl.length) break;
+      for (const b of bl) {
+        const tpl = b.ref?.tpl;
+        if (tpl === '_ceremonie') {
+          const cards = pmProfiles(g, pl);
+          applyAction(g, pl.id, { t: 'elysee', step: 'investiture', msgId: b.id, data: { pm: cards[0]?.polId, priorites: ['pouvoir_achat', 'securite', 'travail'] } });
+        } else if (tpl === '_conseil') applyAction(g, pl.id, pl.elysee ? { t: 'elysee', step: 'conseil', msgId: b.id, data: { pick: 'A', nom: 'ministre' } } : { t: 'matignon', step: 'conseil', msgId: b.id, data: { pick: 'B', nom: 'ministre' } });
+        else if (b.kind === 'elysee') applyAction(g, pl.id, { t: 'elysee', step: 'lu', msgId: b.id });
+        else if (b.kind === 'debate') applyAction(g, pl.id, { t: 'debate_skip' } as any);
+        else if (b.choices?.length) applyAction(g, pl.id, { t: 'choose', msgId: b.id, choice: tpl === '_reforme' && onReforme ? onReforme(b) : tpl === '_dissolution' ? 'garder' : b.choices[b.choices.length - 1].id });
+        else applyAction(g, pl.id, { t: 'read', msgId: b.id });
+        if (b.kind === 'nego' || b.kind === 'hours') b.resolved = 'x';
+      }
+    }
+  }
+}
+{
+  const g = elyseeGame(5251, [{ pseudo: 'A', mode: 'carriere', countryId: '250', realPolId: 'attal' }]);
+  const P1 = g.players[0];
+  let errs = 0;
+  for (let i = 0; i < 4 && P1.elysee?.stage !== 'ok'; i++) { answerAll(g); advanceDay(g); }
+  answerAll(g);
+  check(elyseeOn(g, P1) && reformRole(g, P1) === 'president', 'Élysée 2 : le président ne peut pas réformer');
+  const lr = applyAction(g, P1.id, { t: 'reforme', id: 'hopital', conc: 2 });
+  check(lr.ok && (g.reformes ?? []).some((r) => r.id === 'hopital' && r.status === 'encours'), 'Élysée 2 : la réforme ne se lance pas');
+  const ql = applyAction(g, P1.id, { t: 'law', lawId: 'hopital' });
+  check(!ql.ok, 'Élysée 2 : une grande loi passe encore en un clic au lieu de suivre son chemin');
+  let votes = 0;
+  for (let d = 0; d < 400; d++) {
+    answerAll(g, (b) => { votes++; return b.ref.p.kind === 'vote' ? 'nego' : b.choices[b.choices.length - 1].id; });
+    try { advanceDay(g); } catch (e) { errs++; if (errs < 3) console.log(e); }
+  }
+  const r = g.reformes!.find((x) => x.id === 'hopital')!;
+  const e = P1.elysee!;
+  check(errs === 0, 'Élysée 2 : erreurs pendant 400 jours de mandat');
+  check(r.status !== 'encours' && r.log.length >= 5, `Élysée 2 : la réforme n'a pas fini son chemin (étape ${r.etape}, ${r.status})`);
+  check(votes >= 1, 'Élysée 2 : aucune décision demandée pendant la réforme');
+  check(Object.keys(e.rdv ?? {}).length >= 8, `Élysée 2 : trop peu de rendez-vous du calendrier (${Object.keys(e.rdv ?? {}).length})`);
+  check(P1.inbox.filter((m) => m.ref?.tpl === '_rdv' && !m.resolved).length === 0, 'Élysée 2 : des rendez-vous restent en suspens');
+  check(!!e.etiquette, 'Élysée 2 : pas de « mot qui colle » au bout d\'un an');
+  // une crise jouée jusqu'au bout
+  e.crise = undefined;
+  check(startCrise(g, P1, 'emeutes'), 'Élysée 2 : la crise ne démarre pas');
+  for (let d = 0; d < 8; d++) { answerAll(g); advanceDay(g); }
+  answerAll(g);
+  const last = (e.crises ?? []).find((c) => c.id === 'emeutes');
+  check(!!last && 'ABCDE'.includes(last.note) && !e.crise, 'Élysée 2 : la crise n\'est pas notée de A à E');
+  check(e.capital >= 0 && e.capital <= 100 && (e.poids ?? 50) >= 0 && (e.poids ?? 50) <= 100, 'Élysée 2 : jauges hors limites');
+  // des législatives perdues : la cohabitation avec un personnage du jeu
+  const ch = g.countries['250'].chambers[0];
+  const me = g.pols[P1.polId];
+  const far = ch.groups.filter((x) => x.partyIds[0] && g.parties[x.partyIds[0]]).sort((a, b) => Math.abs(g.parties[b.partyIds[0]].ideo.eco - me.ideo.eco) - Math.abs(g.parties[a.partyIds[0]].ideo.eco - me.ideo.eco))[0];
+  for (const x of ch.groups) x.seats = x === far ? 330 : Math.round(x.seats * 0.4);
+  g.fr.lastLeg = g.day;
+  advanceDay(g);
+  const pc = P1.inbox.find((m) => m.ref?.tpl === '_pmchoix' && !m.resolved);
+  const cards = pmChoixCards(g, P1);
+  check(!!pc && !!cards.cohab, 'Élysée 2 : pas de choix du Premier ministre (ni de cohabitation) après les législatives');
+  if (pc && cards.cohab) {
+    applyAction(g, P1.id, { t: 'elysee', step: 'pmchoix', msgId: pc.id, data: { pm: 'cohab' } });
+    check(!!e.cohab && g.govs['250'].pmId === cards.cohab.polId, 'Élysée 2 : la cohabitation ne commence pas');
+    check(!applyAction(g, P1.id, { t: 'law', lawId: 'smic' }).ok && !reformRole(g, P1), 'Élysée 2 : en cohabitation, le président fait encore les lois');
+    for (let d = 0; d < 8; d++) { advanceDay(g); answerAll(g); }
+    check(P1.inbox.some((m) => m.ref?.tpl === '_cohabconseil'), 'Élysée 2 : pas de Conseil des ministres de cohabitation');
+  }
+}
+{
+  // la cohabitation entre les deux joueurs
+  const g = elyseeGame(5252, [{ pseudo: 'A', mode: 'carriere', countryId: '250', realPolId: 'attal' }, { pseudo: 'B', mode: 'carriere', countryId: '250', realPolId: 'melenchon' }]);
+  const [P1, P2] = g.players;
+  for (let i = 0; i < 4 && P1.elysee?.stage !== 'ok'; i++) { answerAll(g); advanceDay(g); }
+  answerAll(g);
+  const ch = g.countries['250'].chambers[0];
+  const grp = ch.groups.find((x) => x.partyIds.includes(P2.partyId!));
+  check(!!grp, 'Élysée 2 : le parti de l\'autre joueur n\'a pas de groupe');
+  if (grp) {
+    for (const x of ch.groups) x.seats = x === grp ? 320 : Math.round(x.seats * 0.4);
+    g.fr.lastLeg = g.day;
+    advanceDay(g);
+    const pc = P1.inbox.find((m) => m.ref?.tpl === '_pmchoix' && !m.resolved);
+    const cards = pmChoixCards(g, P1);
+    check(!!pc && cards.cohab?.player === P2.id, 'Élysée 2 : l\'autre joueur n\'est pas proposé pour Matignon');
+    if (pc) applyAction(g, P1.id, { t: 'elysee', step: 'pmchoix', msgId: pc.id, data: { pm: 'cohab' } });
+    check(cohabPM(g, '250')?.id === P2.id && !!P2.matignon && reformRole(g, P2) === 'pm', 'Élysée 2 : l\'autre joueur n\'est pas Premier ministre de cohabitation');
+    P2.creneaux = 3;
+    check(applyAction(g, P2.id, { t: 'reforme', id: 'smic', conc: 2 }).ok, 'Élysée 2 : le Premier ministre joueur ne peut pas lancer de réforme');
+    let pmConseil = false;
+    for (let d = 0; d < 9; d++) {
+      advanceDay(g);
+      const m = P2.inbox.find((x) => x.ref?.tpl === '_conseil' && !x.resolved);
+      if (m) pmConseil = applyAction(g, P2.id, { t: 'matignon', step: 'conseil', msgId: m.id, data: { pick: 'A', nom: 'ministre' } }).ok || pmConseil;
+      answerAll(g);
+    }
+    check(pmConseil, 'Élysée 2 : le Premier ministre joueur ne prépare pas le Conseil des ministres');
+    check(P1.inbox.some((m) => m.ref?.tpl === '_cohabconseil'), 'Élysée 2 : le président ne reçoit pas le Conseil de Matignon');
+  }
 }
 
 if (fails.length) {

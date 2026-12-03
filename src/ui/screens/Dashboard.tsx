@@ -190,7 +190,7 @@ function WhoAmI() {
   const traits = pol.traits.map((t) => TRAITS.find((x) => x.id === t)?.name).filter(Boolean);
   return (
     <div className="row wrap" style={{ gap: 6, marginTop: 6 }}>
-      <span className="chip gold">{chef ? country.leaderTitle : roleSansParti(pol.role, party)}</span>
+      <span className="chip gold">{chef && country.leaderId === pol.id ? country.leaderTitle : roleSansParti(pol.role, party)}</span>
       <span className="chip">🎂 {pol.age} ans</span>
       {bg && <span className="chip">💼 {bg.name}</span>}
       {traits.map((t) => <span key={t} className="chip">✨ {t}</span>)}

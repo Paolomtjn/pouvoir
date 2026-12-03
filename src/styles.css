@@ -630,3 +630,105 @@ body.txt-xl .newsitem .src { font-size: 12.5px; }
 .game.elysee .date b { white-space: nowrap; font-size: 15px; }
 .game.elysee .date span { white-space: nowrap; }
 .paper { overflow: hidden; }
+
+/* ======================================================================
+   Élysée 2 : les grandes réformes, les rendez-vous de l'année, la cellule de crise, la cohabitation
+   ====================================================================== */
+.red-ink { color: #b5121b; }
+.ref-h { margin: 18px 0 8px; font-family: var(--serif, Georgia, serif); font-size: 18px; }
+.ref-list { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@media (max-width: 1000px) { .ref-list { grid-template-columns: 1fr; } }
+.ref-card { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 12px 14px; min-width: 0; }
+.ref-card.wait { box-shadow: 0 0 0 2px rgba(181, 18, 27, .45); }
+.game.elysee .ref-card {
+  --text: #14213d; --muted: #5b6478; --line: #dccfae; --line2: #cdbb8f; --bg2: #ede4cf;
+  color: #14213d; background: #f5efe2; border-color: #d8c9a3; border-radius: 3px; box-shadow: 0 8px 22px rgba(0, 0, 0, .3);
+}
+.game.elysee .ref-card .chip { background: #ebe2cc; color: #14213d; border-color: #d1c29b; }
+.game:not(.elysee) .ref-card .fx.up, .crise-room .fx.up { background: rgba(34, 197, 94, .14); color: #86efac; }
+.game:not(.elysee) .ref-card .fx.down, .crise-room .fx.down { background: rgba(239, 68, 68, .16); color: #fca5a5; }
+.ref-name { font-family: var(--serif, Georgia, serif); font-size: 16px; }
+.ref-steps { display: grid; grid-template-columns: repeat(9, 1fr); gap: 2px; margin: 6px 0 2px; }
+.ref-step { position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px; text-align: center; min-width: 0; }
+.ref-step::before { content: ''; position: absolute; top: 12px; left: -50%; right: 50%; height: 2px; background: var(--line2); }
+.ref-step:first-child::before { display: none; }
+.ref-step.done::before, .ref-step.now::before { background: #1f6b3a; }
+.rs-dot { position: relative; z-index: 1; width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; background: var(--bg2); border: 1px solid var(--line2); }
+.ref-step.done .rs-dot { background: #1f6b3a; border-color: #1f6b3a; color: #fff; font-weight: 800; }
+.ref-step.now .rs-dot { background: #a8812f; border-color: #a8812f; box-shadow: 0 0 0 3px rgba(168, 129, 47, .3); }
+.rs-lbl { font-size: 9.5px; line-height: 1.15; color: var(--muted); hyphens: auto; -webkit-hyphens: auto; overflow-wrap: break-word; }
+.ref-step.now .rs-lbl { color: var(--text); font-weight: 750; }
+.ref-fx { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 6px; }
+.ref-log { margin-top: 8px; }
+.ref-log summary { cursor: pointer; color: var(--muted); }
+.ref-log div { padding: 2px 0; border-bottom: 1px dotted var(--line); }
+.ref-cat { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+@media (max-width: 1100px) { .ref-cat { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 700px) { .ref-cat, .ref-fx { grid-template-columns: 1fr; } }
+.ref-pick { gap: 6px; }
+.ref-pick-head { display: flex; flex-direction: column; gap: 3px; text-align: left; color: inherit; }
+.ref-pick-head b { font-family: var(--serif, Georgia, serif); font-size: 15px; }
+.ref-launch { border-top: 1px dotted #cdbb8f; margin-top: 4px; padding-top: 8px; }
+.game:not(.elysee) .reformes .pick-card { background: var(--panel2); border-color: var(--line2); color: var(--text); }
+.game:not(.elysee) .reformes .pick-card.on { border-color: var(--gold); background: var(--panel); }
+.ref-mini { padding: 5px 0; border-bottom: 1px dotted #d8c9a3; }
+.ref-mini-bar { display: flex; gap: 2px; margin-top: 4px; }
+.ref-mini-bar i { flex: 1; height: 4px; border-radius: 2px; background: #e0d3b3; }
+.ref-mini-bar i.done { background: #1f6b3a; }
+.ref-mini-bar i.on { background: #a8812f; }
+
+/* les rendez-vous de l'année */
+.rdv-paper { width: min(780px, 94vw); max-height: 92vh; overflow: auto; }
+.rdv-head { border-bottom: 1px solid #e0d3b3; padding-bottom: 8px; margin-bottom: 8px; }
+.rdv-head h2 { font-family: var(--serif, Georgia, serif); font-size: 26px; margin: 4px 0 2px; color: #14213d; }
+.rdv-intro { font-family: var(--serif, Georgia, serif); font-size: 16px; line-height: 1.55; margin: 12px 0 8px; }
+.rdv-steps { margin-top: 6px; }
+.rdv-progress { display: flex; gap: 4px; margin: 6px 0 10px; }
+.rdv-progress i { flex: 1; height: 4px; border-radius: 2px; background: #e0d3b3; }
+.rdv-progress i.done { background: #a8812f; }
+.rdv-progress i.on { background: #14213d; }
+.rdv-step { font-family: var(--serif, Georgia, serif); font-size: 19px; margin: 2px 0 4px; color: #14213d; }
+.nego-objs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.nego-manche { font-family: var(--serif, Georgia, serif); font-size: 16px; margin: 4px 0 6px; }
+
+/* la cellule de crise */
+.overlay.crise-overlay { background: radial-gradient(ellipse at 50% 20%, #3a0d10, #070405 72%); align-items: center; }
+.crise-room { width: min(780px, 94vw); max-height: 92vh; overflow: auto; background: linear-gradient(180deg, #170b0d, #0d0708); border: 1px solid rgba(239, 65, 53, .45); border-radius: 8px; padding: 18px 22px; color: #f3e9e7; box-shadow: 0 20px 60px rgba(0, 0, 0, .6), 0 0 50px rgba(239, 65, 53, .14); }
+.crise-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.crise-sir { letter-spacing: .18em; text-transform: uppercase; font-size: 11px; font-weight: 800; color: #ef4135; animation: crise-blink 1.6s ease-in-out infinite; }
+@keyframes crise-blink { 50% { opacity: .45; } }
+.crise-niv { padding: 3px 10px; border-radius: 3px; font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; background: #4a1416; color: #ffd3cd; }
+.crise-niv.niv3 { background: #a3121a; color: #fff; }
+.crise-niv.niv4 { background: #ef4135; color: #fff; animation: crise-blink 1s ease-in-out infinite; }
+.crise-title { font-family: var(--serif, Georgia, serif); font-size: 26px; margin: 10px 0 12px; color: #fff; }
+.crise-clock { font-variant-numeric: tabular-nums; font-size: 26px; font-weight: 800; color: #ffb4a8; letter-spacing: .02em; }
+.crise-clock small { font-size: 12px; font-weight: 600; color: #c99a94; letter-spacing: .04em; }
+.crise-text { font-size: 15.5px; line-height: 1.55; margin: 8px 0 14px; color: #f6eceb; }
+.crise-choice { display: flex; flex-direction: column; gap: 4px; width: 100%; text-align: left; padding: 10px 12px; border-radius: 4px; background: rgba(255, 255, 255, .045); border: 1px solid rgba(239, 65, 53, .3); color: #f3e9e7; transition: border-color .15s, background .15s; }
+.crise-choice:hover { border-color: #ef4135; background: rgba(239, 65, 53, .09); }
+.crise-choice.on { border-color: #ffb4a8; background: rgba(239, 65, 53, .16); }
+.crise-log p { margin: 3px 0; font-size: 14px; }
+.crise-log p.sub { padding-left: 16px; color: #f59e8b; font-size: 13px; }
+.caps-red { letter-spacing: .2em; text-transform: uppercase; font-size: 11px; font-weight: 800; color: #ef4135; margin-bottom: 8px; }
+.note-grid { display: grid; grid-template-columns: repeat(4, 1fr) 1.3fr; gap: 8px; }
+.note-cell, .note-global { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 10px 6px; border-radius: 5px; background: rgba(255, 255, 255, .05); border: 1px solid rgba(255, 255, 255, .08); }
+.note-cell span, .note-global span { font-size: 11px; color: #c99a94; text-transform: uppercase; letter-spacing: .08em; text-align: center; }
+.note-cell b { font-family: var(--serif, Georgia, serif); font-size: 34px; line-height: 1; }
+.note-global { background: rgba(255, 255, 255, .09); border-color: rgba(255, 255, 255, .2); }
+.note-global b { font-family: var(--serif, Georgia, serif); font-size: 54px; line-height: 1; animation: el-rise .8s ease both; }
+@media (max-width: 640px) { .note-grid { grid-template-columns: 1fr 1fr; } .note-global { grid-column: span 2; } }
+.crise-mot { font-family: var(--serif, Georgia, serif); font-style: italic; font-size: 19px; text-align: center; margin: 14px 0 10px; color: #fff; }
+.crise-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 14px; margin-bottom: 14px; border-radius: 4px; background: linear-gradient(90deg, #5c1a1d, #2a0e10); border: 1px solid #a3121a; color: #fde8e6; }
+.crise-bar.niv4 { background: linear-gradient(90deg, #a3121a, #4a1416); }
+.crise-pulse { width: 10px; height: 10px; border-radius: 50%; background: #ef4135; box-shadow: 0 0 0 0 rgba(239, 65, 53, .7); animation: crise-ping 1.4s infinite; }
+@keyframes crise-ping { 70% { box-shadow: 0 0 0 9px rgba(239, 65, 53, 0); } 100% { box-shadow: 0 0 0 0 rgba(239, 65, 53, 0); } }
+.crise-chip { flex: none; background: #a3121a; color: #fff; border: 1px solid #ef4135; border-radius: 4px; padding: 4px 10px; font-weight: 800; font-size: 12px; animation: crise-blink 1.8s ease-in-out infinite; }
+.crise-chip.niv4 { background: #ef4135; }
+.cohab-chip { border-color: rgba(201, 162, 74, .6); color: #e6c983; }
+
+/* la cohabitation */
+.pm-card.cohab { border-style: dashed; border-color: #14213d; background: #f1e9d6; }
+.cohab-paper { border-left: 4px solid #14213d; }
+/* la barre du haut à l'Élysée tient sur un iPad, même pendant une crise */
+@media (max-width: 1240px) { .crise-chip span, .topbar .cohab-chip { display: none; } .game.elysee .topbar .slots { display: none; } }
+.crise-note .fx-chips { justify-content: center; }
