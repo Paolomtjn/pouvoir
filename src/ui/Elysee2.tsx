@@ -12,6 +12,7 @@ import { pmChoixCards } from '../engine/cohabitation';
 import type { Message, Reforme } from '../engine/types';
 import { Paper, FxChips } from './Elysee';
 import { PolPortrait } from './components';
+import { showFx } from './FloatFx';
 
 const lc = (t: string) => t.charAt(0).toLowerCase() + t.slice(1);
 /** Un ordre de présentation fixe pour un message, mais pas toujours le même : la meilleure réponse n'est pas toujours en premier. */
@@ -186,6 +187,7 @@ export function RdvOverlay({ msg, onClose }: { msg: Message; onClose: () => void
     if (!r.ok) { useGame.getState().notify(r.text); return; }
     setRes(r.data?.lines ?? r.text.split('\n'));
     setTot(r.data?.fx ?? null);
+    showFx(r.data?.fx);
   };
   const next = () => {
     if (i + 1 >= def.etapes.length) finish(picks);
@@ -325,6 +327,7 @@ export function CriseOverlay({ msg, onClose }: { msg: Message; onClose: () => vo
     setBusy(false);
     if (!r.ok) { useGame.getState().notify(r.text); return; }
     setRes({ lines: r.data?.lines ?? r.text.split('\n'), note: r.data?.note });
+    if (r.data?.note?.fx) showFx(r.data.note.fx);
   };
   const choose = (id: string) => {
     const n = picks.slice();

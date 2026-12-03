@@ -9,7 +9,7 @@ import { ctxOf, SPECIAL_HOOKS } from './events';
 import { dist } from './ideology';
 import { LAW_BY_ID, type LawDef } from '../data/laws';
 import { voteChamber, applyLaw, governmentFalls, majorityParties, sessionOf } from './politics';
-import { elyseeOn, applyEl, fill, presidentPlayer, type Fx } from './elysee';
+import { elyseeOn, applyEl, fill, presidentPlayer, sendVoteScene, logMois, type Fx } from './elysee';
 import { startCrise } from './crises';
 import RJ from '../data/json/elysee-reformes.json';
 
@@ -20,6 +20,11 @@ export const REF_BY_ID: Record<string, ReformeDef> = Object.fromEntries(REFORMES
 export const ETAPES = REF.etapes as { id: string; nom: string; court: string; ico: string; desc: string }[];
 export const CONCERTATION = REF.concertation as { sem: number; label: string; desc: string; greve: number; fx: Fx }[];
 export const MAX_REFORMES = 3;
+/** Ce que coûte le lancement d'une réforme en capital politique (10 à 30 selon sa difficulté). */
+export function coutReforme(id: string) {
+  const d = REF_BY_ID[id];
+  return d ? Math.round(10 + d.greve * 20 + (d.cc > 0.25 ? 5 : 0)) : 10;
+}
 const T = REF.textes as Record<string, string>;
 const REFORM_LAWS = new Set(REFORMES.map((r) => r.loi));
 
@@ -60,6 +65,10 @@ export function canLaunch(s: GameState, pl: Player, id: string): string | null {
   if (activeReformes(s).some((r) => r.id === id)) return 'Cette réforme est déjà en route.';
   if (s.govs['250']?.laws.some((l) => l.id === def.loi && l.status === 'adoptee')) return 'Cette loi est déjà en vigueur.';
   if (pl.creneaux < 1) return 'Il te faut un rendez-vous libre cette semaine pour l\'annoncer.';
+  if (pl.elysee && reformRole(s, pl) === 'president') {
+    if (pl.elysee.capital < 20) return 'Sous 20 de capital politique, impossible de lancer une grande réforme : regagne d\'abord du crédit.';
+    if (pl.elysee.capital < coutReforme(id)) return `Cette réforme coûte ${coutReforme(id)} de capital politique. Tu n'en as que ${Math.round(pl.elysee.capital)}.`;
+  }
   return null;
 }
 
@@ -80,6 +89,10 @@ export function launchReforme(s: GameState, pl: Player | undefined, id: string, 
     applyEl(x, def.immediat);
     applyEl(x, co.fx);
     pl.creneaux = Math.max(0, pl.creneaux - 1);
+    if (pl.elysee && reformRole(s, pl) === 'president') {
+      pl.elysee.capital = clamp(pl.elysee.capital - coutReforme(id), 0, 100);
+      extra.push(`Capital politique −${coutReforme(id)}.`);
+    }
     if (ordo && pl.elysee) {
       pl.elysee.capital = clamp(pl.elysee.capital - 8, 0, 100);
       x.c.democracy = clamp(x.c.democracy - 1, 0, 100);
@@ -301,6 +314,7 @@ function promulgate(s: GameState, r: Reforme) {
   r.status = 'faite';
   log(s, r, fill(T.promulgation, { nom: def.nom, date: fmtDay(s, r.reelDay) }));
   const o = ownerOf(s, r);
+  if (o) logMois(s, o, `Promulgation : ${lc(def.nom)}`, 3);
   if (o?.elysee) {
     o.elysee.capital = clamp(o.elysee.capital + 4, 0, 100);
     o.elysee.dates.push({ day: s.day, text: `Réforme promulguée : ${lc(def.nom)}` });
@@ -400,6 +414,8 @@ function resolveDecision(s: GameState, pl: Player | undefined, r: Reforme, kind:
     if (e) {
       e.capital = clamp(e.capital - 15, 0, 100);
       e.usure = clamp(e.usure + 5, 0, 100);
+      e.n493 = (e.n493 ?? 0) + 1;
+      e.last493 = s.day;
     }
     c.approval = clamp(c.approval - 3, 2, 95);
     const maj = majorityParties(s, g);
@@ -417,6 +433,8 @@ function resolveDecision(s: GameState, pl: Player | undefined, r: Reforme, kind:
       return `49.3 : la motion de censure est ADOPTÉE (${cens} voix sur 289). Le gouvernement tombe, et la réforme avec lui.`;
     }
     r.votes = { pour: 0, contre: cens };
+    if (e) e.censures = (e.censures ?? 0) + 1;
+    if (o) sendVoteScene(s, o, { titre: `49.3 : la motion de censure`, kind: 'censure', pour: cens, contre: 577 - cens, needed: 289, passed: false, texte: `${cens} voix pour la censure, il en fallait 289. Le gouvernement survit, et « ${def.nom} » est adopté sans vote.` });
     log(s, r, `49.3 sur « ${lc(nom)} » : la censure échoue (${cens} voix sur 289). Le texte est adopté sans vote.`);
     toSenat(s, r);
     return `49.3 : la motion de censure échoue (${cens} voix, il en fallait 289). Le texte est adopté à l'Assemblée sans vote.${e ? ' Capital politique −15, usure +5.' : ''}`;
@@ -431,6 +449,7 @@ function resolveDecision(s: GameState, pl: Player | undefined, r: Reforme, kind:
     note += `Tu négocies avec ${near.map((x) => x.short).join(' et ') || 'personne'}. `;
   }
   const v = voteChamber(s, c, c.chambers[0], law, g, r.reserves ? -0.08 : 0, gb);
+  if (o) sendVoteScene(s, o, { titre: def.nom, kind: 'reforme', pour: v.pour, contre: v.contre, passed: v.pour > v.contre, texte: v.pour > v.contre ? `${v.pour} voix pour, ${v.contre} contre. « ${def.nom} » est adopté à l'Assemblée.` : `${v.pour} voix pour, ${v.contre} contre. « ${def.nom} » est rejeté.` });
   if (v.pour > v.contre) {
     r.votes = { pour: v.pour, contre: v.contre };
     log(s, r, `Adopté à l'Assemblée : ${v.pour} pour, ${v.contre} contre.`);

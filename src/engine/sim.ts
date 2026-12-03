@@ -43,9 +43,10 @@ import { hoursStep } from './hours';
 import { CITY_DEPT, REGION_CODE, DEPTS } from '../data/departements';
 import { defierCandidat } from './debats';
 import { resolvePresInterview, entretienPossible } from './entretien';
-import { elyseeDaily, elyseeAction, elyseeOnAct, elyseeBlock493, elyseeOnLaw, elyseeOnAppoint, elyseeAppointCost } from './elysee';
+import { elyseeDaily, elyseeAction, elyseeOnAct, elyseeBlock493, elyseeOnLaw, elyseeOnAppoint, elyseeAppointCost, expoFactor } from './elysee';
 import { elysee2Daily, elysee2Action, reformeAction, matignonAction } from './elysee2';
 import { reformLawBlock } from './reformes';
+import { EL_ACT_DEFS, EL_ACTS } from './pouvoir';
 
 export interface ActResult {
   ok: boolean;
@@ -248,6 +249,7 @@ export interface ActDef {
   money?: number;
   who: 'candidat' | 'chef' | 'any' | 'journaliste';
   desc: string;
+  el?: boolean; // réservé au mode Élysée
   target?: 'city' | 'theme' | 'pol' | 'party' | 'country' | 'region' | 'law' | 'stance' | 'player' | 'media' | 'lobby' | 'chantier' | 'entretien';
 }
 
@@ -305,6 +307,8 @@ export const ACTS: ActDef[] = [
   { id: 'p2_financer', label: 'Financer en secret', cost: 1, who: 'any', target: 'player', desc: 'Verser 0,5 M€ au parti de l\'autre joueur. Personne ne doit le savoir…' },
   { id: 'p2_destab', label: 'Opération de déstabilisation', cost: 2, who: 'any', target: 'player', desc: 'Faux comptes, fuites, rumeurs contre l\'autre joueur. Si ça se sait, c\'est un scandale.' },
 ];
+// les actions de l'Agenda du président (mode Élysée)
+ACTS.push(...(EL_ACT_DEFS as ActDef[]));
 
 /** Une activité par jour (par défaut en solo) : impossible de tout dépenser le lundi. */
 export function dailyOn(s: GameState, pl: Player) {
@@ -427,11 +431,11 @@ function doAction(s: GameState, pl: Player, a: Action): ActResult {
       return { ok: true, text: '' };
     }
     case 'elysee':
-      if (a.step === 'rdv' || a.step === 'crise' || a.step === 'pmchoix' || a.step === 'dissoudre') return elysee2Action(s, pl, a.step, a.msgId, a.data);
+      if (a.step !== 'investiture' && a.step !== 'feuille' && a.step !== 'conseil' && a.step !== 'renvoi' && a.step !== 'lu') return elysee2Action(s, pl, a.step, a.msgId, a.data);
       if (a.step === 'lu') {
         // « lu » sur une scène à jouer : on la joue avec les choix par défaut, pour ne jamais la laisser en suspens
         const tpl = pl.inbox.find((x) => x.id === a.msgId)?.ref?.tpl;
-        const step2 = tpl === '_rdv' ? 'rdv' : tpl === '_crise' ? 'crise' : tpl === '_pmchoix' ? 'pmchoix' : '';
+        const step2 = tpl === '_rdv' ? 'rdv' : tpl === '_crise' ? 'crise' : tpl === '_pmchoix' ? 'pmchoix' : tpl === '_transition' ? 'transition' : '';
         if (step2) return elysee2Action(s, pl, step2, a.msgId, {});
       }
       return elyseeAction(s, pl, a.step, a.msgId, a.data);
@@ -692,8 +696,14 @@ function doAct(s: GameState, pl: Player, act: string, target?: string, extra?: a
     const ok = entretienPossible(s, pl);
     if (!ok.ok) return { ok: false, text: ok.text };
   }
+  if (EL_ACTS[act] && !pl.elysee) return { ok: false, text: 'Réservé au président de la République.' };
   const sp = spend(s, pl, def.cost);
   if (sp) return { ok: false, text: sp };
+  if (EL_ACTS[act]) {
+    const r = EL_ACTS[act](s, pl, target, extra);
+    if (!r.ok) pl.creneaux += def.cost; // rien n'a eu lieu : le créneau est rendu
+    return r;
+  }
   if (def.money && party) party.treasury = Math.round((party.treasury - def.money) * 1000) / 1000;
   (pl.stats2 ??= {})['act_' + act] = (pl.stats2['act_' + act] ?? 0) + 1;
   const adapted = pl.flags['adapt_' + act] ? 0.85 : 1;
@@ -756,7 +766,7 @@ function doAct(s: GameState, pl: Player, act: string, target?: string, extra?: a
       // 2F-01 / 2F-02 : un discours bien écrit ou une conférence bien menée porte davantage
       const speech = typeof ex.score === 'number' ? 0.6 + ex.score * 0.8 : 1;
       if (ex.rel) for (const [mid, d] of Object.entries(ex.rel as Record<string, number>)) pl.flags['rel_' + mid] = (pl.flags['rel_' + mid] ?? 0) + d;
-      const k = (act === 'allocution' ? 2.2 : 1.4) * (1 + staffBonus(pl, 'plume') * 0.25) * speech;
+      const k = (act === 'allocution' ? 2.2 : 1.4) * (1 + staffBonus(pl, 'plume') * 0.25) * speech * expoFactor(pl);
       for (const sg of SEGMENTS) seg[sg.id] = clamp((1 - 2.6 * dist(sg.ideo, st.ideo)) * k, -3, 3);
       nudge(me, { seg, noto: 0.8 });
       currentsReact(s, pl, st.ideo, 0.5);

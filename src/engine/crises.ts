@@ -154,6 +154,17 @@ export function crisesDaily(s: GameState, pl: Player) {
     if (s.day >= st.start + def.phases[st.next].jour) deliver(s, pl);
     return;
   }
+  // la crise que le président sortant t'avait annoncée : tu es mieux préparé·e
+  if (e.dossierCrise && s.day >= e.dossierCrise.day) {
+    const id = e.dossierCrise.id;
+    e.dossierCrise = undefined;
+    if (startCrise(s, pl, id)) {
+      e.crise!.pts.r += 1;
+      e.crise!.pts.s += 1;
+      e.crise!.log.push('Le président sortant t\'avait prévenu·e : tu étais préparé·e.');
+      return;
+    }
+  }
   if (mandateDay(s, pl) < 25 || s.day - (e.lastCrisis ?? e.since) < 35) return;
   const t = s.govs['250']?.mods?.tension ?? 30;
   let ch = 0.012 + t / 4000;

@@ -2,17 +2,47 @@
   "_doc": "Les crises du mode Élysée (src/engine/crises.ts). niveau : 2 crise, 3 crise grave, 4 crise majeure. Chaque phase arrive au jour indiqué (0 = le jour même : les phases du même jour se jouent d'affilée, heure par heure, dans la cellule de crise). note : les points pour les 4 critères de la note de gestion (r rapidité, p présence, j justesse, s résultat). niveau dans un choix : la crise monte (+1) ou descend (−1). risque : avec cette chance, le choix tourne mal (ses effets sont remplacés). hommage : un hommage national aux Invalides suit la crise. cond : tensionMin, deficitMin, fatigueMin, mois.",
   "notes": {
     "criteres": [
-      { "k": "r", "nom": "Rapidité", "desc": "As-tu réagi dans les premières heures ?" },
-      { "k": "p", "nom": "Présence", "desc": "Es-tu allé·e sur place, au contact ?" },
-      { "k": "j", "nom": "Justesse", "desc": "Le ton de ta parole était-il le bon ?" },
-      { "k": "s", "nom": "Résultat", "desc": "La crise est-elle réglée ?" }
+      {
+        "k": "r",
+        "nom": "Rapidité",
+        "desc": "As-tu réagi dans les premières heures ?"
+      },
+      {
+        "k": "p",
+        "nom": "Présence",
+        "desc": "Es-tu allé·e sur place, au contact ?"
+      },
+      {
+        "k": "j",
+        "nom": "Justesse",
+        "desc": "Le ton de ta parole était-il le bon ?"
+      },
+      {
+        "k": "s",
+        "nom": "Résultat",
+        "desc": "La crise est-elle réglée ?"
+      }
     ],
     "effets": {
-      "A": { "capital": 10, "approval": 3, "usure": -5 },
-      "B": { "capital": 4, "approval": 1 },
+      "A": {
+        "capital": 10,
+        "approval": 3,
+        "usure": -5
+      },
+      "B": {
+        "capital": 4,
+        "approval": 1
+      },
       "C": {},
-      "D": { "capital": -4, "approval": -2 },
-      "E": { "capital": -8, "approval": -4, "usure": 5 }
+      "D": {
+        "capital": -4,
+        "approval": -2
+      },
+      "E": {
+        "capital": -8,
+        "approval": -4,
+        "usure": 5
+      }
     },
     "mots": {
       "A": "Une gestion de crise exemplaire, saluée jusque dans l'opposition.",
@@ -22,357 +52,1986 @@
       "E": "Un fiasco. La crise restera comme une tache sur le mandat."
     }
   },
-  "niveaux": ["", "Incident", "Crise", "Crise grave", "Crise majeure"],
+  "niveaux": [
+    "",
+    "Incident",
+    "Crise",
+    "Crise grave",
+    "Crise majeure"
+  ],
   "crises": [
     {
-      "id": "emeutes", "nom": "Émeutes après la mort d'un adolescent", "ico": "🔥", "niveau": 3, "theme": "securite", "cond": { "tensionMin": 40 }, "poids": 1,
+      "id": "emeutes",
+      "nom": "Émeutes après la mort d'un adolescent",
+      "ico": "🔥",
+      "niveau": 3,
+      "theme": "securite",
+      "cond": {
+        "tensionMin": 40
+      },
+      "poids": 1,
       "phases": [
-        { "jour": 0, "quand": "Nuit 1 · 23 h", "texte": "Un adolescent de 17 ans est mort lors d'un contrôle de police. La vidéo tourne partout. Des voitures brûlent déjà dans trois villes.",
+        {
+          "jour": 0,
+          "quand": "Nuit 1 · 23 h",
+          "texte": "Un adolescent de 17 ans est mort lors d'un contrôle de police. La vidéo tourne partout. Des voitures brûlent déjà dans trois villes.",
           "choix": [
-            { "id": "parler", "label": "Prendre la parole tout de suite : « C'est inexplicable et inexcusable »", "fx": { "seg": { "jeunes": 2, "retraites": -1 }, "tension": -2 }, "note": { "r": 2, "j": 1 } },
-            { "id": "enquete", "label": "Un communiqué prudent : « Laissons travailler la justice »", "fx": { "seg": { "retraites": 1 } }, "note": { "r": 0, "j": 1 } },
-            { "id": "silence", "label": "Ne rien dire ce soir", "fx": {}, "note": { "r": -2, "j": -1 }, "niveau": 1 }
-          ] },
-        { "jour": 0, "quand": "Nuit 1 · 2 h du matin", "texte": "Les violences s'étendent à une dizaine de villes. Le ministre de l'Intérieur demande des renforts.",
+            {
+              "id": "parler",
+              "label": "Prendre la parole tout de suite : « C'est inexplicable et inexcusable »",
+              "fx": {
+                "seg": {
+                  "jeunes": 2,
+                  "retraites": -1
+                },
+                "tension": -2
+              },
+              "note": {
+                "r": 2,
+                "j": 1
+              }
+            },
+            {
+              "id": "enquete",
+              "label": "Un communiqué prudent : « Laissons travailler la justice »",
+              "fx": {
+                "seg": {
+                  "retraites": 1
+                }
+              },
+              "note": {
+                "r": 0,
+                "j": 1
+              }
+            },
+            {
+              "id": "silence",
+              "label": "Ne rien dire ce soir",
+              "fx": {},
+              "note": {
+                "r": -2,
+                "j": -1
+              },
+              "niveau": 1
+            }
+          ]
+        },
+        {
+          "jour": 0,
+          "quand": "Nuit 1 · 2 h du matin",
+          "texte": "Les violences s'étendent à une dizaine de villes. Le ministre de l'Intérieur demande des renforts.",
           "choix": [
-            { "id": "renforts", "label": "Envoyer 40 000 policiers et gendarmes", "fx": { "deficit": 0.01, "seg": { "retraites": 1 } }, "note": { "s": 1 } },
-            { "id": "couvrefeu", "label": "Un couvre-feu local dans les villes touchées", "fx": { "democracy": -1 }, "note": { "s": 1 } },
-            { "id": "familles", "label": "Appeler les familles et les élus locaux au calme", "fx": { "seg": { "jeunes": 1 } }, "note": { "j": 1 } }
-          ] },
-        { "jour": 1, "quand": "Jour 2", "texte": "Deuxième nuit d'émeutes. Des mairies et des écoles sont attaquées. Les maires appellent à l'aide.",
+            {
+              "id": "renforts",
+              "label": "Envoyer 40 000 policiers et gendarmes",
+              "fx": {
+                "deficit": 0.01,
+                "seg": {
+                  "retraites": 1
+                }
+              },
+              "note": {
+                "s": 1
+              }
+            },
+            {
+              "id": "couvrefeu",
+              "label": "Un couvre-feu local dans les villes touchées",
+              "fx": {
+                "democracy": -1
+              },
+              "note": {
+                "s": 1
+              }
+            },
+            {
+              "id": "familles",
+              "label": "Appeler les familles et les élus locaux au calme",
+              "fx": {
+                "seg": {
+                  "jeunes": 1
+                }
+              },
+              "note": {
+                "j": 1
+              }
+            }
+          ]
+        },
+        {
+          "jour": 1,
+          "quand": "Jour 2",
+          "texte": "Deuxième nuit d'émeutes. Des mairies et des écoles sont attaquées. Les maires appellent à l'aide.",
           "choix": [
-            { "id": "sur_place", "label": "Aller voir les élus d'une ville touchée", "fx": { "fatigue": 5 }, "note": { "p": 2, "j": 1 } },
-            { "id": "urgence", "label": "Déclarer l'état d'urgence", "fx": { "democracy": -5, "seg": { "retraites": 2, "jeunes": -3 } }, "note": { "s": 2, "j": -1 }, "niveau": 1 },
-            { "id": "cellule", "label": "Rester en cellule de crise à Paris", "fx": {}, "note": { "p": -1, "s": 1 } }
-          ] },
-        { "jour": 3, "quand": "Jour 4", "texte": "Le calme revient peu à peu. Le pays attend que tu parles.",
+            {
+              "id": "sur_place",
+              "label": "Aller voir les élus d'une ville touchée",
+              "fx": {
+                "fatigue": 5
+              },
+              "note": {
+                "p": 2,
+                "j": 1
+              }
+            },
+            {
+              "id": "urgence",
+              "label": "Déclarer l'état d'urgence",
+              "fx": {
+                "democracy": -5,
+                "seg": {
+                  "retraites": 2,
+                  "jeunes": -3
+                }
+              },
+              "note": {
+                "s": 2,
+                "j": -1
+              },
+              "niveau": 1
+            },
+            {
+              "id": "cellule",
+              "label": "Rester en cellule de crise à Paris",
+              "fx": {},
+              "note": {
+                "p": -1,
+                "s": 1
+              }
+            }
+          ]
+        },
+        {
+          "jour": 3,
+          "quand": "Jour 4",
+          "texte": "Le calme revient peu à peu. Le pays attend que tu parles.",
           "choix": [
-            { "id": "allocution", "label": "Une allocution : l'ordre et la justice", "fx": { "approval": 1 }, "note": { "j": 1 } },
-            { "id": "plan", "label": "Annoncer un grand plan pour les quartiers", "fx": { "deficit": 0.05, "seg": { "jeunes": 2 } }, "note": { "j": 1, "s": 1 } },
-            { "id": "fermete", "label": "Promettre des sanctions, même pour les parents", "fx": { "seg": { "retraites": 2, "jeunes": -2 } }, "note": { "s": 1 } }
-          ] }
+            {
+              "id": "allocution",
+              "label": "Une allocution : l'ordre et la justice",
+              "fx": {
+                "approval": 1
+              },
+              "note": {
+                "j": 1
+              }
+            },
+            {
+              "id": "plan",
+              "label": "Annoncer un grand plan pour les quartiers",
+              "fx": {
+                "deficit": 0.05,
+                "seg": {
+                  "jeunes": 2
+                }
+              },
+              "note": {
+                "j": 1,
+                "s": 1
+              }
+            },
+            {
+              "id": "fermete",
+              "label": "Promettre des sanctions, même pour les parents",
+              "fx": {
+                "seg": {
+                  "retraites": 2,
+                  "jeunes": -2
+                }
+              },
+              "note": {
+                "s": 1
+              }
+            }
+          ]
+        }
       ]
     },
     {
-      "id": "attentat", "nom": "Attentat dans une salle de concert", "ico": "🕯️", "niveau": 4, "theme": "securite", "poids": 0.5, "hommage": true,
+      "id": "attentat",
+      "nom": "Attentat dans une salle de concert",
+      "ico": "🕯️",
+      "niveau": 4,
+      "theme": "securite",
+      "poids": 0.5,
+      "hommage": true,
       "phases": [
-        { "jour": 0, "quand": "21 h 40", "texte": "Une attaque terroriste dans une salle de concert à Paris. Des dizaines de victimes. Les informations sont contradictoires.",
+        {
+          "jour": 0,
+          "quand": "21 h 40",
+          "texte": "Une attaque terroriste dans une salle de concert à Paris. Des dizaines de victimes. Les informations sont contradictoires.",
           "choix": [
-            { "id": "cellule", "label": "Réunir immédiatement la cellule de crise", "fx": {}, "note": { "r": 2 } },
-            { "id": "sur_place", "label": "Te rendre sur place tout de suite (ta sécurité n'est pas garantie)", "fx": { "symp": 1 }, "note": { "r": 1, "p": 2 } },
-            { "id": "attendre", "label": "Attendre d'en savoir plus", "fx": {}, "note": { "r": -2 } }
-          ] },
-        { "jour": 0, "quand": "23 h", "texte": "L'assaut est donné. Les terroristes sont neutralisés. Faut-il des mesures d'exception ?",
+            {
+              "id": "cellule",
+              "label": "Réunir immédiatement la cellule de crise",
+              "fx": {},
+              "note": {
+                "r": 2
+              }
+            },
+            {
+              "id": "sur_place",
+              "label": "Te rendre sur place tout de suite (ta sécurité n'est pas garantie)",
+              "fx": {
+                "symp": 1
+              },
+              "note": {
+                "r": 1,
+                "p": 2
+              }
+            },
+            {
+              "id": "attendre",
+              "label": "Attendre d'en savoir plus",
+              "fx": {},
+              "note": {
+                "r": -2
+              }
+            }
+          ]
+        },
+        {
+          "jour": 0,
+          "quand": "23 h",
+          "texte": "L'assaut est donné. Les terroristes sont neutralisés. Faut-il des mesures d'exception ?",
           "choix": [
-            { "id": "urgence", "label": "Déclarer l'état d'urgence sur tout le territoire", "fx": { "democracy": -3, "stability": 2 }, "note": { "s": 2 } },
-            { "id": "frontieres", "label": "Fermer les frontières et renforcer la vigilance", "fx": {}, "note": { "s": 1 } },
-            { "id": "normal", "label": "Pas de mesure d'exception : la vie doit continuer", "fx": {}, "note": { "s": -1, "j": 1 } }
-          ] },
-        { "jour": 0, "quand": "Minuit", "texte": "Les Français, sous le choc, attendent ta parole.",
+            {
+              "id": "urgence",
+              "label": "Déclarer l'état d'urgence sur tout le territoire",
+              "fx": {
+                "democracy": -3,
+                "stability": 2
+              },
+              "note": {
+                "s": 2
+              }
+            },
+            {
+              "id": "frontieres",
+              "label": "Fermer les frontières et renforcer la vigilance",
+              "fx": {},
+              "note": {
+                "s": 1
+              }
+            },
+            {
+              "id": "normal",
+              "label": "Pas de mesure d'exception : la vie doit continuer",
+              "fx": {},
+              "note": {
+                "s": -1,
+                "j": 1
+              }
+            }
+          ]
+        },
+        {
+          "jour": 0,
+          "quand": "Minuit",
+          "texte": "Les Français, sous le choc, attendent ta parole.",
           "choix": [
-            { "id": "maintenant", "label": "Une allocution à minuit, depuis l'Élysée", "fx": { "approval": 3 }, "note": { "r": 2, "j": 1 } },
-            { "id": "matin", "label": "Parler demain matin, à tête reposée", "fx": {}, "note": { "r": -1, "j": 1 } },
-            { "id": "ecrit", "label": "Un communiqué écrit", "fx": {}, "note": { "r": -1, "j": -1 } }
-          ] },
-        { "jour": 2, "quand": "Jour 3", "texte": "Le pays se recueille. Le débat sur la sécurité commence déjà.",
+            {
+              "id": "maintenant",
+              "label": "Une allocution à minuit, depuis l'Élysée",
+              "fx": {
+                "approval": 3
+              },
+              "note": {
+                "r": 2,
+                "j": 1
+              }
+            },
+            {
+              "id": "matin",
+              "label": "Parler demain matin, à tête reposée",
+              "fx": {},
+              "note": {
+                "r": -1,
+                "j": 1
+              }
+            },
+            {
+              "id": "ecrit",
+              "label": "Un communiqué écrit",
+              "fx": {},
+              "note": {
+                "r": -1,
+                "j": -1
+              }
+            }
+          ]
+        },
+        {
+          "jour": 2,
+          "quand": "Jour 3",
+          "texte": "Le pays se recueille. Le débat sur la sécurité commence déjà.",
           "choix": [
-            { "id": "unite", "label": "Un discours d'unité nationale", "fx": { "approval": 3 }, "note": { "j": 2 } },
-            { "id": "lois", "label": "Annoncer de nouvelles lois de sécurité", "fx": { "democracy": -2, "seg": { "retraites": 3, "jeunes": -2 } }, "note": { "s": 1 } },
-            { "id": "accuser", "label": "Accuser le laxisme de tes prédécesseurs", "fx": { "approval": -2 }, "note": { "j": -2 } }
-          ] }
+            {
+              "id": "unite",
+              "label": "Un discours d'unité nationale",
+              "fx": {
+                "approval": 3
+              },
+              "note": {
+                "j": 2
+              }
+            },
+            {
+              "id": "lois",
+              "label": "Annoncer de nouvelles lois de sécurité",
+              "fx": {
+                "democracy": -2,
+                "seg": {
+                  "retraites": 3,
+                  "jeunes": -2
+                }
+              },
+              "note": {
+                "s": 1
+              }
+            },
+            {
+              "id": "accuser",
+              "label": "Accuser le laxisme de tes prédécesseurs",
+              "fx": {
+                "approval": -2
+              },
+              "note": {
+                "j": -2
+              }
+            }
+          ]
+        }
       ]
     },
     {
-      "id": "dette", "nom": "La crise de la dette", "ico": "📉", "niveau": 4, "theme": "pouvoir_achat", "cond": { "deficitMin": 5.5 }, "poids": 0.8,
+      "id": "dette",
+      "nom": "La crise de la dette",
+      "ico": "📉",
+      "niveau": 4,
+      "theme": "pouvoir_achat",
+      "cond": {
+        "deficitMin": 5.5
+      },
+      "poids": 0.8,
       "phases": [
-        { "jour": 0, "quand": "Lundi · 9 h", "texte": "Les taux d'intérêt de la France s'envolent. Une agence vient de dégrader la note du pays. Les marchés paniquent.",
+        {
+          "jour": 0,
+          "quand": "Lundi · 9 h",
+          "texte": "Les taux d'intérêt de la France s'envolent. Une agence vient de dégrader la note du pays. Les marchés paniquent.",
           "choix": [
-            { "id": "plan", "label": "Annoncer un plan d'économies de 20 milliards", "fx": { "deficit": -0.6, "tension": 12, "approval": -3 }, "note": { "r": 2, "s": 2 } },
-            { "id": "bce", "label": "Appeler la BCE et Bruxelles à l'aide", "fx": { "rel": { "276": -5 } }, "note": { "r": 1, "s": 1 } },
-            { "id": "rassurer", "label": "Rassurer sans rien changer", "fx": {}, "note": { "r": -1, "s": -2 }, "niveau": 1 }
-          ] },
-        { "jour": 3, "quand": "Jeudi", "texte": "Bruxelles accepte d'aider, mais pose ses conditions.",
+            {
+              "id": "plan",
+              "label": "Annoncer un plan d'économies de 20 milliards",
+              "fx": {
+                "deficit": -0.6,
+                "tension": 12,
+                "approval": -3
+              },
+              "note": {
+                "r": 2,
+                "s": 2
+              }
+            },
+            {
+              "id": "bce",
+              "label": "Appeler la BCE et Bruxelles à l'aide",
+              "fx": {
+                "rel": {
+                  "276": -5
+                }
+              },
+              "note": {
+                "r": 1,
+                "s": 1
+              }
+            },
+            {
+              "id": "rassurer",
+              "label": "Rassurer sans rien changer",
+              "fx": {},
+              "note": {
+                "r": -1,
+                "s": -2
+              },
+              "niveau": 1
+            }
+          ]
+        },
+        {
+          "jour": 3,
+          "quand": "Jeudi",
+          "texte": "Bruxelles accepte d'aider, mais pose ses conditions.",
           "choix": [
-            { "id": "accepter", "label": "Accepter les conditions", "fx": { "deficit": -0.3, "approval": -2 }, "note": { "s": 2 } },
-            { "id": "negocier", "label": "Négocier pied à pied", "fx": {}, "note": { "s": 1, "j": 1 } },
-            { "id": "refuser", "label": "Refuser : « La France n'est pas sous tutelle »", "fx": { "approval": 2, "seg": { "ouvriers": 2 } }, "note": { "s": -2, "j": 1 } }
-          ] },
-        { "jour": 7, "quand": "Une semaine plus tard", "texte": "Les marchés se calment. Il faut expliquer aux Français ce qui les attend.",
+            {
+              "id": "accepter",
+              "label": "Accepter les conditions",
+              "fx": {
+                "deficit": -0.3,
+                "approval": -2
+              },
+              "note": {
+                "s": 2
+              }
+            },
+            {
+              "id": "negocier",
+              "label": "Négocier pied à pied",
+              "fx": {},
+              "note": {
+                "s": 1,
+                "j": 1
+              }
+            },
+            {
+              "id": "refuser",
+              "label": "Refuser : « La France n'est pas sous tutelle »",
+              "fx": {
+                "approval": 2,
+                "seg": {
+                  "ouvriers": 2
+                }
+              },
+              "note": {
+                "s": -2,
+                "j": 1
+              }
+            }
+          ]
+        },
+        {
+          "jour": 7,
+          "quand": "Une semaine plus tard",
+          "texte": "Les marchés se calment. Il faut expliquer aux Français ce qui les attend.",
           "choix": [
-            { "id": "verite", "label": "Dire la vérité : des efforts pour tous", "fx": { "approval": -1, "cred": 1 }, "note": { "j": 2 } },
-            { "id": "riches", "label": "Faire payer d'abord les plus riches", "fx": { "seg": { "ouvriers": 2, "cadres": -2 } }, "note": { "j": 1 } },
-            { "id": "minimiser", "label": "Minimiser la crise", "fx": {}, "note": { "j": -2 } }
-          ] }
+            {
+              "id": "verite",
+              "label": "Dire la vérité : des efforts pour tous",
+              "fx": {
+                "approval": -1,
+                "cred": 1
+              },
+              "note": {
+                "j": 2
+              }
+            },
+            {
+              "id": "riches",
+              "label": "Faire payer d'abord les plus riches",
+              "fx": {
+                "seg": {
+                  "ouvriers": 2,
+                  "cadres": -2
+                }
+              },
+              "note": {
+                "j": 1
+              }
+            },
+            {
+              "id": "minimiser",
+              "label": "Minimiser la crise",
+              "fx": {},
+              "note": {
+                "j": -2
+              }
+            }
+          ]
+        }
       ]
     },
     {
-      "id": "agriculteurs", "nom": "Le blocage des agriculteurs", "ico": "🚜", "niveau": 2, "theme": "pouvoir_achat", "cond": { "mois": [1, 2, 3, 11, 12] }, "poids": 1,
+      "id": "agriculteurs",
+      "nom": "Le blocage des agriculteurs",
+      "ico": "🚜",
+      "niveau": 2,
+      "theme": "pouvoir_achat",
+      "cond": {
+        "mois": [
+          1,
+          2,
+          3,
+          11,
+          12
+        ]
+      },
+      "poids": 1,
       "phases": [
-        { "jour": 0, "quand": "Lundi", "texte": "Des milliers de tracteurs bloquent les autoroutes autour de Paris. Les agriculteurs disent qu'ils ne vivent plus de leur travail.",
+        {
+          "jour": 0,
+          "quand": "Lundi",
+          "texte": "Des milliers de tracteurs bloquent les autoroutes autour de Paris. Les agriculteurs disent qu'ils ne vivent plus de leur travail.",
           "choix": [
-            { "id": "recevoir", "label": "Recevoir les syndicats agricoles à l'Élysée", "fx": { "lobby": { "fnsea": 5 } }, "note": { "r": 2, "j": 1 } },
-            { "id": "aides", "label": "Débloquer 500 millions d'aides", "fx": { "deficit": 0.03, "seg": { "agriculteurs": 4 } }, "note": { "s": 2 } },
-            { "id": "laisser", "label": "Laisser faire le ministre de l'Agriculture", "fx": {}, "note": { "r": -1, "p": -1 } }
-          ] },
-        { "jour": 1, "quand": "Mardi", "texte": "Les tracteurs approchent du marché de Rungis, qui nourrit Paris.",
+            {
+              "id": "recevoir",
+              "label": "Recevoir les syndicats agricoles à l'Élysée",
+              "fx": {
+                "lobby": {
+                  "fnsea": 5
+                }
+              },
+              "note": {
+                "r": 2,
+                "j": 1
+              }
+            },
+            {
+              "id": "aides",
+              "label": "Débloquer 500 millions d'aides",
+              "fx": {
+                "deficit": 0.03,
+                "seg": {
+                  "agriculteurs": 4
+                }
+              },
+              "note": {
+                "s": 2
+              }
+            },
+            {
+              "id": "laisser",
+              "label": "Laisser faire le ministre de l'Agriculture",
+              "fx": {},
+              "note": {
+                "r": -1,
+                "p": -1
+              }
+            }
+          ]
+        },
+        {
+          "jour": 1,
+          "quand": "Mardi",
+          "texte": "Les tracteurs approchent du marché de Rungis, qui nourrit Paris.",
           "choix": [
-            { "id": "ferme", "label": "Aller dans une ferme pour écouter", "fx": { "fatigue": 4, "seg": { "agriculteurs": 3 } }, "note": { "p": 2 } },
-            { "id": "rungis", "label": "Faire protéger Rungis par les gendarmes", "fx": { "seg": { "agriculteurs": -3 } }, "note": { "s": 1, "j": -1 } },
-            { "id": "normes", "label": "Annoncer une pause sur les normes", "fx": { "lobby": { "ecolos": -5, "fnsea": 4 } }, "note": { "s": 2 } }
-          ] },
-        { "jour": 3, "quand": "Jeudi", "texte": "La colère retombe un peu. Les tracteurs repartent… pour l'instant.",
+            {
+              "id": "ferme",
+              "label": "Aller dans une ferme pour écouter",
+              "fx": {
+                "fatigue": 4,
+                "seg": {
+                  "agriculteurs": 3
+                }
+              },
+              "note": {
+                "p": 2
+              }
+            },
+            {
+              "id": "rungis",
+              "label": "Faire protéger Rungis par les gendarmes",
+              "fx": {
+                "seg": {
+                  "agriculteurs": -3
+                }
+              },
+              "note": {
+                "s": 1,
+                "j": -1
+              }
+            },
+            {
+              "id": "normes",
+              "label": "Annoncer une pause sur les normes",
+              "fx": {
+                "lobby": {
+                  "ecolos": -5,
+                  "fnsea": 4
+                }
+              },
+              "note": {
+                "s": 2
+              }
+            }
+          ]
+        },
+        {
+          "jour": 3,
+          "quand": "Jeudi",
+          "texte": "La colère retombe un peu. Les tracteurs repartent… pour l'instant.",
           "choix": [
-            { "id": "loi", "label": "Promettre une loi d'urgence agricole", "fx": { "seg": { "agriculteurs": 2 } }, "note": { "s": 1, "j": 1 } },
-            { "id": "merci", "label": "Saluer leur sens des responsabilités", "fx": {}, "note": { "j": 1 } },
-            { "id": "rappel", "label": "Rappeler que la loi s'applique à tous", "fx": { "seg": { "cadres": 1, "agriculteurs": -2 } }, "note": { "j": -1 } }
-          ] }
+            {
+              "id": "loi",
+              "label": "Promettre une loi d'urgence agricole",
+              "fx": {
+                "seg": {
+                  "agriculteurs": 2
+                }
+              },
+              "note": {
+                "s": 1,
+                "j": 1
+              }
+            },
+            {
+              "id": "merci",
+              "label": "Saluer leur sens des responsabilités",
+              "fx": {},
+              "note": {
+                "j": 1
+              }
+            },
+            {
+              "id": "rappel",
+              "label": "Rappeler que la loi s'applique à tous",
+              "fx": {
+                "seg": {
+                  "cadres": 1,
+                  "agriculteurs": -2
+                }
+              },
+              "note": {
+                "j": -1
+              }
+            }
+          ]
+        }
       ]
     },
     {
-      "id": "canicule", "nom": "La canicule meurtrière", "ico": "🌡️", "niveau": 3, "theme": "sante", "cond": { "mois": [6, 7, 8] }, "poids": 1.2,
+      "id": "canicule",
+      "nom": "La canicule meurtrière",
+      "ico": "🌡️",
+      "niveau": 3,
+      "theme": "sante",
+      "cond": {
+        "mois": [
+          6,
+          7,
+          8
+        ]
+      },
+      "poids": 1.2,
       "phases": [
-        { "jour": 0, "quand": "Jour 1", "texte": "45 °C annoncés pendant dix jours. Les urgences sont déjà pleines.",
+        {
+          "jour": 0,
+          "quand": "Jour 1",
+          "texte": "45 °C annoncés pendant dix jours. Les urgences sont déjà pleines.",
           "choix": [
-            { "id": "plan", "label": "Déclencher le plan canicule renforcé", "fx": { "deficit": 0.02 }, "note": { "r": 2, "s": 1 } },
-            { "id": "ecoles", "label": "Fermer les écoles et adapter le travail", "fx": { "seg": { "employes": -1 } }, "note": { "s": 1 } },
-            { "id": "prefets", "label": "Faire confiance aux préfets", "fx": {}, "note": { "r": -1 } }
-          ] },
-        { "jour": 2, "quand": "Jour 3", "texte": "Des personnes âgées meurent seules chez elles. Les images sont terribles.",
+            {
+              "id": "plan",
+              "label": "Déclencher le plan canicule renforcé",
+              "fx": {
+                "deficit": 0.02
+              },
+              "note": {
+                "r": 2,
+                "s": 1
+              }
+            },
+            {
+              "id": "ecoles",
+              "label": "Fermer les écoles et adapter le travail",
+              "fx": {
+                "seg": {
+                  "employes": -1
+                }
+              },
+              "note": {
+                "s": 1
+              }
+            },
+            {
+              "id": "prefets",
+              "label": "Faire confiance aux préfets",
+              "fx": {},
+              "note": {
+                "r": -1
+              }
+            }
+          ]
+        },
+        {
+          "jour": 2,
+          "quand": "Jour 3",
+          "texte": "Des personnes âgées meurent seules chez elles. Les images sont terribles.",
           "choix": [
-            { "id": "soignants", "label": "Rappeler les soignants en vacances", "fx": { "lobby": { "medecins": -3 } }, "note": { "s": 2 } },
-            { "id": "ehpad", "label": "Visiter un EHPAD et un service d'urgences", "fx": { "fatigue": 4 }, "note": { "p": 2, "j": 1 } },
-            { "id": "ministre", "label": "Laisser la ministre de la Santé gérer", "fx": {}, "note": { "p": -2, "j": -1 } }
-          ] },
-        { "jour": 7, "quand": "Jour 8", "texte": "La chaleur retombe. On compte les morts.",
+            {
+              "id": "soignants",
+              "label": "Rappeler les soignants en vacances",
+              "fx": {
+                "lobby": {
+                  "medecins": -3
+                }
+              },
+              "note": {
+                "s": 2
+              }
+            },
+            {
+              "id": "ehpad",
+              "label": "Visiter un EHPAD et un service d'urgences",
+              "fx": {
+                "fatigue": 4
+              },
+              "note": {
+                "p": 2,
+                "j": 1
+              }
+            },
+            {
+              "id": "ministre",
+              "label": "Laisser la ministre de la Santé gérer",
+              "fx": {},
+              "note": {
+                "p": -2,
+                "j": -1
+              }
+            }
+          ]
+        },
+        {
+          "jour": 7,
+          "quand": "Jour 8",
+          "texte": "La chaleur retombe. On compte les morts.",
           "choix": [
-            { "id": "enquete", "label": "Lancer une enquête transparente", "fx": { "cred": 1 }, "note": { "j": 2 } },
-            { "id": "hommage", "label": "Rendre hommage aux soignants", "fx": { "approval": 1 }, "note": { "j": 1 } },
-            { "id": "tenu", "label": "« Le système a tenu »", "fx": {}, "note": { "j": -2 } }
-          ] }
+            {
+              "id": "enquete",
+              "label": "Lancer une enquête transparente",
+              "fx": {
+                "cred": 1
+              },
+              "note": {
+                "j": 2
+              }
+            },
+            {
+              "id": "hommage",
+              "label": "Rendre hommage aux soignants",
+              "fx": {
+                "approval": 1
+              },
+              "note": {
+                "j": 1
+              }
+            },
+            {
+              "id": "tenu",
+              "label": "« Le système a tenu »",
+              "fx": {},
+              "note": {
+                "j": -2
+              }
+            }
+          ]
+        }
       ]
     },
     {
-      "id": "cyber", "nom": "La cyberattaque des hôpitaux", "ico": "💻", "niveau": 3, "theme": "sante", "poids": 0.9,
+      "id": "cyber",
+      "nom": "La cyberattaque des hôpitaux",
+      "ico": "💻",
+      "niveau": 3,
+      "theme": "sante",
+      "poids": 0.9,
       "phases": [
-        { "jour": 0, "quand": "6 h du matin", "texte": "Les hôpitaux de toute une région sont paralysés par une cyberattaque. Plus de dossiers, plus de rendez-vous. Les pirates demandent une rançon.",
+        {
+          "jour": 0,
+          "quand": "6 h du matin",
+          "texte": "Les hôpitaux de toute une région sont paralysés par une cyberattaque. Plus de dossiers, plus de rendez-vous. Les pirates demandent une rançon.",
           "choix": [
-            { "id": "payer", "label": "Payer discrètement la rançon", "fx": {}, "note": { "s": 2, "j": -1 }, "risque": { "chance": 0.4, "fx": { "approval": -3, "cred": -2 }, "note": { "s": 0, "j": -3 }, "texte": "La rançon payée en secret fuite dans la presse. Scandale." } },
-            { "id": "refuser", "label": "Refuser de payer", "fx": {}, "note": { "s": -1, "j": 2 } },
-            { "id": "experts", "label": "Envoyer les experts de l'État et l'armée", "fx": { "deficit": 0.01 }, "note": { "r": 2, "s": 1 } }
-          ] },
-        { "jour": 2, "quand": "Jour 3", "texte": "Les enquêteurs pointent un pays étranger.",
+            {
+              "id": "payer",
+              "label": "Payer discrètement la rançon",
+              "fx": {},
+              "note": {
+                "s": 2,
+                "j": -1
+              },
+              "risque": {
+                "chance": 0.4,
+                "fx": {
+                  "approval": -3,
+                  "cred": -2
+                },
+                "note": {
+                  "s": 0,
+                  "j": -3
+                },
+                "texte": "La rançon payée en secret fuite dans la presse. Scandale."
+              }
+            },
+            {
+              "id": "refuser",
+              "label": "Refuser de payer",
+              "fx": {},
+              "note": {
+                "s": -1,
+                "j": 2
+              }
+            },
+            {
+              "id": "experts",
+              "label": "Envoyer les experts de l'État et l'armée",
+              "fx": {
+                "deficit": 0.01
+              },
+              "note": {
+                "r": 2,
+                "s": 1
+              }
+            }
+          ]
+        },
+        {
+          "jour": 2,
+          "quand": "Jour 3",
+          "texte": "Les enquêteurs pointent un pays étranger.",
           "choix": [
-            { "id": "accuser", "label": "Accuser publiquement ce pays", "fx": { "rel": { "643": -15 }, "poids": 1 }, "note": { "j": 1 } },
-            { "id": "riposte", "label": "Riposter discrètement", "fx": {}, "note": { "s": 1 } },
-            { "id": "europe", "label": "Saisir l'Union européenne", "fx": {}, "note": { "j": 1 } }
-          ] },
-        { "jour": 7, "quand": "Une semaine après", "texte": "Les hôpitaux redémarrent, lentement.",
+            {
+              "id": "accuser",
+              "label": "Accuser publiquement ce pays",
+              "fx": {
+                "rel": {
+                  "643": -15
+                },
+                "poids": 1
+              },
+              "note": {
+                "j": 1
+              }
+            },
+            {
+              "id": "riposte",
+              "label": "Riposter discrètement",
+              "fx": {},
+              "note": {
+                "s": 1
+              }
+            },
+            {
+              "id": "europe",
+              "label": "Saisir l'Union européenne",
+              "fx": {},
+              "note": {
+                "j": 1
+              }
+            }
+          ]
+        },
+        {
+          "jour": 7,
+          "quand": "Une semaine après",
+          "texte": "Les hôpitaux redémarrent, lentement.",
           "choix": [
-            { "id": "plan", "label": "Un plan de cybersécurité pour tous les hôpitaux", "fx": { "deficit": 0.03 }, "note": { "s": 2 } },
-            { "id": "visite", "label": "Visiter un hôpital touché", "fx": {}, "note": { "p": 2 } },
-            { "id": "page", "label": "Tourner la page", "fx": {}, "note": { "j": -1 } }
-          ] }
+            {
+              "id": "plan",
+              "label": "Un plan de cybersécurité pour tous les hôpitaux",
+              "fx": {
+                "deficit": 0.03
+              },
+              "note": {
+                "s": 2
+              }
+            },
+            {
+              "id": "visite",
+              "label": "Visiter un hôpital touché",
+              "fx": {},
+              "note": {
+                "p": 2
+              }
+            },
+            {
+              "id": "page",
+              "label": "Tourner la page",
+              "fx": {},
+              "note": {
+                "j": -1
+              }
+            }
+          ]
+        }
       ]
     },
     {
-      "id": "otages", "nom": "La prise d'otages au Sahel", "ico": "🎯", "niveau": 3, "theme": "monde", "poids": 0.7,
+      "id": "otages",
+      "nom": "La prise d'otages au Sahel",
+      "ico": "🎯",
+      "niveau": 3,
+      "theme": "monde",
+      "poids": 0.7,
       "phases": [
-        { "jour": 0, "quand": "Jour 1", "texte": "Cinq Français, des humanitaires, sont pris en otage au Sahel par un groupe armé.",
+        {
+          "jour": 0,
+          "quand": "Jour 1",
+          "texte": "Cinq Français, des humanitaires, sont pris en otage au Sahel par un groupe armé.",
           "choix": [
-            { "id": "secret", "label": "Négocier en secret", "fx": {}, "note": { "s": 1 } },
-            { "id": "militaire", "label": "Préparer une opération militaire", "fx": {}, "note": { "r": 1 } },
-            { "id": "mediation", "label": "Demander une médiation au Qatar", "fx": {}, "note": { "s": 1, "r": -1 } }
-          ] },
-        { "jour": 4, "quand": "Jour 5", "texte": "Les ravisseurs publient une vidéo des otages. La pression monte.",
+            {
+              "id": "secret",
+              "label": "Négocier en secret",
+              "fx": {},
+              "note": {
+                "s": 1
+              }
+            },
+            {
+              "id": "militaire",
+              "label": "Préparer une opération militaire",
+              "fx": {},
+              "note": {
+                "r": 1
+              }
+            },
+            {
+              "id": "mediation",
+              "label": "Demander une médiation au Qatar",
+              "fx": {},
+              "note": {
+                "s": 1,
+                "r": -1
+              }
+            }
+          ]
+        },
+        {
+          "jour": 4,
+          "quand": "Jour 5",
+          "texte": "Les ravisseurs publient une vidéo des otages. La pression monte.",
           "choix": [
-            { "id": "assaut", "label": "Lancer l'assaut (six chances sur dix)", "fx": { "approval": 6 }, "note": { "s": 3 }, "risque": { "chance": 0.4, "fx": { "approval": -5 }, "note": { "s": -3 }, "texte": "L'assaut tourne mal : un otage est tué." } },
-            { "id": "negocier", "label": "Continuer à négocier", "fx": {}, "note": { "s": 1 } },
-            { "id": "familles", "label": "Recevoir les familles des otages", "fx": { "symp": 1 }, "note": { "p": 2, "j": 1 } }
-          ] },
-        { "jour": 10, "quand": "Jour 11", "texte": "Le dénouement : les otages sont libérés.",
+            {
+              "id": "assaut",
+              "label": "Lancer l'assaut (six chances sur dix)",
+              "fx": {
+                "approval": 6
+              },
+              "note": {
+                "s": 3
+              },
+              "risque": {
+                "chance": 0.4,
+                "fx": {
+                  "approval": -5
+                },
+                "note": {
+                  "s": -3
+                },
+                "texte": "L'assaut tourne mal : un otage est tué."
+              }
+            },
+            {
+              "id": "negocier",
+              "label": "Continuer à négocier",
+              "fx": {},
+              "note": {
+                "s": 1
+              }
+            },
+            {
+              "id": "familles",
+              "label": "Recevoir les familles des otages",
+              "fx": {
+                "symp": 1
+              },
+              "note": {
+                "p": 2,
+                "j": 1
+              }
+            }
+          ]
+        },
+        {
+          "jour": 10,
+          "quand": "Jour 11",
+          "texte": "Le dénouement : les otages sont libérés.",
           "choix": [
-            { "id": "aeroport", "label": "Les accueillir toi-même à l'aéroport", "fx": { "approval": 2 }, "note": { "p": 2 } },
-            { "id": "discret", "label": "Rester discret par respect pour les familles", "fx": {}, "note": { "j": 1 } },
-            { "id": "annonce", "label": "L'annoncer toi-même à la télévision", "fx": { "approval": 1 }, "note": { "j": 0 } }
-          ] }
+            {
+              "id": "aeroport",
+              "label": "Les accueillir toi-même à l'aéroport",
+              "fx": {
+                "approval": 2
+              },
+              "note": {
+                "p": 2
+              }
+            },
+            {
+              "id": "discret",
+              "label": "Rester discret par respect pour les familles",
+              "fx": {},
+              "note": {
+                "j": 1
+              }
+            },
+            {
+              "id": "annonce",
+              "label": "L'annoncer toi-même à la télévision",
+              "fx": {
+                "approval": 1
+              },
+              "note": {
+                "j": 0
+              }
+            }
+          ]
+        }
       ]
     },
     {
-      "id": "caledonie", "nom": "La Nouvelle-Calédonie s'embrase", "ico": "🌴", "niveau": 3, "theme": "institutions", "poids": 0.7,
+      "id": "caledonie",
+      "nom": "La Nouvelle-Calédonie s'embrase",
+      "ico": "🌴",
+      "niveau": 3,
+      "theme": "institutions",
+      "poids": 0.7,
       "phases": [
-        { "jour": 0, "quand": "Nuit 1", "texte": "Émeutes à Nouméa après un vote du Parlement sur les listes électorales. Des commerces brûlent.",
+        {
+          "jour": 0,
+          "quand": "Nuit 1",
+          "texte": "Émeutes à Nouméa après un vote du Parlement sur les listes électorales. Des commerces brûlent.",
           "choix": [
-            { "id": "renforts", "label": "Envoyer des renforts de gendarmes", "fx": {}, "note": { "s": 1, "j": -1 } },
-            { "id": "suspendre", "label": "Suspendre la réforme", "fx": { "cred": -1 }, "note": { "s": 2, "j": 1 } },
-            { "id": "mediateur", "label": "Nommer un médiateur", "fx": {}, "note": { "j": 1 } }
-          ] },
-        { "jour": 2, "quand": "Jour 3", "texte": "Les routes sont bloquées, l'aéroport est fermé, des touristes sont coincés.",
+            {
+              "id": "renforts",
+              "label": "Envoyer des renforts de gendarmes",
+              "fx": {},
+              "note": {
+                "s": 1,
+                "j": -1
+              }
+            },
+            {
+              "id": "suspendre",
+              "label": "Suspendre la réforme",
+              "fx": {
+                "cred": -1
+              },
+              "note": {
+                "s": 2,
+                "j": 1
+              }
+            },
+            {
+              "id": "mediateur",
+              "label": "Nommer un médiateur",
+              "fx": {},
+              "note": {
+                "j": 1
+              }
+            }
+          ]
+        },
+        {
+          "jour": 2,
+          "quand": "Jour 3",
+          "texte": "Les routes sont bloquées, l'aéroport est fermé, des touristes sont coincés.",
           "choix": [
-            { "id": "aller", "label": "Aller sur place, à 17 000 km", "fx": { "fatigue": 10 }, "note": { "p": 2, "j": 1 } },
-            { "id": "pont", "label": "Organiser un pont aérien", "fx": { "deficit": 0.01 }, "note": { "s": 1 } },
-            { "id": "dialogue", "label": "Réunir loyalistes et indépendantistes à Paris", "fx": {}, "note": { "j": 1, "s": 1 } }
-          ] },
-        { "jour": 8, "quand": "Jour 9", "texte": "Une sortie de crise se dessine.",
+            {
+              "id": "aller",
+              "label": "Aller sur place, à 17 000 km",
+              "fx": {
+                "fatigue": 10
+              },
+              "note": {
+                "p": 2,
+                "j": 1
+              }
+            },
+            {
+              "id": "pont",
+              "label": "Organiser un pont aérien",
+              "fx": {
+                "deficit": 0.01
+              },
+              "note": {
+                "s": 1
+              }
+            },
+            {
+              "id": "dialogue",
+              "label": "Réunir loyalistes et indépendantistes à Paris",
+              "fx": {},
+              "note": {
+                "j": 1,
+                "s": 1
+              }
+            }
+          ]
+        },
+        {
+          "jour": 8,
+          "quand": "Jour 9",
+          "texte": "Une sortie de crise se dessine.",
           "choix": [
-            { "id": "accord", "label": "Proposer un nouvel accord", "fx": {}, "note": { "s": 2, "j": 1 } },
-            { "id": "statu", "label": "Revenir au statu quo", "fx": {}, "note": { "s": 0 } },
-            { "id": "referendum", "label": "Promettre un nouveau référendum", "fx": {}, "note": { "j": 1, "s": 1 } }
-          ] }
+            {
+              "id": "accord",
+              "label": "Proposer un nouvel accord",
+              "fx": {},
+              "note": {
+                "s": 2,
+                "j": 1
+              }
+            },
+            {
+              "id": "statu",
+              "label": "Revenir au statu quo",
+              "fx": {},
+              "note": {
+                "s": 0
+              }
+            },
+            {
+              "id": "referendum",
+              "label": "Promettre un nouveau référendum",
+              "fx": {},
+              "note": {
+                "j": 1,
+                "s": 1
+              }
+            }
+          ]
+        }
       ]
     },
     {
-      "id": "greve", "nom": "La grève reconductible des transports", "ico": "🚆", "niveau": 2, "theme": "travail", "cond": { "tensionMin": 55 }, "poids": 1,
+      "id": "greve",
+      "nom": "La grève reconductible des transports",
+      "ico": "🚆",
+      "niveau": 2,
+      "theme": "travail",
+      "cond": {
+        "tensionMin": 55
+      },
+      "poids": 1,
       "phases": [
-        { "jour": 0, "quand": "Jour 1", "texte": "Grève reconductible dans les trains, les métros et les raffineries contre {cause}. Le pays tourne au ralenti.",
+        {
+          "jour": 0,
+          "quand": "Jour 1",
+          "texte": "Grève reconductible dans les trains, les métros et les raffineries contre {cause}. Le pays tourne au ralenti.",
           "choix": [
-            { "id": "ceder", "label": "Céder sur un point", "fx": { "cred": -1, "tension": -6 }, "note": { "s": 2 } },
-            { "id": "tenir", "label": "Tenir bon", "fx": { "seg": { "cadres": 1, "ouvriers": -2 } }, "note": { "s": -1, "j": 1 } },
-            { "id": "syndicats", "label": "Recevoir les syndicats", "fx": { "lobby": { "cgt": 3, "cfdt": 5 } }, "note": { "r": 2, "j": 1 } }
-          ] },
-        { "jour": 3, "quand": "Jour 4", "texte": "Une semaine de grève qui s'annonce. Les Français s'impatientent, les commerçants souffrent.",
+            {
+              "id": "ceder",
+              "label": "Céder sur un point",
+              "fx": {
+                "cred": -1,
+                "tension": -6
+              },
+              "note": {
+                "s": 2
+              }
+            },
+            {
+              "id": "tenir",
+              "label": "Tenir bon",
+              "fx": {
+                "seg": {
+                  "cadres": 1,
+                  "ouvriers": -2
+                }
+              },
+              "note": {
+                "s": -1,
+                "j": 1
+              }
+            },
+            {
+              "id": "syndicats",
+              "label": "Recevoir les syndicats",
+              "fx": {
+                "lobby": {
+                  "cgt": 3,
+                  "cfdt": 5
+                }
+              },
+              "note": {
+                "r": 2,
+                "j": 1
+              }
+            }
+          ]
+        },
+        {
+          "jour": 3,
+          "quand": "Jour 4",
+          "texte": "Une semaine de grève qui s'annonce. Les Français s'impatientent, les commerçants souffrent.",
           "choix": [
-            { "id": "vite", "label": "Accélérer pour en finir", "fx": {}, "note": { "s": 1, "j": -1 } },
-            { "id": "consultation", "label": "Proposer une grande consultation", "fx": {}, "note": { "j": 2 } },
-            { "id": "service", "label": "Imposer un service minimum", "fx": { "democracy": -1, "seg": { "cadres": 1 } }, "note": { "s": 1, "j": -1 } }
-          ] },
-        { "jour": 10, "quand": "Jour 11", "texte": "La grève s'essouffle… ou se durcit. Il faut conclure.",
+            {
+              "id": "vite",
+              "label": "Accélérer pour en finir",
+              "fx": {},
+              "note": {
+                "s": 1,
+                "j": -1
+              }
+            },
+            {
+              "id": "consultation",
+              "label": "Proposer une grande consultation",
+              "fx": {},
+              "note": {
+                "j": 2
+              }
+            },
+            {
+              "id": "service",
+              "label": "Imposer un service minimum",
+              "fx": {
+                "democracy": -1,
+                "seg": {
+                  "cadres": 1
+                }
+              },
+              "note": {
+                "s": 1,
+                "j": -1
+              }
+            }
+          ]
+        },
+        {
+          "jour": 10,
+          "quand": "Jour 11",
+          "texte": "La grève s'essouffle… ou se durcit. Il faut conclure.",
           "choix": [
-            { "id": "accord", "label": "Signer un accord avec les syndicats réformistes", "fx": { "lobby": { "cfdt": 3 } }, "note": { "s": 2 } },
-            { "id": "attendre", "label": "Attendre que ça s'éteigne", "fx": {}, "note": { "s": 0 } },
-            { "id": "lacher", "label": "Lâcher sur toute la ligne", "fx": { "cred": -3, "tension": -10 }, "note": { "s": 1, "j": -2 } }
-          ] }
+            {
+              "id": "accord",
+              "label": "Signer un accord avec les syndicats réformistes",
+              "fx": {
+                "lobby": {
+                  "cfdt": 3
+                }
+              },
+              "note": {
+                "s": 2
+              }
+            },
+            {
+              "id": "attendre",
+              "label": "Attendre que ça s'éteigne",
+              "fx": {},
+              "note": {
+                "s": 0
+              }
+            },
+            {
+              "id": "lacher",
+              "label": "Lâcher sur toute la ligne",
+              "fx": {
+                "cred": -3,
+                "tension": -10
+              },
+              "note": {
+                "s": 1,
+                "j": -2
+              }
+            }
+          ]
+        }
       ]
     },
     {
-      "id": "scandale", "nom": "Le scandale à l'Élysée", "ico": "📹", "niveau": 2, "theme": "institutions", "poids": 0.8,
+      "id": "scandale",
+      "nom": "Le scandale à l'Élysée",
+      "ico": "📹",
+      "niveau": 2,
+      "theme": "institutions",
+      "poids": 0.8,
       "phases": [
-        { "jour": 0, "quand": "Mardi soir", "texte": "Une vidéo montre un de tes conseillers en train de frapper un manifestant. Il portait un casque de police alors qu'il n'est pas policier.",
+        {
+          "jour": 0,
+          "quand": "Mardi soir",
+          "texte": "Une vidéo montre un de tes conseillers en train de frapper un manifestant. Il portait un casque de police alors qu'il n'est pas policier.",
           "choix": [
-            { "id": "defendre", "label": "Le défendre : « Il a été provoqué »", "fx": {}, "note": { "j": -2 }, "niveau": 1 },
-            { "id": "suspendre", "label": "Le suspendre quinze jours", "fx": {}, "note": { "r": 1 } },
-            { "id": "licencier", "label": "Le licencier sur-le-champ", "fx": { "cred": 1 }, "note": { "r": 2, "j": 2 } }
-          ] },
-        { "jour": 5, "quand": "Une semaine plus tard", "texte": "Les députés ouvrent une commission d'enquête.",
+            {
+              "id": "defendre",
+              "label": "Le défendre : « Il a été provoqué »",
+              "fx": {},
+              "note": {
+                "j": -2
+              },
+              "niveau": 1
+            },
+            {
+              "id": "suspendre",
+              "label": "Le suspendre quinze jours",
+              "fx": {},
+              "note": {
+                "r": 1
+              }
+            },
+            {
+              "id": "licencier",
+              "label": "Le licencier sur-le-champ",
+              "fx": {
+                "cred": 1
+              },
+              "note": {
+                "r": 2,
+                "j": 2
+              }
+            }
+          ]
+        },
+        {
+          "jour": 5,
+          "quand": "Une semaine plus tard",
+          "texte": "Les députés ouvrent une commission d'enquête.",
           "choix": [
-            { "id": "cooperer", "label": "Coopérer totalement", "fx": {}, "note": { "j": 2 } },
-            { "id": "refuser", "label": "Refuser que tes collaborateurs soient auditionnés", "fx": { "democracy": -1 }, "note": { "j": -2, "s": -1 } },
-            { "id": "fusible", "label": "Faire tomber ton directeur de cabinet", "fx": {}, "note": { "s": 1 } }
-          ] },
-        { "jour": 14, "quand": "Deux semaines plus tard", "texte": "Les auditions sont publiques, en direct à la télévision.",
+            {
+              "id": "cooperer",
+              "label": "Coopérer totalement",
+              "fx": {},
+              "note": {
+                "j": 2
+              }
+            },
+            {
+              "id": "refuser",
+              "label": "Refuser que tes collaborateurs soient auditionnés",
+              "fx": {
+                "democracy": -1
+              },
+              "note": {
+                "j": -2,
+                "s": -1
+              }
+            },
+            {
+              "id": "fusible",
+              "label": "Faire tomber ton directeur de cabinet",
+              "fx": {},
+              "note": {
+                "s": 1
+              }
+            }
+          ]
+        },
+        {
+          "jour": 14,
+          "quand": "Deux semaines plus tard",
+          "texte": "Les auditions sont publiques, en direct à la télévision.",
           "choix": [
-            { "id": "responsable", "label": "« Le seul responsable, c'est moi »", "fx": { "approval": 1 }, "note": { "j": 2 } },
-            { "id": "silence", "label": "Garder le silence", "fx": {}, "note": { "j": -1 } },
-            { "id": "presse", "label": "Attaquer la presse", "fx": { "approval": -2 }, "note": { "j": -2 } }
-          ] }
+            {
+              "id": "responsable",
+              "label": "« Le seul responsable, c'est moi »",
+              "fx": {
+                "approval": 1
+              },
+              "note": {
+                "j": 2
+              }
+            },
+            {
+              "id": "silence",
+              "label": "Garder le silence",
+              "fx": {},
+              "note": {
+                "j": -1
+              }
+            },
+            {
+              "id": "presse",
+              "label": "Attaquer la presse",
+              "fx": {
+                "approval": -2
+              },
+              "note": {
+                "j": -2
+              }
+            }
+          ]
+        }
       ]
     },
     {
-      "id": "carburant", "nom": "La pénurie de carburant", "ico": "⛽", "niveau": 2, "theme": "pouvoir_achat", "poids": 0.9,
+      "id": "carburant",
+      "nom": "La pénurie de carburant",
+      "ico": "⛽",
+      "niveau": 2,
+      "theme": "pouvoir_achat",
+      "poids": 0.9,
       "phases": [
-        { "jour": 0, "quand": "Jour 1", "texte": "Raffineries bloquées et crise au Moyen-Orient : une station-service sur trois est à sec.",
+        {
+          "jour": 0,
+          "quand": "Jour 1",
+          "texte": "Raffineries bloquées et crise au Moyen-Orient : une station-service sur trois est à sec.",
           "choix": [
-            { "id": "stocks", "label": "Débloquer les stocks stratégiques", "fx": {}, "note": { "r": 2, "s": 1 } },
-            { "id": "requisition", "label": "Réquisitionner les raffineries", "fx": { "democracy": -1 }, "note": { "s": 2, "j": -1 } },
-            { "id": "ristourne", "label": "Une ristourne de 20 centimes à la pompe", "fx": { "deficit": 0.05, "approval": 2 }, "note": { "s": 1, "j": 1 } }
-          ] },
-        { "jour": 3, "quand": "Jour 4", "texte": "Les files d'attente s'allongent devant les stations.",
+            {
+              "id": "stocks",
+              "label": "Débloquer les stocks stratégiques",
+              "fx": {},
+              "note": {
+                "r": 2,
+                "s": 1
+              }
+            },
+            {
+              "id": "requisition",
+              "label": "Réquisitionner les raffineries",
+              "fx": {
+                "democracy": -1
+              },
+              "note": {
+                "s": 2,
+                "j": -1
+              }
+            },
+            {
+              "id": "ristourne",
+              "label": "Une ristourne de 20 centimes à la pompe",
+              "fx": {
+                "deficit": 0.05,
+                "approval": 2
+              },
+              "note": {
+                "s": 1,
+                "j": 1
+              }
+            }
+          ]
+        },
+        {
+          "jour": 3,
+          "quand": "Jour 4",
+          "texte": "Les files d'attente s'allongent devant les stations.",
           "choix": [
-            { "id": "rationner", "label": "Limiter à 30 litres par plein", "fx": {}, "note": { "s": 1 } },
-            { "id": "station", "label": "Aller dans une station-service parler aux gens", "fx": {}, "note": { "p": 2 } },
-            { "id": "patron", "label": "Convoquer le patron du groupe pétrolier", "fx": {}, "note": { "j": 1, "s": 1 } }
-          ] },
-        { "jour": 7, "quand": "Jour 8", "texte": "Le carburant revient dans les stations.",
+            {
+              "id": "rationner",
+              "label": "Limiter à 30 litres par plein",
+              "fx": {},
+              "note": {
+                "s": 1
+              }
+            },
+            {
+              "id": "station",
+              "label": "Aller dans une station-service parler aux gens",
+              "fx": {},
+              "note": {
+                "p": 2
+              }
+            },
+            {
+              "id": "patron",
+              "label": "Convoquer le patron du groupe pétrolier",
+              "fx": {},
+              "note": {
+                "j": 1,
+                "s": 1
+              }
+            }
+          ]
+        },
+        {
+          "jour": 7,
+          "quand": "Jour 8",
+          "texte": "Le carburant revient dans les stations.",
           "choix": [
-            { "id": "plan", "label": "Un plan pour sortir de la dépendance au pétrole", "fx": { "seg": { "jeunes": 1 } }, "note": { "j": 1, "s": 1 } },
-            { "id": "merci", "label": "Remercier les Français pour leur patience", "fx": {}, "note": { "j": 1 } },
-            { "id": "rien", "label": "Passer à autre chose", "fx": {}, "note": {} }
-          ] }
+            {
+              "id": "plan",
+              "label": "Un plan pour sortir de la dépendance au pétrole",
+              "fx": {
+                "seg": {
+                  "jeunes": 1
+                }
+              },
+              "note": {
+                "j": 1,
+                "s": 1
+              }
+            },
+            {
+              "id": "merci",
+              "label": "Remercier les Français pour leur patience",
+              "fx": {},
+              "note": {
+                "j": 1
+              }
+            },
+            {
+              "id": "rien",
+              "label": "Passer à autre chose",
+              "fx": {},
+              "note": {}
+            }
+          ]
+        }
       ]
     },
     {
-      "id": "nuage", "nom": "L'accident nucléaire chez un voisin", "ico": "☢️", "niveau": 4, "theme": "ecologie", "poids": 0.35,
+      "id": "nuage",
+      "nom": "L'accident nucléaire chez un voisin",
+      "ico": "☢️",
+      "niveau": 4,
+      "theme": "ecologie",
+      "poids": 0.35,
       "phases": [
-        { "jour": 0, "quand": "4 h du matin", "texte": "Accident dans une centrale nucléaire d'un pays voisin. Un nuage radioactif se dirige vers l'Est de la France.",
+        {
+          "jour": 0,
+          "quand": "4 h du matin",
+          "texte": "Accident dans une centrale nucléaire d'un pays voisin. Un nuage radioactif se dirige vers l'Est de la France.",
           "choix": [
-            { "id": "iode", "label": "Distribuer des pastilles d'iode", "fx": {}, "note": { "r": 2, "s": 1 } },
-            { "id": "confiner", "label": "Confiner les régions concernées", "fx": { "growth": -0.03 }, "note": { "s": 2 } },
-            { "id": "frontiere", "label": "Rassurer : « Le nuage ne passera pas la frontière »", "fx": {}, "note": { "j": -3, "s": -1 }, "niveau": 1 }
-          ] },
-        { "jour": 0, "quand": "8 h", "texte": "Les Français veulent savoir ce qu'ils risquent.",
+            {
+              "id": "iode",
+              "label": "Distribuer des pastilles d'iode",
+              "fx": {},
+              "note": {
+                "r": 2,
+                "s": 1
+              }
+            },
+            {
+              "id": "confiner",
+              "label": "Confiner les régions concernées",
+              "fx": {
+                "growth": -0.03
+              },
+              "note": {
+                "s": 2
+              }
+            },
+            {
+              "id": "frontiere",
+              "label": "Rassurer : « Le nuage ne passera pas la frontière »",
+              "fx": {},
+              "note": {
+                "j": -3,
+                "s": -1
+              },
+              "niveau": 1
+            }
+          ]
+        },
+        {
+          "jour": 0,
+          "quand": "8 h",
+          "texte": "Les Français veulent savoir ce qu'ils risquent.",
           "choix": [
-            { "id": "transparence", "label": "Transparence totale, chiffres à l'appui", "fx": { "approval": -1, "cred": 2 }, "note": { "j": 2 } },
-            { "id": "rassurant", "label": "Une communication rassurante", "fx": {}, "note": { "j": 0 }, "risque": { "chance": 0.4, "fx": { "approval": -4, "cred": -3 }, "note": { "j": -3 }, "texte": "Des mesures indépendantes contredisent tes chiffres. On parle de mensonge d'État." } },
-            { "id": "experts", "label": "Laisser parler les experts", "fx": {}, "note": { "j": 1 } }
-          ] },
-        { "jour": 3, "quand": "Jour 4", "texte": "Le nuage est passé. Les mesures sont rassurantes.",
+            {
+              "id": "transparence",
+              "label": "Transparence totale, chiffres à l'appui",
+              "fx": {
+                "approval": -1,
+                "cred": 2
+              },
+              "note": {
+                "j": 2
+              }
+            },
+            {
+              "id": "rassurant",
+              "label": "Une communication rassurante",
+              "fx": {},
+              "note": {
+                "j": 0
+              },
+              "risque": {
+                "chance": 0.4,
+                "fx": {
+                  "approval": -4,
+                  "cred": -3
+                },
+                "note": {
+                  "j": -3
+                },
+                "texte": "Des mesures indépendantes contredisent tes chiffres. On parle de mensonge d'État."
+              }
+            },
+            {
+              "id": "experts",
+              "label": "Laisser parler les experts",
+              "fx": {},
+              "note": {
+                "j": 1
+              }
+            }
+          ]
+        },
+        {
+          "jour": 3,
+          "quand": "Jour 4",
+          "texte": "Le nuage est passé. Les mesures sont rassurantes.",
           "choix": [
-            { "id": "est", "label": "Aller dans l'Est, manger les produits locaux", "fx": { "seg": { "agriculteurs": 2 } }, "note": { "p": 2 } },
-            { "id": "europe", "label": "Réclamer des contrôles européens", "fx": { "poids": 2 }, "note": { "s": 1 } },
-            { "id": "defendre", "label": "Défendre le nucléaire français", "fx": { "lobby": { "nucleaire": 5, "ecolos": -5 } }, "note": {} }
-          ] }
+            {
+              "id": "est",
+              "label": "Aller dans l'Est, manger les produits locaux",
+              "fx": {
+                "seg": {
+                  "agriculteurs": 2
+                }
+              },
+              "note": {
+                "p": 2
+              }
+            },
+            {
+              "id": "europe",
+              "label": "Réclamer des contrôles européens",
+              "fx": {
+                "poids": 2
+              },
+              "note": {
+                "s": 1
+              }
+            },
+            {
+              "id": "defendre",
+              "label": "Défendre le nucléaire français",
+              "fx": {
+                "lobby": {
+                  "nucleaire": 5,
+                  "ecolos": -5
+                }
+              },
+              "note": {}
+            }
+          ]
+        }
       ]
     },
     {
-      "id": "ingerence", "nom": "L'ingérence étrangère", "ico": "🕵️", "niveau": 2, "theme": "monde", "poids": 0.9,
+      "id": "ingerence",
+      "nom": "L'ingérence étrangère",
+      "ico": "🕵️",
+      "niveau": 2,
+      "theme": "monde",
+      "poids": 0.9,
       "phases": [
-        { "jour": 0, "quand": "Jour 1", "texte": "Des milliers de faux comptes venus de l'étranger inondent les réseaux sociaux de fausses informations.",
+        {
+          "jour": 0,
+          "quand": "Jour 1",
+          "texte": "Des milliers de faux comptes venus de l'étranger inondent les réseaux sociaux de fausses informations.",
           "choix": [
-            { "id": "denoncer", "label": "Dénoncer publiquement le pays responsable", "fx": { "rel": { "643": -10 }, "poids": 1 }, "note": { "r": 2, "j": 1 } },
-            { "id": "bruxelles", "label": "Saisir Bruxelles", "fx": {}, "note": { "s": 1 } },
-            { "id": "taire", "label": "Ne rien dire", "fx": {}, "note": { "s": -2, "r": -1 } }
-          ] },
-        { "jour": 4, "quand": "Jour 5", "texte": "Une fausse vidéo de toi, fabriquée par intelligence artificielle, fait des millions de vues.",
+            {
+              "id": "denoncer",
+              "label": "Dénoncer publiquement le pays responsable",
+              "fx": {
+                "rel": {
+                  "643": -10
+                },
+                "poids": 1
+              },
+              "note": {
+                "r": 2,
+                "j": 1
+              }
+            },
+            {
+              "id": "bruxelles",
+              "label": "Saisir Bruxelles",
+              "fx": {},
+              "note": {
+                "s": 1
+              }
+            },
+            {
+              "id": "taire",
+              "label": "Ne rien dire",
+              "fx": {},
+              "note": {
+                "s": -2,
+                "r": -1
+              }
+            }
+          ]
+        },
+        {
+          "jour": 4,
+          "quand": "Jour 5",
+          "texte": "Une fausse vidéo de toi, fabriquée par intelligence artificielle, fait des millions de vues.",
           "choix": [
-            { "id": "dementi", "label": "Démentir toi-même, face caméra", "fx": {}, "note": { "p": 1, "j": 1 } },
-            { "id": "plateformes", "label": "Convoquer les patrons des réseaux sociaux", "fx": { "lobby": { "tech": -3 } }, "note": { "s": 2 } },
-            { "id": "ignorer", "label": "L'ignorer", "fx": {}, "note": { "s": -1 } }
-          ] },
-        { "jour": 10, "quand": "Jour 11", "texte": "Il faut se protéger pour l'avenir.",
+            {
+              "id": "dementi",
+              "label": "Démentir toi-même, face caméra",
+              "fx": {},
+              "note": {
+                "p": 1,
+                "j": 1
+              }
+            },
+            {
+              "id": "plateformes",
+              "label": "Convoquer les patrons des réseaux sociaux",
+              "fx": {
+                "lobby": {
+                  "tech": -3
+                }
+              },
+              "note": {
+                "s": 2
+              }
+            },
+            {
+              "id": "ignorer",
+              "label": "L'ignorer",
+              "fx": {},
+              "note": {
+                "s": -1
+              }
+            }
+          ]
+        },
+        {
+          "jour": 10,
+          "quand": "Jour 11",
+          "texte": "Il faut se protéger pour l'avenir.",
           "choix": [
-            { "id": "loi", "label": "Une loi contre les ingérences étrangères", "fx": {}, "note": { "s": 1, "j": 1 } },
-            { "id": "sanctions", "label": "Des sanctions contre le pays responsable", "fx": { "rel": { "643": -10 } }, "note": { "s": 1 } },
-            { "id": "education", "label": "Un plan d'éducation aux médias à l'école", "fx": { "seg": { "jeunes": 1 } }, "note": { "j": 1 } }
-          ] }
+            {
+              "id": "loi",
+              "label": "Une loi contre les ingérences étrangères",
+              "fx": {},
+              "note": {
+                "s": 1,
+                "j": 1
+              }
+            },
+            {
+              "id": "sanctions",
+              "label": "Des sanctions contre le pays responsable",
+              "fx": {
+                "rel": {
+                  "643": -10
+                }
+              },
+              "note": {
+                "s": 1
+              }
+            },
+            {
+              "id": "education",
+              "label": "Un plan d'éducation aux médias à l'école",
+              "fx": {
+                "seg": {
+                  "jeunes": 1
+                }
+              },
+              "note": {
+                "j": 1
+              }
+            }
+          ]
+        }
       ]
     },
     {
-      "id": "migrants", "nom": "Le bateau de migrants en Méditerranée", "ico": "🚢", "niveau": 3, "theme": "immigration", "poids": 0.9,
+      "id": "migrants",
+      "nom": "Le bateau de migrants en Méditerranée",
+      "ico": "🚢",
+      "niveau": 3,
+      "theme": "immigration",
+      "poids": 0.9,
       "phases": [
-        { "jour": 0, "quand": "Jour 1", "texte": "Un bateau avec 600 personnes à bord demande à accoster dans un port français. L'Italie a refusé.",
+        {
+          "jour": 0,
+          "quand": "Jour 1",
+          "texte": "Un bateau avec 600 personnes à bord demande à accoster dans un port français. L'Italie a refusé.",
           "choix": [
-            { "id": "accueillir", "label": "Accueillir le bateau", "fx": { "seg": { "jeunes": 3, "retraites": -3, "ouvriers": -2 }, "rel": { "380": 5 } }, "note": { "r": 2, "j": 1 } },
-            { "id": "refuser", "label": "Refuser", "fx": { "seg": { "retraites": 3, "jeunes": -3 }, "rel": { "380": -6, "724": -4 } }, "note": { "r": 1, "j": -1 } },
-            { "id": "europe", "label": "Demander une répartition européenne", "fx": {}, "note": { "s": 1 } }
-          ] },
-        { "jour": 2, "quand": "Jour 3", "texte": "Deux autres bateaux arrivent. L'Europe se divise.",
+            {
+              "id": "accueillir",
+              "label": "Accueillir le bateau",
+              "fx": {
+                "seg": {
+                  "jeunes": 3,
+                  "retraites": -3,
+                  "ouvriers": -2
+                },
+                "rel": {
+                  "380": 5
+                }
+              },
+              "note": {
+                "r": 2,
+                "j": 1
+              }
+            },
+            {
+              "id": "refuser",
+              "label": "Refuser",
+              "fx": {
+                "seg": {
+                  "retraites": 3,
+                  "jeunes": -3
+                },
+                "rel": {
+                  "380": -6,
+                  "724": -4
+                }
+              },
+              "note": {
+                "r": 1,
+                "j": -1
+              }
+            },
+            {
+              "id": "europe",
+              "label": "Demander une répartition européenne",
+              "fx": {},
+              "note": {
+                "s": 1
+              }
+            }
+          ]
+        },
+        {
+          "jour": 2,
+          "quand": "Jour 3",
+          "texte": "Deux autres bateaux arrivent. L'Europe se divise.",
           "choix": [
-            { "id": "sommet", "label": "Convoquer un sommet européen d'urgence", "fx": { "poids": 2 }, "note": { "s": 2 } },
-            { "id": "frontieres", "label": "Renforcer les contrôles aux frontières", "fx": { "seg": { "retraites": 1 } }, "note": { "s": 1 } },
-            { "id": "port", "label": "Te rendre au port", "fx": {}, "note": { "p": 2 } }
-          ] },
-        { "jour": 7, "quand": "Jour 8", "texte": "La situation se stabilise.",
+            {
+              "id": "sommet",
+              "label": "Convoquer un sommet européen d'urgence",
+              "fx": {
+                "poids": 2
+              },
+              "note": {
+                "s": 2
+              }
+            },
+            {
+              "id": "frontieres",
+              "label": "Renforcer les contrôles aux frontières",
+              "fx": {
+                "seg": {
+                  "retraites": 1
+                }
+              },
+              "note": {
+                "s": 1
+              }
+            },
+            {
+              "id": "port",
+              "label": "Te rendre au port",
+              "fx": {},
+              "note": {
+                "p": 2
+              }
+            }
+          ]
+        },
+        {
+          "jour": 7,
+          "quand": "Jour 8",
+          "texte": "La situation se stabilise.",
           "choix": [
-            { "id": "accord", "label": "Un accord européen de répartition", "fx": { "rel": { "380": 3, "724": 3 } }, "note": { "s": 2 } },
-            { "id": "loi", "label": "Annoncer une nouvelle loi immigration", "fx": { "seg": { "retraites": 2, "jeunes": -2 } }, "note": {} },
-            { "id": "humain", "label": "Un discours humaniste", "fx": { "seg": { "jeunes": 2, "ouvriers": -2 } }, "note": { "j": 1 } }
-          ] }
+            {
+              "id": "accord",
+              "label": "Un accord européen de répartition",
+              "fx": {
+                "rel": {
+                  "380": 3,
+                  "724": 3
+                }
+              },
+              "note": {
+                "s": 2
+              }
+            },
+            {
+              "id": "loi",
+              "label": "Annoncer une nouvelle loi immigration",
+              "fx": {
+                "seg": {
+                  "retraites": 2,
+                  "jeunes": -2
+                }
+              },
+              "note": {}
+            },
+            {
+              "id": "humain",
+              "label": "Un discours humaniste",
+              "fx": {
+                "seg": {
+                  "jeunes": 2,
+                  "ouvriers": -2
+                }
+              },
+              "note": {
+                "j": 1
+              }
+            }
+          ]
+        }
       ]
     },
     {
-      "id": "malaise", "nom": "Le malaise du président", "ico": "🩺", "niveau": 2, "theme": "institutions", "cond": { "fatigueMin": 80 }, "poids": 3,
+      "id": "malaise",
+      "nom": "Le malaise du président",
+      "ico": "🩺",
+      "niveau": 2,
+      "theme": "institutions",
+      "poids": 0.25,
       "phases": [
-        { "jour": 0, "quand": "En direct", "texte": "Épuisement : tu fais un malaise en public, devant les caméras, pendant une cérémonie.",
+        {
+          "jour": 0,
+          "quand": "En direct",
+          "texte": "Surmenage : tu fais un malaise en public, devant les caméras, pendant une cérémonie.",
           "choix": [
-            { "id": "bulletin", "label": "Publier un bulletin de santé complet", "fx": { "cred": 1 }, "note": { "r": 2, "j": 2 } },
-            { "id": "minimal", "label": "Un communiqué minimal", "fx": {}, "note": { "j": -1 } },
-            { "id": "reprise", "label": "Reprendre tes activités dès demain", "fx": { "fatigue": 10 }, "note": { "p": 2 }, "risque": { "chance": 0.35, "fx": { "approval": -2, "fatigue": 10 }, "note": { "s": -2 }, "texte": "Nouveau malaise trois jours plus tard. Les rumeurs explosent." } }
-          ] },
-        { "jour": 2, "quand": "Jour 3", "texte": "Les rumeurs vont bon train sur ta santé.",
+            {
+              "id": "bulletin",
+              "label": "Publier un bulletin de santé complet",
+              "fx": {
+                "cred": 1
+              },
+              "note": {
+                "r": 2,
+                "j": 2
+              }
+            },
+            {
+              "id": "minimal",
+              "label": "Un communiqué minimal",
+              "fx": {},
+              "note": {
+                "j": -1
+              }
+            },
+            {
+              "id": "reprise",
+              "label": "Reprendre tes activités dès demain",
+              "fx": {
+                "fatigue": 10
+              },
+              "note": {
+                "p": 2
+              },
+              "risque": {
+                "chance": 0.35,
+                "fx": {
+                  "approval": -2,
+                  "fatigue": 10
+                },
+                "note": {
+                  "s": -2
+                },
+                "texte": "Nouveau malaise trois jours plus tard. Les rumeurs explosent."
+              }
+            }
+          ]
+        },
+        {
+          "jour": 2,
+          "quand": "Jour 3",
+          "texte": "Les rumeurs vont bon train sur ta santé.",
           "choix": [
-            { "id": "repos", "label": "Une semaine de vrai repos", "fx": { "fatigue": -40 }, "note": { "s": 2 } },
-            { "id": "interview", "label": "Une interview pour rassurer", "fx": {}, "note": { "j": 1 } },
-            { "id": "medecin", "label": "Laisser ton médecin parler à la presse", "fx": {}, "note": { "j": 1 } }
-          ] }
+            {
+              "id": "repos",
+              "label": "Une semaine de vrai repos",
+              "fx": {
+                "fatigue": -40
+              },
+              "note": {
+                "s": 2
+              }
+            },
+            {
+              "id": "interview",
+              "label": "Une interview pour rassurer",
+              "fx": {},
+              "note": {
+                "j": 1
+              }
+            },
+            {
+              "id": "medecin",
+              "label": "Laisser ton médecin parler à la presse",
+              "fx": {},
+              "note": {
+                "j": 1
+              }
+            }
+          ]
+        }
       ]
     }
   ]

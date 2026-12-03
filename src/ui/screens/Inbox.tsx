@@ -16,12 +16,12 @@ export default function Inbox() {
   const showElection = useGame((x) => x.showElection);
   const sel = useUI((x) => x.selMsg);
   const setUI = useUI((x) => x.set);
-  const [filter, setFilter] = useState<'all' | 'todo'>('all');
+  const [filter, setFilter] = useState<'all' | 'todo' | 'urgent' | 'info'>('all');
   const [busy, setBusy] = useState(false);
   const [stamp, setStamp] = useState<{ id: string; t: string } | null>(null);
   const { s, pl, pol } = ctx;
   const el = elyseeOn(s, pl);
-  const msgs = pl.inbox.filter((m) => filter === 'all' || ((m.choices || m.kind === 'elysee') && !m.resolved));
+  const msgs = pl.inbox.filter((m) => filter === 'all' || (filter === 'info' ? !m.choices && m.kind !== 'elysee' : filter === 'urgent' ? m.urgent && !m.resolved && (m.choices || m.kind === 'elysee') : (m.choices || m.kind === 'elysee') && !m.resolved));
   const m = pl.inbox.find((x) => x.id === sel) ?? null;
 
   useEffect(() => {
@@ -57,7 +57,9 @@ export default function Inbox() {
         {el && <div className="parapheur-h">✒️ Le Parapheur</div>}
         <div className="row" style={{ padding: 10, borderBottom: '1px solid var(--line)' }}>
           <button className={'btn sm ' + (filter === 'all' ? 'blue' : 'ghost')} onClick={() => setFilter('all')}>{el ? 'Toutes les notes' : 'Tous'}</button>
+          {el && <button className={'btn sm ' + (filter === 'urgent' ? 'blue' : 'ghost')} onClick={() => setFilter('urgent')}>Urgent</button>}
           <button className={'btn sm ' + (filter === 'todo' ? 'blue' : 'ghost')} onClick={() => setFilter('todo')}>{el ? 'À signer' : 'À traiter'}</button>
+          {el && <button className={'btn sm ' + (filter === 'info' ? 'blue' : 'ghost')} onClick={() => setFilter('info')}>Pour information</button>}
           <span className="right tiny muted">{pl.inbox.filter((x) => !x.read).length} non lus</span>
         </div>
         {msgs.map((x) => (
@@ -85,7 +87,7 @@ export default function Inbox() {
             <p className="pre">{el ? m.body.replace(/^Monsieur le Président|^Madame la Présidente/, titreOf(pol)) : m.body}</p>
             {m.kind === 'elysee' && !m.resolved && (
               <button className={'btn lg ' + (el ? 'ink' : 'primary')} style={{ marginTop: 18 }} onClick={() => elOpen(m)}>
-                {m.ref?.tpl === '_ceremonie' ? '🏛️ Commencer la cérémonie' : m.ref?.tpl === '_conseil' ? (el ? '🪑 Présider le Conseil' : '🪑 Préparer le Conseil') : m.ref?.tpl === '_bilan100' ? '🗞️ Lire l\'édition spéciale' : m.ref?.tpl === '_rdv' ? '🗓️ Y aller' : m.ref?.tpl === '_crise' ? '🚨 Ouvrir la cellule de crise' : m.ref?.tpl === '_pmchoix' ? '🏛️ Choisir le Premier ministre' : '✒ Ouvrir'}
+                {m.ref?.tpl === '_transition' ? '🗂️ Préparer la passation' : m.ref?.tpl === '_vote' ? '🏛️ Voir le vote' : m.ref?.tpl === '_barometre' ? '📊 Lire le baromètre' : m.ref?.tpl === '_ceremonie' ? '🏛️ Commencer la cérémonie' : m.ref?.tpl === '_conseil' ? (el ? '🪑 Présider le Conseil' : '🪑 Préparer le Conseil') : m.ref?.tpl === '_bilan100' ? '🗞️ Lire l\'édition spéciale' : m.ref?.tpl === '_rdv' ? '🗓️ Y aller' : m.ref?.tpl === '_crise' ? '🚨 Ouvrir la cellule de crise' : m.ref?.tpl === '_pmchoix' ? '🏛️ Choisir le Premier ministre' : '✒ Ouvrir'}
               </button>
             )}
             {m.kind === 'election' && m.ref?.tpl === '_election' && (
@@ -109,7 +111,7 @@ export default function Inbox() {
                     {!!c.money && <span className="chip">{c.money} M€</span>}
                   </button>
                 ))}
-                {el && !pl.elysee?.cohab && !['_dissolution', '_passation', '_cohabconseil', '_g7duo'].includes(m.ref?.tpl ?? '') && <button className="btn ghost-ink" style={{ marginTop: 6 }} disabled={busy} onClick={renvoi}>↺ Renvoyer au Premier ministre</button>}
+                {el && !pl.elysee?.cohab && !['_dissolution', '_passation', '_cohabconseil', '_g7duo', '_appel', '_defense', '_affaire', '_an4', '_dauphinchoix', '_relais', '_refperdu', '_demforcee', '_qagrep'].includes(m.ref?.tpl ?? '') && !/Armées|Affaires étrangères|défense/i.test(m.role ?? '') && <button className="btn ghost-ink" style={{ marginTop: 6 }} disabled={busy} onClick={renvoi}>↺ Renvoyer au Premier ministre</button>}
                 {m.expires !== undefined && <p className="tiny dim">Sans réponse avant le {fmtDay(s, m.expires)}, {el ? 'le Premier ministre décidera' : 'ton équipe choisira'} à ta place.</p>}
               </div>
             )}

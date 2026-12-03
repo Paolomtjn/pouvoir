@@ -732,3 +732,134 @@ body.txt-xl .newsitem .src { font-size: 12.5px; }
 /* la barre du haut à l'Élysée tient sur un iPad, même pendant une crise */
 @media (max-width: 1240px) { .crise-chip span, .topbar .cohab-chip { display: none; } .game.elysee .topbar .slots { display: none; } }
 .crise-note .fx-chips { justify-content: center; }
+
+/* ======================================================================
+   Élysée 3 : transition, hémicycle, baromètre, objets du Bureau, panneaux, Histoire
+   ====================================================================== */
+/* l'interface qui vieillit : le papier jaunit et l'or ternit avec l'usure */
+.game.elysee .paper, .game.elysee .ref-card { filter: sepia(calc(var(--age, 0) * 0.5)) saturate(calc(1 - var(--age, 0) * 0.15)); }
+.game.elysee .seal { filter: saturate(calc(1 - var(--age, 0) * 0.5)) brightness(calc(1 - var(--age, 0) * 0.15)); }
+/* en crise grave, un bandeau rouge fin court en haut de l'écran */
+.game.elysee.crise-grave .topbar::after { content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: linear-gradient(90deg, transparent, #ef4135, transparent); animation: crise-blink 2s ease-in-out infinite; }
+/* entre la victoire et la passation, l'ivoire et l'or apparaissent */
+.game.transition-mode .topbar { border-bottom: 1px solid rgba(201, 162, 74, .55); }
+.game.transition-mode .brand { color: #e6c983; }
+
+.dossier-line { display: flex; align-items: center; gap: 10px; justify-content: space-between; flex-wrap: wrap; padding: 6px 0; border-bottom: 1px dotted #d8c9a3; }
+.hidden-bar i { background: repeating-linear-gradient(45deg, #d8c9a3 0 4px, #efe6d1 4px 8px) !important; }
+.revue-game { display: flex; flex-direction: column; align-items: center; gap: 10px; margin-top: 10px; }
+.revue-beats { display: flex; gap: 8px; }
+.revue-beats i { width: 18px; height: 18px; border-radius: 50%; background: rgba(255, 255, 255, .15); border: 1px solid rgba(255, 255, 255, .25); }
+.revue-beats i.now { background: #e6c983; box-shadow: 0 0 12px rgba(230, 201, 131, .8); }
+.revue-beats i.hit { background: #22c55e; }
+.revue-beats i.past { background: rgba(239, 65, 53, .5); }
+
+/* le vote dans l'hémicycle */
+.overlay.vote-overlay { background: radial-gradient(ellipse at 50% 30%, #1a2744, #050810 72%); align-items: center; }
+.overlay.vote-overlay.red { background: radial-gradient(ellipse at 50% 30%, #3a0d10, #070405 72%); }
+.vote-box { width: min(640px, 94vw); text-align: center; color: #f3ede0; }
+.vote-title { font-family: var(--serif, Georgia, serif); font-size: 26px; margin: 6px 0 4px; }
+.hemi { width: 100%; max-width: 560px; }
+.hemi .seat { fill: rgba(255, 255, 255, .12); transition: fill .2s; }
+.hemi .seat.pour { fill: #e6c983; }
+.vote-overlay.red .hemi .seat.pour { fill: #ef4135; }
+.hemi .seat.contre { fill: #64748b; }
+.hemi .seat.line { stroke: #e6c983; stroke-width: 1.4; }
+.vote-overlay.red .hemi .seat.line { stroke: #ef4135; }
+.hemi-line { fill: #c9b98f; font-size: 11px; }
+.vote-count { display: flex; justify-content: center; gap: 30px; font-size: 15px; margin-top: 6px; }
+.vote-count b { font-size: 26px; font-variant-numeric: tabular-nums; margin-left: 6px; }
+.vote-count .p b { color: #e6c983; }
+.vote-overlay.red .vote-count .p b { color: #ef4135; }
+.vote-verdict { margin-top: 12px; font-family: var(--serif, Georgia, serif); font-size: 30px; font-weight: 800; }
+.vote-verdict.good { color: #e6c983; text-shadow: 0 0 24px rgba(230, 201, 131, .7); animation: el-rise .8s ease both; }
+.vote-verdict.bad { color: #ef4135; }
+.vote-verdict p { font-family: var(--font); font-weight: 400; font-size: 14px; color: #d8d2c4; text-shadow: none; }
+
+/* le baromètre */
+.baro-big { text-align: center; font-family: var(--serif, Georgia, serif); font-size: 64px; font-weight: 800; color: #14213d; line-height: 1; margin-top: 8px; }
+.baro-big small { font-size: 26px; }
+.baro-d { font-size: 18px; margin-left: 10px; vertical-align: middle; }
+.baro-d.up, .journal-note small.up { color: #1f6b3a; }
+.baro-d.down, .journal-note small.down { color: #b5121b; }
+.une-line { font-family: var(--serif, Georgia, serif); font-style: italic; margin: 4px 0; }
+.mois-box { display: flex; flex-direction: column; gap: 3px; padding: 8px 10px; border-radius: 3px; background: #efe6d1; }
+.mois-box.good { border-left: 3px solid #1f6b3a; }
+.mois-box.bad { border-left: 3px solid #b5121b; }
+
+/* les objets du Bureau */
+.bureau-sky { position: absolute; inset: 0; pointer-events: none; mix-blend-mode: soft-light; transition: background 1s; }
+.bureau-sky.sky1 { background: linear-gradient(180deg, rgba(255, 214, 120, .35), transparent 60%); }
+.bureau-sky.sky2 { background: linear-gradient(180deg, rgba(200, 210, 230, .3), transparent 60%); }
+.bureau-sky.sky3 { background: linear-gradient(180deg, rgba(90, 100, 120, .55), transparent 70%); }
+.bureau-sky.sky4 { background: linear-gradient(180deg, rgba(40, 40, 60, .75), transparent 75%); }
+.bureau-objets { position: absolute; top: 10px; right: 10px; display: flex; gap: 6px; z-index: 2; }
+.objet { position: relative; width: 38px; height: 38px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 18px; background: rgba(10, 8, 6, .55); border: 1px solid rgba(201, 162, 74, .45); transition: box-shadow .15s, transform .1s; }
+.objet:hover, .objet.on { box-shadow: 0 0 0 3px rgba(230, 201, 131, .45); transform: translateY(-1px); }
+.objet i { position: absolute; top: -4px; right: -4px; min-width: 16px; height: 16px; border-radius: 8px; font-style: normal; font-size: 10px; font-weight: 800; background: #b5121b; color: #fff; display: flex; align-items: center; justify-content: center; padding: 0 3px; }
+.objet-pop { position: absolute; top: 46px; right: 0; width: 260px; background: #f5efe2; color: #14213d; border: 1px solid #d8c9a3; border-radius: 4px; padding: 10px 12px; box-shadow: 0 8px 24px rgba(0, 0, 0, .4); font-size: 13px; }
+
+/* le « Pourquoi ? » des chiffres */
+.why-wrap { position: relative; cursor: help; }
+.why-pop { position: absolute; top: calc(100% + 8px); left: 0; z-index: 50; width: 280px; display: flex; flex-direction: column; gap: 5px; background: #f5efe2; color: #14213d; border: 1px solid #d8c9a3; border-radius: 4px; padding: 10px 12px; box-shadow: 0 10px 28px rgba(0, 0, 0, .45); font-size: 12.5px; line-height: 1.4; }
+.why-pop small { color: #8a8f9c; font-size: 10.5px; }
+
+/* les panneaux */
+.hemi-bar { position: relative; display: flex; height: 14px; border-radius: 3px; overflow: hidden; background: #e0d3b3; }
+.hemi-bar i { height: 100%; }
+.hemi-289 { position: absolute; left: 50.09%; top: -3px; bottom: -3px; width: 2px; background: #a8812f; box-shadow: 0 0 0 1px #f5efe2; }
+.groupe-card { background: #fbf7ee; border: 1px solid #d8c9a3; border-radius: 4px; padding: 8px 10px; display: flex; flex-direction: column; gap: 4px; }
+.lobby-dots { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 12px; }
+.lobby-dots div { display: flex; justify-content: space-between; gap: 6px; }
+.expo-bar { position: relative; display: flex; height: 12px; border-radius: 6px; overflow: hidden; margin: 6px 0 4px; }
+.expo-bar .z1 { width: 25%; background: #d9a441; }
+.expo-bar .z2 { width: 30%; background: #4c9a5d; }
+.expo-bar .z3 { width: 45%; background: linear-gradient(90deg, #d9a441, #b5121b 60%); }
+.expo-bar b { position: absolute; top: -3px; width: 4px; height: 18px; border-radius: 2px; background: #14213d; transform: translateX(-2px); }
+.eq-row { display: grid; grid-template-columns: 110px 1fr 210px; gap: 10px; align-items: center; margin: 5px 0; }
+@media (max-width: 760px) { .eq-row { grid-template-columns: 90px 1fr; } .eq-row .tiny { grid-column: 1 / -1; } }
+.exceptionnels { margin-top: 14px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.photo-gouv { margin-top: 12px; padding: 10px; background: #efe6d1; border-radius: 4px; }
+.photo-row { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; justify-content: center; }
+
+/* L'Histoire */
+.axes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px 18px; }
+@media (max-width: 760px) { .axes { grid-template-columns: 1fr 1fr; } }
+.axe { display: flex; justify-content: space-between; border-bottom: 1px dotted #d8c9a3; padding: 4px 0; font-size: 14px; }
+.axe b { letter-spacing: 2px; }
+.histoire-titre { font-family: var(--serif, Georgia, serif); font-size: 24px; margin: 12px 0 4px; }
+.histoire-titre small { font-size: 13px; color: #8a8f9c; font-weight: 400; }
+.histoire-para { font-family: var(--serif, Georgia, serif); font-style: italic; font-size: 15.5px; line-height: 1.55; }
+.promesse { display: grid; grid-template-columns: 22px 1fr auto; gap: 6px; padding: 4px 0; border-bottom: 1px dotted #d8c9a3; font-size: 13.5px; }
+.promesse i { font-style: normal; font-size: 11px; color: #8a8f9c; }
+.promesse.ok span { color: #1f6b3a; font-weight: 800; }
+.promesse.ko span { color: #b5121b; font-weight: 800; }
+.promesse.run span { color: #a8812f; }
+.medailles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.medaille { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 2px; padding: 8px 6px; border-radius: 4px; background: #efe6d1; opacity: .5; filter: grayscale(1); }
+.medaille.on { opacity: 1; filter: none; background: #fbf3dc; box-shadow: 0 0 0 1px #c9a24a; }
+.medaille span { font-size: 24px; }
+.medaille b { font-size: 12px; }
+.medaille i { font-style: normal; font-size: 10.5px; color: #5b6478; }
+.frise { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 6px; }
+.frise-item { flex: none; width: 150px; display: flex; flex-direction: column; gap: 2px; padding: 8px; border-radius: 4px; background: #fbf7ee; border: 1px solid #d8c9a3; }
+.frise-item i { font-style: normal; font-size: 20px; }
+.portrait-officiel { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 14px; border-radius: 4px; border: 6px double #c9a24a; background: linear-gradient(180deg, #2a3b5c, #14213d); color: #f5efe2; font-family: var(--serif, Georgia, serif); }
+.portrait-officiel.p-bibliotheque { background: linear-gradient(180deg, #5a3b22, #2a1b0e); }
+.portrait-officiel.p-jardin { background: linear-gradient(180deg, #4e7a4a, #22402a); }
+.portrait-officiel.p-perron { background: linear-gradient(180deg, #8a8f9c, #3c4250); }
+.portrait-officiel.belle { box-shadow: 0 0 22px rgba(230, 201, 131, .55); }
+.galerie { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.galerie-item { display: flex; flex-direction: column; gap: 2px; padding: 8px; border-radius: 3px; border: 3px double #c9a24a; background: #14213d; color: #f5efe2; }
+.galerie-item.p-bibliotheque { background: #3a2614; }
+.galerie-item.p-jardin { background: #2f4e30; }
+.galerie-item.p-perron { background: #4b505d; }
+
+/* les effets qui montent vers la barre du haut */
+.float-fx { position: fixed; top: 64px; left: 50%; transform: translateX(-50%); display: flex; gap: 6px; z-index: 300; pointer-events: none; }
+.float-fx .fx { animation: fx-rise 2.4s ease forwards; opacity: 0; box-shadow: 0 4px 12px rgba(0, 0, 0, .35); background: #f5efe2; }
+.float-fx .fx.up { color: #1f6b3a; }
+.float-fx .fx.down { color: #a3121a; }
+@keyframes fx-rise { 0% { opacity: 0; transform: translateY(40px); } 15% { opacity: 1; transform: translateY(0); } 75% { opacity: 1; transform: translateY(-14px); } 100% { opacity: 0; transform: translateY(-40px); } }
+/* une grande feuille dans une fenêtre ne doit jamais être écrasée : elle garde sa hauteur et la fenêtre défile */
+.overlay > .paper, .overlay > .crise-room, .overlay > .vote-box { flex-shrink: 0; }

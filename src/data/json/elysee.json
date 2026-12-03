@@ -88,6 +88,7 @@
     "bascule": "«\u00a0{titre}, le Bureau est prêt. Votre première note est sur la table. Le Conseil des ministres se réunira mercredi à 10\u00a0heures.\u00a0»"
   },
   "pm_profils": {
+    "joueur": { "nom": "L'autre joueur", "plus": "Un vrai partenaire, du même camp que toi.", "moins": "Un seul de vous deux pourra être candidat la prochaine fois.", "fx": {} },
     "fidele": { "nom": "Le fidèle", "plus": "Ne te fera jamais d'ombre.", "moins": "L'opposition dira « gouvernement de copains ».", "fx": { "confidence": 5, "cohesion": 3, "pmTrust": 15 } },
     "technicien": { "nom": "Le technicien", "plus": "Très compétent : les marchés et Bruxelles sont rassurés.", "moins": "Peu connu, peu de poids politique.", "fx": { "cred": 2, "growth": 0.05, "approval": -1 } },
     "ouverture": { "nom": "L'ouverture", "plus": "Une figure d'un autre camp : la censure devient moins probable.", "moins": "Ton propre camp grince des dents.", "fx": { "cohesion": -10, "approval": 1 } },

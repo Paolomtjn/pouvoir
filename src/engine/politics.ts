@@ -597,6 +597,7 @@ export function frenchLegislatives(s: GameState) {
   const fr = s.countries['250'];
   const res = legislatives577(s).summary;
   s.fr.lastLeg = s.day;
+  s.fr.legBonus = undefined; // la campagne menée depuis l'Élysée ne vaut que pour cette élection
   fr.electionType = undefined;
   fr.nextElection = undefined;
   const idx = s.elections.length - 1;
@@ -658,6 +659,8 @@ export interface VoteResult {
   seats: ('pour' | 'contre' | 'abst')[];
 }
 
+/** Branchements sur les votes (le mode Élysée : l'humeur des groupes de la majorité, les frondeurs). */
+export const VOTE_HOOKS: ((s: GameState, groupId: string, partyIds: string[]) => number)[] = [];
 export function voteChamber(s: GameState, c: Country, ch: Chamber, law: LawDef, gov: Government, bonus = 0, groupBonus: Record<string, number> = {}): VoteResult {
   const maj = majorityParties(s, gov);
   const head = s.pols[gov.headId];
@@ -678,7 +681,7 @@ export function voteChamber(s: GameState, c: Country, ch: Chamber, law: LawDef, 
     }
     const inMaj = g.partyIds.some((p) => maj.has(p));
     const lawIdeo = law.id === 'loi_finances' ? head.ideo : law.ideo;
-    let score = (law.id === 'loi_finances' && !inMaj ? -0.45 : 0) + 0.85 - 3.0 * dist(g.ideo, lawIdeo) + (inMaj ? 0.45 + grace : -0.12 + grace * 0.4) + demoDocile * (inMaj ? 0.6 : 0.35) + mComp + nego + bonus + (groupBonus[g.id] ?? 0) + R.normal(0, 0.12);
+    let score = (law.id === 'loi_finances' && !inMaj ? -0.45 : 0) + 0.85 - 3.0 * dist(g.ideo, lawIdeo) + (inMaj ? 0.45 + grace : -0.12 + grace * 0.4) + demoDocile * (inMaj ? 0.6 : 0.35) + mComp + nego + bonus + (groupBonus[g.id] ?? 0) + VOTE_HOOKS.reduce((a2, h) => a2 + h(s, g.id, g.partyIds), 0) + R.normal(0, 0.12);
     if (law.authoritarian) score -= (inMaj ? 1.0 : 1.3) * (c.democracy / 100);
     const v: 'pour' | 'contre' | 'abst' = score > 0.18 ? 'pour' : score < -0.12 ? 'contre' : 'abst';
     byGroup[g.id] = v;

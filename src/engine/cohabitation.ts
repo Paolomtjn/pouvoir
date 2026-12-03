@@ -69,16 +69,22 @@ export function pmChoixCards(s: GameState, pl: Player) {
   const cur = g?.pmId && s.pols[g.pmId] ? { profil: 'garder', polId: g.pmId, ...censureSurvival(s, pl, g.pmId) } as PmCard : undefined;
   const co = cohabCard(s, pl);
   // le parti adverse majoritaire ne te prête pas un des siens sans gouverner lui-même : c'est la cohabitation ou rien
-  const cards = pmProfiles(s, pl).filter((c) => c.polId !== cur?.polId && c.polId !== co?.polId && c.profil !== 'surprise' && !(co && s.pols[c.polId]?.partyId === co.partyId));
-  return { cur: pl.elysee?.cohab ? undefined : cur, cards, cohab: co && co.polId !== g?.pmId ? co : null };
+  const cards = pmProfiles(s, pl).filter((c) => c.polId !== cur?.polId && c.polId !== co?.polId && c.profil !== 'surprise' && c.profil !== 'joueur' && !(co && s.pols[c.polId]?.partyId === co.partyId));
+  const other = s.players.find((o) => o.id !== pl.id && o.countryId === '250' && !o.gameOver && o.partyId && campParties(s, pl).has(o.partyId) && o.polId !== g?.pmId);
+  const duo = other ? { profil: 'joueur', polId: other.polId, player: other.id, ...censureSurvival(s, pl, other.polId) } : null;
+  return { cur: pl.elysee?.cohab ? undefined : cur, cards, cohab: co && co.polId !== g?.pmId ? co : null, duo };
 }
 
 export function pmChoix(s: GameState, pl: Player, m: Message, d: { pm?: string }): { ok: boolean; text: string; data?: any } {
   const e = pl.elysee!;
-  const { cur, cards, cohab } = pmChoixCards(s, pl);
+  const { cur, cards, cohab, duo } = pmChoixCards(s, pl);
   const x = ctxOf(s, pl);
   let text = '';
   if (d.pm === 'cohab' && cohab) text = enterCohab(s, pl, cohab.polId, cohab.player);
+  else if (d.pm === 'duo' && duo) {
+    if (e.cohab) exitCohab(s, pl, 'Tu nommes un Premier ministre de ton camp');
+    text = nommerDuo(s, pl, duo.player!);
+  }
   else if (!d.pm || d.pm === 'garder' || d.pm === cur?.polId) {
     if (e.cohab) return { ok: false, text: 'Choisis un Premier ministre.' };
     text = `Tu gardes ${cur ? s.pols[cur.polId].name : 'ton Premier ministre'} à Matignon. Survie estimée à une censure : ${cur?.survie ?? '?'} %.`;
@@ -108,6 +114,24 @@ export function pmChoix(s: GameState, pl: Player, m: Message, d: { pm?: string }
   m.read = true;
   m.outcome = text;
   return { ok: true, text };
+}
+
+/** Le duo : l'autre joueur, du même camp, devient Premier ministre. */
+export function nommerDuo(s: GameState, pl: Player, playerId: string) {
+  const o = s.players.find((q) => q.id === playerId);
+  const g = s.govs['250'];
+  if (!o || !g) return '';
+  appointPM(s, pl, o.polId);
+  g.ministers = g.ministers.filter((mm) => mm.polId !== o.polId);
+  o.matignon = { since: s.day, presId: pl.id, conseils: 0, duo: true };
+  pl.elysee!.pmTrust = 65;
+  addNews(s, '250', `${s.pols[o.polId].name} nommé·e Premier ministre`, 'institutions', 'TF1');
+  sendMsg(s, o, {
+    kind: 'event', urgent: true, from: 'L\'Élysée', role: 'Le duo de l\'exécutif', subject: 'Tu es Premier ministre !',
+    body: `${s.pols[pl.polId].name} (l'autre joueur) te nomme à Matignon. Vous êtes du même camp : c'est un duo.\n\n• Chaque vendredi, le président te donne une consigne : tu peux la suivre… ou n'en faire qu'à ta tête.\n• Vous partagez la feuille de route des 100 jours.\n• Attention : le président peut te renvoyer à tout moment (le fusible). Et un seul de vous deux pourra être candidat à la prochaine présidentielle.`,
+    choices: [{ id: 'ok', label: 'Au travail' }], ref: { tpl: '_ok', p: {} },
+  });
+  return `${s.pols[o.polId].name} (l'autre joueur) s'installe à Matignon. Un duo… et un rival pour la suite.`;
 }
 
 /** Entrer en cohabitation : le Premier ministre et son gouvernement viennent du camp adverse. */
@@ -178,13 +202,27 @@ export function syncCohab(s: GameState, pl: Player) {
   if (e.cohab && g.pmId !== e.cohab.pmId) exitCohab(s, pl, 'Un nouveau Premier ministre est nommé');
   // la cohabitation entre les deux joueurs, décidée par l'ancien chemin (événement « cohabitation »)
   const pmPl = cohabPM(s, '250');
-  if (!e.cohab && pmPl && pmPl.id !== pl.id) {
+  // le duo (Premier ministre joueur du même camp) n'est pas une cohabitation ; s'il quitte Matignon, il redevient libre
+  for (const o of s.players) if (o.matignon?.duo && g.pmId !== o.polId) {
+    o.matignon = undefined;
+    sendMsg(s, o, { kind: 'info', from: 'L\'Élysée', role: 'Le fusible', subject: 'Tu quittes Matignon', body: 'Le président a choisi un autre Premier ministre. Tu redeviens libre : chef d\'un courant… et peut-être candidat·e un jour.', read: false });
+  }
+  if (!e.cohab && pmPl && pmPl.id !== pl.id && !pmPl.matignon?.duo) {
     e.cohab = { pmId: pmPl.polId, since: s.day, player: pmPl.id };
     pmPl.matignon ??= { since: s.day, presId: pl.id, conseils: 0 };
     e.dates.push({ day: s.day, text: `Début de la cohabitation avec ${s.pols[pmPl.polId].name}` });
   }
   if (s.fr.lastLeg !== undefined && s.fr.lastLeg !== e.lastLeg) {
     e.lastLeg = s.fr.lastLeg;
+    const camp = campParties(s, pl);
+    const ch = s.countries['250'].chambers[0];
+    const mine = ch?.groups.filter((x) => x.partyIds.some((p) => camp.has(p))).reduce((a, x) => a + x.seats, 0) ?? 0;
+    if (s.fr.lastLeg >= e.since && mine >= 289) {
+      e.capital = clamp(e.capital + 20, 0, 100);
+      e.usure = clamp(e.usure - 5, 0, 100);
+      e.dates.push({ day: s.day, text: `Législatives gagnées : ${mine} sièges pour ton camp` });
+      addNews(s, '250', `Législatives : le camp présidentiel obtient la majorité absolue (${mine} sièges)`, 'election', 'France 2', 'pos');
+    }
     if (s.fr.lastLeg >= e.since && !pl.inbox.some((m) => !m.resolved && m.ref?.tpl === '_pmchoix')) sendPmChoix(s, pl, 'legislatives');
   }
 }
@@ -300,6 +338,7 @@ function hooks() {
   if (hooked) return;
   hooked = true;
   EL_HOOKS.conseil = cohabConseil;
+  EL_HOOKS.duo = (s, pl, playerId) => nommerDuo(s, pl, playerId);
   SPECIAL_HOOKS._cohabconseil = (s, pl, choiceId) => {
     const e = pl.elysee;
     const g = s.govs['250'];

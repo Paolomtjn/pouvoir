@@ -415,7 +415,7 @@ export const useGame = create<Store>((set, get) => {
       const me0 = s0.players.find((p) => p.id === st.me)!;
       const pol0 = s0.pols[me0.polId];
       const c0 = s0.countries[me0.countryId];
-      const b = { day: s0.day, noto: pol0.notoriete, symp: pol0.sympathie, poll: pollOf(s0, pol0.id), appr: c0.approval, news: s0.news.length, el: s0.elections.length };
+      const b = { day: s0.day, noto: pol0.notoriete, symp: pol0.sympathie, poll: pollOf(s0, pol0.id), appr: c0.approval, news: s0.news.length, el: s0.elections.length, cap: me0.elysee?.capital, ref: (s0.reformes ?? []).map((r) => r.uid + ':' + r.etape + ':' + r.status).join('|') };
       const P = s0.fr.pres;
       const keyDays = [P.round1, P.round2, P.parrClose, P.debatT2 ?? -1, ...(P.debates ?? [])];
       for (const p of s0.players) p.ready = true;
@@ -443,8 +443,17 @@ export const useGame = create<Store>((set, get) => {
       const pol = s.pols[me.polId];
       const c = s.countries[me.countryId];
       const news = s.news.slice(0, Math.max(0, s.news.length - b.news)).filter((n) => n.countryId === me.countryId).slice(0, 5);
+      // à l'Élysée : le résumé de la semaine, en trois lignes
+      const elLines: string[] = [];
+      if (me.elysee?.stage === 'ok' && b.cap !== undefined) {
+        const moved = (s.reformes ?? []).filter((r) => !b.ref.includes(r.uid + ':' + r.etape + ':' + r.status) && r.by === me.id);
+        elLines.push(`Cette semaine : popularité ${Math.round(b.appr)} % → ${Math.round(c.approval)} %, capital politique ${Math.round(b.cap)} → ${Math.round(me.elysee.capital)}.`);
+        if (moved.length) elLines.push(`📜 ${moved.length} réforme${moved.length > 1 ? 's avancent' : ' avance'} sur son chemin.`);
+        if (me.elysee.crise) elLines.push('🚨 Une crise est en cours.');
+      }
       const lines = [
         s.day - b.day > 1 ? `${s.day - b.day} jours passés.` : s.day - b.day === 1 ? '1 jour passé.' : 'Une décision t\'attend avant d\'avancer.',
+        ...elLines,
         `Notoriété ${Math.round(b.noto)} → ${Math.round(pol.notoriete)} · Opinion ${Math.round(b.symp)} → ${Math.round(pol.sympathie)}${b.poll ? ` · Sondage ${b.poll} % → ${pollOf(s, pol.id)} %` : ''}${me.countryId && s.govs[me.countryId] ? ` · Popularité ${Math.round(b.appr)} % → ${Math.round(c.approval)} %` : ''}.`,
         ...news.map((n) => `📰 ${n.title}`),
         s.elections.length > b.el ? '🗳️ Une élection a eu lieu.' : '',

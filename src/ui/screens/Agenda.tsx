@@ -22,16 +22,17 @@ import { CHANTIERS } from '../../engine/extras';
 import { CLAUSES } from '../../engine/v3';
 import { ROLE_BY_ID } from '../../engine/roles2';
 import { searchCommunes } from '../../engine/communes';
+import { groupesMaj } from '../../engine/majorite';
 import { elyseeOn } from '../../engine/elysee';
 import { WeekStrip } from '../Elysee';
 
 /** À l'Élysée : les actions du président, en cinq familles. */
 const ACT_GROUPS_EL: typeof ACT_GROUPS = [
-  { id: 'el_parole', ico: '🎙️', label: 'La parole présidentielle', ids: ['allocution', 'entretien_pres', 'attaque_media'], open: true },
-  { id: 'el_terrain', ico: '🚶', label: 'Le terrain', ids: ['deplacement', 'marche'], open: true },
-  { id: 'el_pouvoir', ico: '🏛️', label: 'Le pouvoir', ids: ['syndicats', 'negocier_syndicats', 'sonder', 'consulter', 'dejeuner', 'faveur', 'reconcilier', 'presenter', 'dossier', 'observer', 'chantier'], open: true },
-  { id: 'el_monde', ico: '🌍', label: 'Le monde', ids: ['visite', 'sanctions', 'sommet_joueurs'], open: true },
-  { id: 'el_exception', ico: '⚖️', label: 'Les pouvoirs exceptionnels', ids: ['dissoudre', 'referendum', 'pleins_pouvoirs', 'preparer_succession'] },
+  { id: 'el_parole', ico: '🎙️', label: 'La parole présidentielle', ids: ['allocution', 'entretien_pres', 'conference_pres', 'tribune', 'discours_solennel', 'attaque_media'], open: true },
+  { id: 'el_terrain', ico: '🚶', label: 'Le terrain', ids: ['deplacement', 'visite_site', 'bain_foule', 'outremer', 'marche', 'repos_week'], open: true },
+  { id: 'el_pouvoir', ico: '🏛️', label: 'Le pouvoir', ids: ['syndicats', 'negocier_syndicats', 'recevoir_groupe', 'recevoir_corps', 'sonder', 'consulter', 'dejeuner', 'faveur', 'reconcilier', 'presenter', 'dossier', 'observer', 'remaniement_large', 'chantier'], open: true },
+  { id: 'el_monde', ico: '🌍', label: 'Le monde et la défense', ids: ['visite', 'recevoir_dirigeant', 'appeler_dirigeant', 'conseil_defense', 'sanctions', 'sommet_joueurs'], open: true },
+  { id: 'el_exception', ico: '⚖️', label: 'Les pouvoirs exceptionnels', ids: ['dissoudre', 'referendum', 'referendum_mandat', 'pleins_pouvoirs', 'preparer_succession'] },
 ];
 
 /** Les rassemblements : ils attirent bien plus de monde le week-end. */
@@ -76,6 +77,7 @@ export default function Agenda() {
   const roleActs: ActDef[] = roleDef ? roleDef.acts.map((x) => ({ id: x.id, label: x.label, cost: x.cost, who: 'any', desc: x.desc, target: x.target ?? undefined, role: true }) as ActDef) : [];
   const acts = roleDef ? roleActs : ACTS.filter((a) => {
     if (a.id === 'repos') return false;
+    if ((a as any).el && !el) return false;
     if (journo) return a.who === 'journaliste' || a.id === 'dejeuner';
     if (a.who === 'journaliste') return false;
     if (a.who === 'chef' && !chef) return false;
@@ -188,6 +190,15 @@ function Target({ a, onRun, onCancel }: { a: ActDef; onRun: (target?: string, ex
     return (
       <div className="col">
         {CHANTIERS.map((c) => <button key={c.id} className="choice" style={{ minHeight: 0, padding: '8px 10px' }} onClick={() => onRun(c.id)}><div><div className="small t">{c.name}</div><div className="tiny muted">{c.cost} milliards prévus · {c.years} ans de travaux</div></div></button>)}
+        <button className="btn sm ghost" onClick={onCancel}>Annuler</button>
+      </div>
+    );
+  }
+  if (a.target === 'party') {
+    const gs = groupesMaj(s, pl).filter((g) => !g.mine);
+    return (
+      <div className="col">
+        {gs.length ? gs.map((g) => <div key={g.pid} className="li click" onClick={() => onRun(g.pid)}><b className="small">{g.nom}</b><span className="tiny right muted">{g.seats} députés · humeur {g.humeur}</span></div>) : <p className="small muted">Pas de groupe allié à recevoir.</p>}
         <button className="btn sm ghost" onClick={onCancel}>Annuler</button>
       </div>
     );

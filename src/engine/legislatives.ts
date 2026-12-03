@@ -46,7 +46,7 @@ export function partyOptions(s: GameState): Option[] {
       const curSeats = ch.groups.filter((g) => g.partyIds.includes(p.id)).reduce((a, g) => a + g.seats, 0);
       const head = fr.leaderId ? s.pols[fr.leaderId] : undefined;
       const base = Math.log((curSeats + 6) / 577) * 0.9 + Math.log(p.elus / 2000 + 0.3) * 0.25 + Math.log(p.members / 50000 + 0.2) * 0.2;
-      return { id: p.id, ideo: p.ideo, bias: base + (head?.partyId === p.id ? 0.4 : 0), pol: leader };
+      return { id: p.id, ideo: p.ideo, bias: base + (head?.partyId === p.id ? 0.4 : 0) + (s.fr.legBonus?.[p.id] ?? 0), pol: leader };
     });
 }
 

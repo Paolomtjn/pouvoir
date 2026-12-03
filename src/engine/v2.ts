@@ -101,7 +101,7 @@ export function majoritySolidity(s: GameState, c: Country): number {
   return Math.round(clamp((seats / need) * (seats ? coh / seats : 0) * 0.9 + (graceLeft(s, c) > 0 ? 10 : 0), 0, 100));
 }
 
-const MEASURE_LAW: Record<string, string> = {
+export const MEASURE_LAW: Record<string, string> = {
   smic: 'smic', retraite60: 'retraites62', retraite65: 'retraites65', baisse_impots: 'baisse_ir', taxe_zucman: 'taxe_riches', isf: 'taxe_riches', fonctionnaires: 'rigueur',
   immigration_stop: 'immigration', regularisation: 'regularisation', police: 'police', peines_planchers: 'police', nucleaire: 'nucleaire', planif_eco: 'planif_eco', carburant: 'carburant',
   proportionnelle: 'proportionnelle', ric: 'referendum_ric', fin_vie: 'fin_vie', medecins: 'hopital', ia: 'ia', logement: 'logement', uniforme: 'ecole', service_militaire: 'defense', protection: 'agri',

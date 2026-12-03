@@ -404,7 +404,8 @@ export interface Player {
   positions?: Record<string, { stance: string; day: number }>; // ce que tu as déjà dit sur chaque thème (ton profil se construit ainsi)
   askedQ?: string[]; // questions d'interview déjà posées (pour ne pas les répéter)
   elysee?: Elysee; // le mode Élysée, quand on est président·e de la République
-  matignon?: { since: number; presId: string; conseils: number }; // Premier ministre joueur en cohabitation
+  matignon?: { since: number; presId: string; conseils: number; duo?: boolean }; // Premier ministre joueur (cohabitation, ou même camp : duo)
+  transition?: Transition; // les 11 jours entre la victoire et la passation
 }
 
 /** Le mode Élysée : tout ce qui change quand on devient président·e (voir engine/elysee.ts). */
@@ -450,6 +451,55 @@ export interface Elysee {
   cohab?: { pmId: string; since: number; player?: string }; // la cohabitation
   lastLeg?: number; // dernières législatives déjà traitées
   renvoisTotal?: number;
+  // ---------- Élysée 3 : tout le reste du mode Élysée ----------
+  groupes?: Record<string, { humeur: number; quitte?: boolean }>; // l'humeur de chaque groupe de la majorité
+  promesses?: { gid: string; id: string; day: number }[]; // promesses faites au petit-déjeuner du mardi
+  expo?: number; // l'exposition de la parole présidentielle, 0 à 100
+  usureGouv?: number; // l'usure du gouvernement, 0 à 100
+  defense?: { moral: number; menace: number; opex?: { id: string; start: number; end: number }; conseils: number[]; succes: number; lpm?: boolean; cemDemission?: boolean };
+  affaire?: { id: string; nom: string; polId?: string; pf?: string; start: number; grav: number; defendu?: number };
+  affaires?: { id: string; day: number; choix: string }[];
+  cabinet?: { role: string; name: string; comp: number; loy: number; disc: number; risque: number }[];
+  streak?: Record<string, number>; // arbitrages perdus d'affilée par ministère
+  gagnes?: Record<string, number>; // arbitrages gagnés par ministère
+  nouveaute?: number; // effet nouveauté d'un nouveau Premier ministre, jusqu'à ce jour
+  ombre?: number; // jours où le Premier ministre est plus populaire que toi
+  censures?: number; // motions de censure survécues
+  sommetsOk?: number; // sommets européens réussis
+  remaniements?: number;
+  n493?: number;
+  last493?: number;
+  pmChanges?: number;
+  medailles?: Record<string, number>;
+  minApproval?: number;
+  reelection?: 'representer' | 'dauphin' | 'partir';
+  dauphin?: string;
+  annonce?: number;
+  moisLog?: { day: number; text: string; score: number }[];
+  barometre?: { day: number; conf: number; seg: Record<string, number> }[];
+  dossierCrise?: { id: string; day: number };
+  portrait?: string;
+  lastMotion?: number;
+  parlementBonus?: number;
+  oppositionUnie?: boolean;
+  tests?: string[]; // élections intermédiaires déjà jugées
+  prioStart?: number; // début de la feuille de route en cours (relance de mi-mandat)
+  bas?: number; // jours sous 15 % de popularité avec un capital à zéro
+  histBonus?: Record<string, number>;
+  finale?: { day: number; why: string };
+}
+
+/** La transition entre la victoire et la passation (engine/transition.ts). */
+export interface Transition {
+  capital: number;
+  grace: number;
+  prep: number;
+  repos?: boolean;
+  groupes?: boolean;
+  sg?: string;
+  consult?: string[];
+  dossiers?: { id: string; garder: boolean; day: number }[];
+  done?: boolean;
 }
 
 /** Une crise en cours (engine/crises.ts). */
@@ -575,6 +625,7 @@ export interface FranceState {
   mood: number; // -100..100 humeur du pays
   debtCrisis: number;
   lastLeg?: number; // jour des dernières législatives
+  legBonus?: Record<string, number>; // la campagne des législatives menée depuis l'Élysée
   topics?: Record<string, number>; // importance des sujets 0..100 (B-11)
   /** la primaire de la droite et du centre (engine/primaire.ts) */
   primaire?: unknown;
@@ -608,6 +659,9 @@ export interface GameState {
   rel: Record<string, number>; // relations entre pays 'a|b' -> -100..100
   unes?: { day: number; items: Une[] }[];
   reformes?: Reforme[]; // les grandes réformes du mode Élysée
+  qag?: { week: number; angle?: string; rep?: string; done?: boolean }; // questions au gouvernement entre les deux joueurs
+  sommet2?: { id: string; day: number; choix?: string }; // le choix de l'autre président à un sommet
+  testElections?: { id: string; day: number; nom: string; engage?: number }[];
   delayed?: { day: number; countryId: string; label: string; fx: { growth?: number; unemployment?: number; deficit?: number; approval?: number } }[];
   pacts?: Pact[];
   pvp?: Record<string, Record<string, any>>;
@@ -649,7 +703,7 @@ export type Action =
   | { t: 'chat'; text: string }
   | { t: 'where'; label: string }
   | { t: 'debate_skip' }
-  | { t: 'elysee'; step: 'investiture' | 'feuille' | 'conseil' | 'renvoi' | 'lu' | 'rdv' | 'crise' | 'pmchoix' | 'dissoudre'; msgId: string; data?: any }
+  | { t: 'elysee'; step: 'investiture' | 'feuille' | 'conseil' | 'renvoi' | 'lu' | 'rdv' | 'crise' | 'pmchoix' | 'dissoudre' | 'transition' | 'portrait' | 'remaniement' | 'demission' | 'motion' | 'contre_budget'; msgId: string; data?: any }
   | { t: 'reforme'; id: string; conc: number; ordo?: boolean }
   | { t: 'matignon'; step: 'conseil'; msgId: string; data?: any }
   | { t: 'program'; measure: string; add: boolean }

@@ -8,6 +8,8 @@ interface UI {
   elyseeOpen?: string | null;
   /** l'animation de bascule vers l'interface Élysée, juste après la cérémonie */
   bascule?: number;
+  /** les effets d'une décision qui montent vers la barre du haut */
+  floatFx?: { id: number; fx: Record<string, any>; capital?: number };
   set: (p: Partial<Omit<UI, 'set'>>) => void;
 }
 export const useUI = create<UI>((set) => ({

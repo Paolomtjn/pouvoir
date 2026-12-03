@@ -28,6 +28,8 @@ import Duo, { PingLayer, PresenceSync, presenceOf } from './Duo';
 import { Bureau, ConseilScreen, FeuilleOverlay, Bilan100Overlay } from '../Elysee';
 import Investiture from '../Investiture';
 import { ReformesScreen, RdvOverlay, CriseOverlay, PmChoixOverlay } from '../Elysee2';
+import { TransitionOverlay, VoteOverlay, BarometreOverlay, WhyKpi, ParlementPanel, PaysPanel, MondePanel, PressePanel, CabinetPanel, GouvPanel, HistoirePanel, OppositionPanel, DuoPanel } from '../Elysee3';
+import { FloatFx } from '../FloatFx';
 import { reformRole } from '../../engine/reformes';
 import { CRISE_BY_ID, NIVEAUX } from '../../engine/crises';
 import { elyseeOn, isPresidentElu, mandateDay, mandateYear, ROMAN } from '../../engine/elysee';
@@ -76,7 +78,7 @@ export default function Game() {
     }
   }, [invMsg?.id]);
   // la cellule de crise s'ouvre d'elle-même (une fois), quand l'écran est libre
-  const criseMsg = ctx?.pl.inbox.find((m) => !m.resolved && m.ref?.tpl === '_crise');
+  const criseMsg = ctx?.pl.inbox.find((m) => !m.resolved && (m.ref?.tpl === '_crise' || m.ref?.tpl === '_vote'));
   const ffSummary = useGame((x) => x.ffSummary);
   useEffect(() => {
     if (criseMsg && !AUTO_OPENED.has(criseMsg.id) && !useGame.getState().overlay && !ffSummary) {
@@ -90,7 +92,7 @@ export default function Game() {
   const el = elyseeOn(s, pl);
   const elu = isPresidentElu(s, pl);
   // une scène reste ouverte après la décision, le temps de lire le résultat (elle se ferme avec son bouton)
-  const openEl = pl.inbox.find((m) => m.id === elyseeOpen && (!m.resolved || ['_rdv', '_crise', '_pmchoix'].includes(m.ref?.tpl ?? '')));
+  const openEl = pl.inbox.find((m) => m.id === elyseeOpen && (!m.resolved || ['_rdv', '_crise', '_pmchoix', '_transition'].includes(m.ref?.tpl ?? '')));
   const myBlock = blockers(s, pl);
   const other = s.players.find((p) => p.id !== pl.id);
   const otherBlock = other ? blockers(s, other).length : 0;
@@ -177,7 +179,7 @@ export default function Game() {
 
   const full = tab === 'monde' || tab === 'inbox';
   return (
-    <div className={'game' + (el ? ' elysee' : '') + (el && Date.now() - bascule < 4000 ? ' bascule-in' : '')}>
+    <div className={'game' + (el ? ' elysee' : '') + (elu ? ' transition-mode' : '') + (el && (crise?.niveau ?? 0) >= 3 ? ' crise-grave' : '') + (el && Date.now() - bascule < 4000 ? ' bascule-in' : '')} style={el ? ({ '--age': Math.min(1, (pl.elysee!.usure ?? 0) / 80) } as React.CSSProperties) : undefined}>
       <div className="topbar">
         {el ? (
           <div className="brand el-brand"><span className="seal">RF</span><span>ÉLYSÉE<small>{hotseat ? '🎮 ' : ''}{pl.pseudo} · {pol.name}</small></span></div>
@@ -201,10 +203,10 @@ export default function Game() {
           const grace = g?.graceUntil ? g.graceUntil - s.day : 0;
           return (
             <>
-              <div className="kpi" title="Popularité"><b className={country.approval >= 40 ? 'good' : 'bad'}>{Math.round(country.approval)} %</b><span>Popularité</span></div>
-              <div className="kpi" title="Ta capacité à imposer des choses difficiles"><b className="gold">{Math.round(pl.elysee!.capital)}</b><span>Capital politique</span></div>
-              <div className="kpi hide-md" title={pl.elysee!.cohab ? 'Les sièges qui soutiennent le gouvernement de Matignon (majorité absolue : 289)' : "Les sièges de ton camp à l'Assemblée (majorité absolue : 289)"}><b className={seats >= 289 ? 'good' : 'bad'}>{seats}/577</b><span>{pl.elysee!.cohab ? 'Majorité de Matignon' : 'Majorité'}</span></div>
-              <div className="kpi hide-md" title={grace > 0 ? 'Les lois passent plus facilement au début du mandat' : "L'usure du pouvoir abaisse le plafond de ta popularité"}>{grace > 0 ? <><b>{grace} j</b><span>État de grâce</span></> : <><b className={pl.elysee!.usure > 40 ? 'bad' : ''}>{Math.round(pl.elysee!.usure)}</b><span>Usure</span></>}</div>
+              <WhyKpi k="pop"><div className="kpi" title="Popularité · toucher pour savoir pourquoi"><b className={country.approval >= 40 ? 'good' : 'bad'}>{Math.round(country.approval)} %</b><span>Popularité</span></div></WhyKpi>
+              <WhyKpi k="capital"><div className="kpi" title="Ta capacité à imposer des choses difficiles · toucher pour savoir pourquoi"><b className="gold">{Math.round(pl.elysee!.capital)}</b><span>Capital politique</span></div></WhyKpi>
+              <WhyKpi k="maj"><div className="kpi hide-md" title={pl.elysee!.cohab ? 'Les sièges qui soutiennent le gouvernement de Matignon (majorité absolue : 289)' : "Les sièges de ton camp à l'Assemblée (majorité absolue : 289)"}><b className={seats >= 289 ? 'good' : 'bad'}>{seats}/577</b><span>{pl.elysee!.cohab ? 'Majorité de Matignon' : 'Majorité'}</span></div></WhyKpi>
+              <WhyKpi k="grace"><div className="kpi hide-md" title={grace > 0 ? 'Les lois passent plus facilement au début du mandat' : "L'usure du pouvoir abaisse le plafond de ta popularité"}>{grace > 0 ? <><b>{grace} j</b><span>État de grâce</span></> : <><b className={pl.elysee!.usure > 40 ? 'bad' : ''}>{Math.round(pl.elysee!.usure)}</b><span>Usure</span></>}</div></WhyKpi>
             </>
           );
         })()}
@@ -266,7 +268,7 @@ export default function Game() {
         <Suspense fallback={<div className="muted">Chargement…</div>}>
           {role === 'client' && netStatus !== 'connecté' && <div className="card hl" style={{ marginBottom: 12 }}>🔌 Connexion perdue avec l'autre appareil : reconnexion automatique en cours… Ta partie est gardée par l'hôte, rien n'est perdu.</div>}
           <FirstVisit tab={tab} />
-          {tab === 'accueil' && (el ? <Bureau /> : <Dashboard />)}
+          {tab === 'accueil' && (el ? <Bureau /> : <><OppositionPanel /><DuoPanel /><Dashboard /></>)}
           {tab === 'conseil' && <ConseilScreen />}
           {tab === 'reformes' && <ReformesScreen />}
           {tab === 'duo' && <Duo />}
@@ -277,21 +279,21 @@ export default function Game() {
           {tab === 'sondages' && <Polls />}
           {tab === 'campagne' && <Campaign />}
           {tab === 'parti' && <Party />}
-          {tab === 'gouv' && <Government />}
-          {tab === 'parlement' && <Parliament />}
+          {tab === 'gouv' && <><GouvPanel /><Government /></>}
+          {tab === 'parlement' && <><ParlementPanel /><Parliament /></>}
           {tab === 'monde' && <World />}
           {tab === 'perso' && <Character />}
           {tab === 'actu' && <News />}
           {tab === 'chat' && <Chat />}
-          {tab === 'presse' && <Presse />}
+          {tab === 'presse' && <><PressePanel /><Presse /></>}
           {tab === 'secrets' && <Secrets />}
-          {tab === 'equipe' && <Team />}
+          {tab === 'equipe' && <><CabinetPanel /><Team /></>}
           {tab === 'reseau' && <Reseau />}
           {tab === 'groupes' && <Groupes />}
-          {tab === 'francais' && <Francais />}
-          {tab === 'histoire' && <Histoire />}
+          {tab === 'francais' && <><PaysPanel /><Francais /></>}
+          {tab === 'histoire' && <><HistoirePanel /><Histoire /></>}
           {tab === 'primaire' && <Primaire />}
-          {tab === 'inter' && <International />}
+          {tab === 'inter' && <><MondePanel /><International /></>}
           {tab === 'options' && <Options />}
         </Suspense>
       </div>
@@ -302,6 +304,10 @@ export default function Game() {
       {!overlay && openEl?.ref?.tpl === '_rdv' && <RdvOverlay key={openEl.id} msg={openEl} onClose={() => setUI({ elyseeOpen: null })} />}
       {!overlay && openEl?.ref?.tpl === '_crise' && <CriseOverlay key={openEl.id} msg={openEl} onClose={() => setUI({ elyseeOpen: null })} />}
       {!overlay && openEl?.ref?.tpl === '_pmchoix' && <PmChoixOverlay key={openEl.id} msg={openEl} onClose={() => setUI({ elyseeOpen: null })} />}
+      {!overlay && openEl?.ref?.tpl === '_transition' && <TransitionOverlay key={openEl.id} msg={openEl} onClose={() => setUI({ elyseeOpen: null })} />}
+      {!overlay && openEl?.ref?.tpl === '_vote' && <VoteOverlay key={openEl.id} msg={openEl} onClose={() => setUI({ elyseeOpen: null })} />}
+      {!overlay && openEl?.ref?.tpl === '_barometre' && <BarometreOverlay key={openEl.id} msg={openEl} onClose={() => setUI({ elyseeOpen: null })} />}
+      <FloatFx />
       <Previously />
       <Tutorial />
       <DraftOverlay />

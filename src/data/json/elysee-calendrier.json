@@ -2,363 +2,2409 @@
   "_doc": "Le calendrier du président (src/engine/calendrier.ts) : les rendez-vous qui reviennent chaque année. date : [mois, jour]. urgent : la semaine s'arrête dessus. Sinon, il attend 4 jours puis l'absence est notée. Étapes : type choix (un seul choix), blocs (en choisir n), nego (3 manches pour décrocher des objectifs). Effets : ceux du mode Élysée, plus cap (le thème de l'année ou de la rentrée), poids (le poids de la France dans le monde), senat (la relation avec le Sénat), usure.",
   "rendezvous": [
     {
-      "id": "voeux_corps", "nom": "Les vœux aux corps constitués", "ico": "🎩", "date": [1, 8], "lieu": "Salle des fêtes de l'Élysée",
+      "id": "voeux_corps",
+      "nom": "Les vœux aux corps constitués",
+      "ico": "🎩",
+      "date": [
+        1,
+        8
+      ],
+      "lieu": "Salle des fêtes de l'Élysée",
       "intro": "Préfets, magistrats, militaires, présidents d'assemblée : tout l'État est là pour tes vœux. C'est le moment de donner le thème de l'année.",
       "etapes": [
-        { "type": "choix", "titre": "Le thème de l'année", "texte": "Pendant trois mois, toute l'action de l'État tournera autour de ce thème. Les arbitrages du Conseil des ministres sur ce sujet auront plus d'effet.", "special": "capAn",
+        {
+          "type": "choix",
+          "titre": "Le thème de l'année",
+          "texte": "Pendant trois mois, toute l'action de l'État tournera autour de ce thème. Les arbitrages du Conseil des ministres sur ce sujet auront plus d'effet.",
+          "special": "capAn",
           "choix": [
-            { "id": "securite", "label": "L'année de la sécurité", "cap": "securite", "fx": { "seg": { "retraites": 1 } } },
-            { "id": "pouvoir_achat", "label": "L'année du pouvoir d'achat", "cap": "pouvoir_achat", "fx": { "seg": { "employes": 1 } } },
-            { "id": "ecole", "label": "L'année de l'école", "cap": "ecole", "fx": { "lobby": { "parents": 2 } } },
-            { "id": "sante", "label": "L'année de la santé", "cap": "sante", "fx": { "lobby": { "medecins": 2 } } },
-            { "id": "ecologie", "label": "L'année du climat", "cap": "ecologie", "fx": { "seg": { "jeunes": 1 } } },
-            { "id": "travail", "label": "L'année du travail", "cap": "travail", "fx": { "lobby": { "medef": 2 } } }
-          ] }
+            {
+              "id": "securite",
+              "label": "L'année de la sécurité",
+              "cap": "securite",
+              "fx": {
+                "seg": {
+                  "retraites": 1
+                }
+              }
+            },
+            {
+              "id": "pouvoir_achat",
+              "label": "L'année du pouvoir d'achat",
+              "cap": "pouvoir_achat",
+              "fx": {
+                "seg": {
+                  "employes": 1
+                }
+              }
+            },
+            {
+              "id": "ecole",
+              "label": "L'année de l'école",
+              "cap": "ecole",
+              "fx": {
+                "lobby": {
+                  "parents": 2
+                }
+              }
+            },
+            {
+              "id": "sante",
+              "label": "L'année de la santé",
+              "cap": "sante",
+              "fx": {
+                "lobby": {
+                  "medecins": 2
+                }
+              }
+            },
+            {
+              "id": "ecologie",
+              "label": "L'année du climat",
+              "cap": "ecologie",
+              "fx": {
+                "seg": {
+                  "jeunes": 1
+                }
+              }
+            },
+            {
+              "id": "travail",
+              "label": "L'année du travail",
+              "cap": "travail",
+              "fx": {
+                "lobby": {
+                  "medef": 2
+                }
+              }
+            }
+          ]
+        }
       ],
-      "absent": { "texte": "Tu n'as pas fait de vœux aux corps constitués. On le remarque.", "fx": { "cred": -0.5 } }
+      "absent": {
+        "texte": "Tu n'as pas fait de vœux aux corps constitués. On le remarque.",
+        "fx": {
+          "cred": -0.5
+        }
+      }
     },
     {
-      "id": "salon_agri", "nom": "Le Salon de l'agriculture", "ico": "🐄", "date": [2, 24], "lieu": "Porte de Versailles, Paris", "urgent": true, "special": "salon",
+      "id": "salon_agri",
+      "nom": "Le Salon de l'agriculture",
+      "ico": "🐄",
+      "date": [
+        2,
+        24
+      ],
+      "lieu": "Porte de Versailles, Paris",
+      "urgent": true,
+      "special": "salon",
       "intro": "Le rendez-vous le plus dangereux de l'année. Des allées pleines de vaches, d'éleveurs et de caméras. Chaque stand peut faire ta journée… ou la défaire.",
       "etapes": [
-        { "type": "choix", "titre": "Stand 1 · Les éleveurs laitiers", "texte": "Un éleveur t'attend, les bras croisés : « Le lait ne se vend pas assez cher. On travaille à perte. »",
+        {
+          "type": "choix",
+          "titre": "Stand 1 · Les éleveurs laitiers",
+          "texte": "Un éleveur t'attend, les bras croisés : « Le lait ne se vend pas assez cher. On travaille à perte. »",
           "choix": [
-            { "id": "long", "label": "Rester longtemps, l'écouter vraiment", "fx": { "fatigue": 4, "seg": { "agriculteurs": 2 } } },
-            { "id": "gouter", "label": "Goûter le fromage devant les caméras", "fx": { "symp": 0.5 } },
-            { "id": "vite", "label": "Serrer quelques mains et passer", "fx": { "seg": { "agriculteurs": -1 } } }
-          ] },
-        { "type": "choix", "titre": "Stand 2 · Les jeunes agriculteurs", "texte": "Une jeune céréalière : « Je ne trouve pas de terres, et les banques ne me prêtent pas. Vous allez faire quoi ? »",
+            {
+              "id": "long",
+              "label": "Rester longtemps, l'écouter vraiment",
+              "fx": {
+                "fatigue": 4,
+                "seg": {
+                  "agriculteurs": 2
+                }
+              }
+            },
+            {
+              "id": "gouter",
+              "label": "Goûter le fromage devant les caméras",
+              "fx": {
+                "symp": 0.5
+              }
+            },
+            {
+              "id": "vite",
+              "label": "Serrer quelques mains et passer",
+              "fx": {
+                "seg": {
+                  "agriculteurs": -1
+                }
+              }
+            }
+          ]
+        },
+        {
+          "type": "choix",
+          "titre": "Stand 2 · Les jeunes agriculteurs",
+          "texte": "Une jeune céréalière : « Je ne trouve pas de terres, et les banques ne me prêtent pas. Vous allez faire quoi ? »",
           "choix": [
-            { "id": "long", "label": "Promettre une aide à l'installation", "fx": { "fatigue": 3, "seg": { "agriculteurs": 2, "jeunes": 1 }, "deficit": 0.01 } },
-            { "id": "gouter", "label": "Un selfie et un mot gentil", "fx": { "seg": { "jeunes": 1 } } },
-            { "id": "vite", "label": "Renvoyer vers le ministre", "fx": { "seg": { "agriculteurs": -1 } } }
-          ] },
-        { "type": "choix", "titre": "Stand 3 · Les agriculteurs en colère", "texte": "Plus loin, un stand couvert de banderoles. Des sifflets montent déjà. Ton service de sécurité te propose de faire un détour.",
+            {
+              "id": "long",
+              "label": "Promettre une aide à l'installation",
+              "fx": {
+                "fatigue": 3,
+                "seg": {
+                  "agriculteurs": 2,
+                  "jeunes": 1
+                },
+                "deficit": 0.01
+              }
+            },
+            {
+              "id": "gouter",
+              "label": "Un selfie et un mot gentil",
+              "fx": {
+                "seg": {
+                  "jeunes": 1
+                }
+              }
+            },
+            {
+              "id": "vite",
+              "label": "Renvoyer vers le ministre",
+              "fx": {
+                "seg": {
+                  "agriculteurs": -1
+                }
+              }
+            }
+          ]
+        },
+        {
+          "type": "choix",
+          "titre": "Stand 3 · Les agriculteurs en colère",
+          "texte": "Plus loin, un stand couvert de banderoles. Des sifflets montent déjà. Ton service de sécurité te propose de faire un détour.",
           "choix": [
-            { "id": "long", "label": "Y aller, et encaisser la colère en face", "fx": { "fatigue": 5, "seg": { "agriculteurs": 3 }, "cred": 1 } },
-            { "id": "eviter", "label": "Faire le détour", "fx": {}, "risque": { "chance": 0.45, "fx": { "approval": -1, "seg": { "agriculteurs": -3 } }, "texte": "Ils te rattrapent dans une allée. La scène tendue tourne en boucle sur les chaînes info." } },
-            { "id": "vite", "label": "Leur envoyer le ministre de l'Agriculture", "fx": { "seg": { "agriculteurs": -2 } } }
-          ] },
-        { "type": "choix", "titre": "Stand 4 · Les régions", "texte": "Le stand des produits régionaux : charcuterie, vins, huîtres. Les photographes se pressent.",
+            {
+              "id": "long",
+              "label": "Y aller, et encaisser la colère en face",
+              "fx": {
+                "fatigue": 5,
+                "seg": {
+                  "agriculteurs": 3
+                },
+                "cred": 1
+              }
+            },
+            {
+              "id": "eviter",
+              "label": "Faire le détour",
+              "fx": {},
+              "risque": {
+                "chance": 0.45,
+                "fx": {
+                  "approval": -1,
+                  "seg": {
+                    "agriculteurs": -3
+                  }
+                },
+                "texte": "Ils te rattrapent dans une allée. La scène tendue tourne en boucle sur les chaînes info."
+              }
+            },
+            {
+              "id": "vite",
+              "label": "Leur envoyer le ministre de l'Agriculture",
+              "fx": {
+                "seg": {
+                  "agriculteurs": -2
+                }
+              }
+            }
+          ]
+        },
+        {
+          "type": "choix",
+          "titre": "Stand 4 · Les régions",
+          "texte": "Le stand des produits régionaux : charcuterie, vins, huîtres. Les photographes se pressent.",
           "choix": [
-            { "id": "long", "label": "Faire le tour de toutes les régions (trois heures de plus)", "fx": { "fatigue": 6, "seg": { "agriculteurs": 1, "retraites": 1 } } },
-            { "id": "gouter", "label": "Trinquer avec les vignerons", "fx": { "symp": 0.5 } },
-            { "id": "vite", "label": "Repartir, l'agenda est chargé", "fx": {} }
-          ] }
+            {
+              "id": "long",
+              "label": "Faire le tour de toutes les régions (trois heures de plus)",
+              "fx": {
+                "fatigue": 6,
+                "seg": {
+                  "agriculteurs": 1,
+                  "retraites": 1
+                }
+              }
+            },
+            {
+              "id": "gouter",
+              "label": "Trinquer avec les vignerons",
+              "fx": {
+                "symp": 0.5
+              }
+            },
+            {
+              "id": "vite",
+              "label": "Repartir, l'agenda est chargé",
+              "fx": {}
+            }
+          ]
+        }
       ],
-      "absent": { "texte": "Tu n'es pas allé·e au Salon de l'agriculture. Les éleveurs ne te le pardonnent pas.", "fx": { "seg": { "agriculteurs": -4 }, "lobby": { "fnsea": -6 } } }
+      "absent": {
+        "texte": "Tu n'es pas allé·e au Salon de l'agriculture. Les éleveurs ne te le pardonnent pas.",
+        "fx": {
+          "seg": {
+            "agriculteurs": -4
+          },
+          "lobby": {
+            "fnsea": -6
+          }
+        }
+      }
     },
     {
-      "id": "ce_printemps", "nom": "Le Conseil européen de printemps", "ico": "🇪🇺", "date": [3, 20], "lieu": "Bruxelles", "urgent": true,
+      "id": "ce_printemps",
+      "nom": "Le Conseil européen de printemps",
+      "ico": "🇪🇺",
+      "date": [
+        3,
+        20
+      ],
+      "lieu": "Bruxelles",
+      "urgent": true,
       "intro": "Les vingt-sept chefs d'État et de gouvernement se retrouvent à Bruxelles. Sur la table : le budget agricole, la défense et les règles de déficit.",
       "etapes": [
-        { "type": "nego", "titre": "La négociation", "texte": "Tu as trois objectifs. À chaque manche, choisis ta tactique. Ton poids dans le monde et tes relations comptent.",
-          "objectifs": ["Garder le budget agricole", "Des fonds européens pour la défense", "Éviter une nouvelle règle de déficit"],
-          "gain": { "poids": 1, "approval": 0.5 },
+        {
+          "type": "nego",
+          "titre": "La négociation",
+          "texte": "Tu as trois objectifs. À chaque manche, choisis ta tactique. Ton poids dans le monde et tes relations comptent.",
+          "objectifs": [
+            "Garder le budget agricole",
+            "Des fonds européens pour la défense",
+            "Éviter une nouvelle règle de déficit"
+          ],
+          "gain": {
+            "poids": 1,
+            "approval": 0.5
+          },
           "manches": [
-            { "titre": "Manche 1 · les alliances", "choix": [
-              { "id": "sud", "label": "S'allier avec l'Italie et l'Espagne sur l'agriculture", "obj": 0, "chance": 0.7, "fx": { "rel": { "380": 4, "724": 4 } } },
-              { "id": "de", "label": "Proposer un pacte à l'Allemagne sur la défense", "obj": 1, "chance": 0.55, "fx": { "rel": { "276": 4 } } },
-              { "id": "est", "label": "Rallier la Pologne et les pays de l'Est", "obj": 1, "chance": 0.5, "fx": { "rel": { "616": 5 } } }
-            ] },
-            { "titre": "Manche 2 · les concessions", "choix": [
-              { "id": "elargir", "label": "Lâcher du lest sur l'élargissement", "obj": 2, "chance": 0.55, "fx": { "rel": { "804": -3 } } },
-              { "id": "agri", "label": "Céder un peu sur les normes agricoles", "obj": 1, "chance": 0.6, "fx": { "seg": { "agriculteurs": -1 } } },
-              { "id": "rien", "label": "Ne rien lâcher", "obj": 0, "chance": 0.4, "fx": {} }
-            ] },
-            { "titre": "Manche 3 · la nuit des négociations", "choix": [
-              { "id": "nuit", "label": "Tenir jusqu'à 5 heures du matin", "obj": 2, "chance": 0.6, "fx": { "fatigue": 6 } },
-              { "id": "menace", "label": "Menacer de bloquer le sommet", "obj": 0, "chance": 0.5, "fx": { "rel": { "276": -4 } } },
-              { "id": "accord", "label": "Accepter le compromis de minuit", "obj": 1, "chance": 0.5, "fx": {} }
-            ] }
-          ] }
+            {
+              "titre": "Manche 1 · les alliances",
+              "choix": [
+                {
+                  "id": "sud",
+                  "label": "S'allier avec l'Italie et l'Espagne sur l'agriculture",
+                  "obj": 0,
+                  "chance": 0.7,
+                  "fx": {
+                    "rel": {
+                      "380": 4,
+                      "724": 4
+                    }
+                  }
+                },
+                {
+                  "id": "de",
+                  "label": "Proposer un pacte à l'Allemagne sur la défense",
+                  "obj": 1,
+                  "chance": 0.55,
+                  "fx": {
+                    "rel": {
+                      "276": 4
+                    }
+                  }
+                },
+                {
+                  "id": "est",
+                  "label": "Rallier la Pologne et les pays de l'Est",
+                  "obj": 1,
+                  "chance": 0.5,
+                  "fx": {
+                    "rel": {
+                      "616": 5
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "titre": "Manche 2 · les concessions",
+              "choix": [
+                {
+                  "id": "elargir",
+                  "label": "Lâcher du lest sur l'élargissement",
+                  "obj": 2,
+                  "chance": 0.55,
+                  "fx": {
+                    "rel": {
+                      "804": -3
+                    }
+                  }
+                },
+                {
+                  "id": "agri",
+                  "label": "Céder un peu sur les normes agricoles",
+                  "obj": 1,
+                  "chance": 0.6,
+                  "fx": {
+                    "seg": {
+                      "agriculteurs": -1
+                    }
+                  }
+                },
+                {
+                  "id": "rien",
+                  "label": "Ne rien lâcher",
+                  "obj": 0,
+                  "chance": 0.4,
+                  "fx": {}
+                }
+              ]
+            },
+            {
+              "titre": "Manche 3 · la nuit des négociations",
+              "choix": [
+                {
+                  "id": "nuit",
+                  "label": "Tenir jusqu'à 5 heures du matin",
+                  "obj": 2,
+                  "chance": 0.6,
+                  "fx": {
+                    "fatigue": 6
+                  }
+                },
+                {
+                  "id": "menace",
+                  "label": "Menacer de bloquer le sommet",
+                  "obj": 0,
+                  "chance": 0.5,
+                  "fx": {
+                    "rel": {
+                      "276": -4
+                    }
+                  }
+                },
+                {
+                  "id": "accord",
+                  "label": "Accepter le compromis de minuit",
+                  "obj": 1,
+                  "chance": 0.5,
+                  "fx": {}
+                }
+              ]
+            }
+          ]
+        }
       ],
-      "absent": { "texte": "Tu as envoyé ton ministre au Conseil européen. La France n'a rien obtenu.", "fx": { "poids": -3 } }
+      "absent": {
+        "texte": "Tu as envoyé ton ministre au Conseil européen. La France n'a rien obtenu.",
+        "fx": {
+          "poids": -3
+        }
+      }
     },
     {
-      "id": "stabilite", "nom": "Le programme de stabilité", "ico": "📈", "date": [4, 15], "lieu": "Bercy",
+      "id": "stabilite",
+      "nom": "Le programme de stabilité",
+      "ico": "📈",
+      "date": [
+        4,
+        15
+      ],
+      "lieu": "Bercy",
       "intro": "Chaque printemps, la France envoie à Bruxelles sa trajectoire pour les finances publiques. Le ministre de l'Économie attend ton arbitrage.",
       "etapes": [
-        { "type": "choix", "titre": "Quelle trajectoire ?", "texte": "Sérieux budgétaire ou relance de l'activité : les marchés, Bruxelles et les Français regardent.",
+        {
+          "type": "choix",
+          "titre": "Quelle trajectoire ?",
+          "texte": "Sérieux budgétaire ou relance de l'activité : les marchés, Bruxelles et les Français regardent.",
           "choix": [
-            { "id": "serieux", "label": "Le sérieux : réduire le déficit coûte que coûte", "fx": { "deficit": -0.2, "growth": -0.05, "approval": -1, "rel": { "276": 4 }, "poids": 1 } },
-            { "id": "milieu", "label": "Entre les deux : réduire doucement", "fx": { "deficit": -0.05 } },
-            { "id": "relance", "label": "La relance : on investit, on verra plus tard", "fx": { "deficit": 0.2, "growth": 0.08, "approval": 1, "rel": { "276": -4 } } }
-          ] }
+            {
+              "id": "serieux",
+              "label": "Le sérieux : réduire le déficit coûte que coûte",
+              "fx": {
+                "deficit": -0.2,
+                "growth": -0.05,
+                "approval": -1,
+                "rel": {
+                  "276": 4
+                },
+                "poids": 1
+              }
+            },
+            {
+              "id": "milieu",
+              "label": "Entre les deux : réduire doucement",
+              "fx": {
+                "deficit": -0.05
+              }
+            },
+            {
+              "id": "relance",
+              "label": "La relance : on investit, on verra plus tard",
+              "fx": {
+                "deficit": 0.2,
+                "growth": 0.08,
+                "approval": 1,
+                "rel": {
+                  "276": -4
+                }
+              }
+            }
+          ]
+        }
       ],
-      "absent": { "texte": "Bercy a envoyé une trajectoire sans ton avis : la plus prudente.", "fx": { "deficit": -0.05 } }
+      "absent": {
+        "texte": "Bercy a envoyé une trajectoire sans ton avis : la plus prudente.",
+        "fx": {
+          "deficit": -0.05
+        }
+      }
     },
     {
-      "id": "huit_mai", "nom": "La commémoration du 8 mai 1945", "ico": "🕊️", "date": [5, 8], "lieu": "Arc de Triomphe", "minJour": 30,
+      "id": "huit_mai",
+      "nom": "La commémoration du 8 mai 1945",
+      "ico": "🕊️",
+      "date": [
+        5,
+        8
+      ],
+      "lieu": "Arc de Triomphe",
+      "minJour": 30,
       "intro": "Sous l'Arc de Triomphe, devant la tombe du Soldat inconnu, tu prononces le discours de la victoire de 1945.",
       "etapes": [
-        { "type": "blocs", "n": 2, "titre": "Ton discours", "texte": "Choisis deux idées fortes.",
+        {
+          "type": "blocs",
+          "n": 2,
+          "titre": "Ton discours",
+          "texte": "Choisis deux idées fortes.",
           "choix": [
-            { "id": "paix", "label": "La paix, fragile, qu'il faut défendre", "fx": { "approval": 0.5 } },
-            { "id": "europe", "label": "L'Europe, née de cette guerre", "fx": { "rel": { "276": 3 }, "seg": { "cadres": 1 } } },
-            { "id": "resistance", "label": "L'hommage aux résistants", "fx": { "seg": { "retraites": 1 } } },
-            { "id": "jeunesse", "label": "La mémoire transmise aux jeunes", "fx": { "seg": { "jeunes": 1 } } }
-          ] }
+            {
+              "id": "paix",
+              "label": "La paix, fragile, qu'il faut défendre",
+              "fx": {
+                "approval": 0.5
+              }
+            },
+            {
+              "id": "europe",
+              "label": "L'Europe, née de cette guerre",
+              "fx": {
+                "rel": {
+                  "276": 3
+                },
+                "seg": {
+                  "cadres": 1
+                }
+              }
+            },
+            {
+              "id": "resistance",
+              "label": "L'hommage aux résistants",
+              "fx": {
+                "seg": {
+                  "retraites": 1
+                }
+              }
+            },
+            {
+              "id": "jeunesse",
+              "label": "La mémoire transmise aux jeunes",
+              "fx": {
+                "seg": {
+                  "jeunes": 1
+                }
+              }
+            }
+          ]
+        }
       ],
-      "absent": { "texte": "Ton absence à la cérémonie du 8 mai fait polémique.", "fx": { "seg": { "retraites": -2 } } }
+      "absent": {
+        "texte": "Ton absence à la cérémonie du 8 mai fait polémique.",
+        "fx": {
+          "seg": {
+            "retraites": -2
+          }
+        }
+      }
     },
     {
-      "id": "g7", "nom": "Le sommet du G7", "ico": "🌐", "date": [6, 13], "lieu": "Un grand hôtel au bord d'un lac", "urgent": true, "special": "photo",
+      "id": "g7",
+      "nom": "Le sommet du G7",
+      "ico": "🌐",
+      "date": [
+        6,
+        13
+      ],
+      "lieu": "Un grand hôtel au bord d'un lac",
+      "urgent": true,
+      "special": "photo",
       "intro": "Les sept grandes démocraties industrielles se retrouvent pour deux jours. À la fin, il y a la photo de famille : ta place dépend de ton poids dans le monde.",
       "etapes": [
-        { "type": "nego", "titre": "Le sommet", "texte": "Trois objectifs pour la France. Chaque manche, choisis ta tactique.",
-          "objectifs": ["Une taxe mondiale sur les géants du numérique", "Un fonds pour l'Afrique", "Un front commun sur l'Ukraine"],
-          "gain": { "poids": 1.5, "approval": 0.5 },
+        {
+          "type": "nego",
+          "titre": "Le sommet",
+          "texte": "Trois objectifs pour la France. Chaque manche, choisis ta tactique.",
+          "objectifs": [
+            "Une taxe mondiale sur les géants du numérique",
+            "Un fonds pour l'Afrique",
+            "Un front commun sur l'Ukraine"
+          ],
+          "gain": {
+            "poids": 1.5,
+            "approval": 0.5
+          },
           "manches": [
-            { "titre": "Manche 1 · le dîner des chefs", "choix": [
-              { "id": "us", "label": "Te placer à côté du président américain", "obj": 2, "chance": 0.55, "fx": { "rel": { "840": 4 } } },
-              { "id": "eu", "label": "Faire bloc avec les Européens", "obj": 0, "chance": 0.55, "fx": { "rel": { "276": 3, "380": 3 } } },
-              { "id": "jp", "label": "Convaincre le Japon et le Canada", "obj": 1, "chance": 0.6, "fx": { "rel": { "392": 4, "124": 4 } } }
-            ] },
-            { "titre": "Manche 2 · les sherpas", "choix": [
-              { "id": "texte", "label": "Proposer toi-même le texte final", "obj": 0, "chance": 0.5, "fx": {} },
-              { "id": "concession", "label": "Céder sur le commerce agricole", "obj": 1, "chance": 0.65, "fx": { "seg": { "agriculteurs": -1 } } },
-              { "id": "ferme", "label": "Rester ferme sur tout", "obj": 2, "chance": 0.45, "fx": {} }
-            ] },
-            { "titre": "Manche 3 · le communiqué", "choix": [
-              { "id": "nuit", "label": "Négocier chaque virgule toute la nuit", "obj": 0, "chance": 0.55, "fx": { "fatigue": 5 } },
-              { "id": "ukraine", "label": "Mettre l'Ukraine au premier plan", "obj": 2, "chance": 0.6, "fx": { "rel": { "804": 6 } } },
-              { "id": "afrique", "label": "Inviter des dirigeants africains à la dernière séance", "obj": 1, "chance": 0.6, "fx": {} }
-            ] }
-          ] }
+            {
+              "titre": "Manche 1 · le dîner des chefs",
+              "choix": [
+                {
+                  "id": "us",
+                  "label": "Te placer à côté du président américain",
+                  "obj": 2,
+                  "chance": 0.55,
+                  "fx": {
+                    "rel": {
+                      "840": 4
+                    }
+                  }
+                },
+                {
+                  "id": "eu",
+                  "label": "Faire bloc avec les Européens",
+                  "obj": 0,
+                  "chance": 0.55,
+                  "fx": {
+                    "rel": {
+                      "276": 3,
+                      "380": 3
+                    }
+                  }
+                },
+                {
+                  "id": "jp",
+                  "label": "Convaincre le Japon et le Canada",
+                  "obj": 1,
+                  "chance": 0.6,
+                  "fx": {
+                    "rel": {
+                      "392": 4,
+                      "124": 4
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "titre": "Manche 2 · les sherpas",
+              "choix": [
+                {
+                  "id": "texte",
+                  "label": "Proposer toi-même le texte final",
+                  "obj": 0,
+                  "chance": 0.5,
+                  "fx": {}
+                },
+                {
+                  "id": "concession",
+                  "label": "Céder sur le commerce agricole",
+                  "obj": 1,
+                  "chance": 0.65,
+                  "fx": {
+                    "seg": {
+                      "agriculteurs": -1
+                    }
+                  }
+                },
+                {
+                  "id": "ferme",
+                  "label": "Rester ferme sur tout",
+                  "obj": 2,
+                  "chance": 0.45,
+                  "fx": {}
+                }
+              ]
+            },
+            {
+              "titre": "Manche 3 · le communiqué",
+              "choix": [
+                {
+                  "id": "nuit",
+                  "label": "Négocier chaque virgule toute la nuit",
+                  "obj": 0,
+                  "chance": 0.55,
+                  "fx": {
+                    "fatigue": 5
+                  }
+                },
+                {
+                  "id": "ukraine",
+                  "label": "Mettre l'Ukraine au premier plan",
+                  "obj": 2,
+                  "chance": 0.6,
+                  "fx": {
+                    "rel": {
+                      "804": 6
+                    }
+                  }
+                },
+                {
+                  "id": "afrique",
+                  "label": "Inviter des dirigeants africains à la dernière séance",
+                  "obj": 1,
+                  "chance": 0.6,
+                  "fx": {}
+                }
+              ]
+            }
+          ]
+        }
       ],
-      "absent": { "texte": "Tu as manqué le G7. La photo de famille se fait sans la France.", "fx": { "poids": -4 } }
+      "absent": {
+        "texte": "Tu as manqué le G7. La photo de famille se fait sans la France.",
+        "fx": {
+          "poids": -4
+        }
+      }
     },
     {
-      "id": "otan", "nom": "Le sommet de l'OTAN", "ico": "🛡️", "date": [7, 8], "lieu": "Bruxelles",
+      "id": "otan",
+      "nom": "Le sommet de l'OTAN",
+      "ico": "🛡️",
+      "date": [
+        7,
+        8
+      ],
+      "lieu": "Bruxelles",
       "intro": "Les Américains exigent que chaque allié dépense beaucoup plus pour sa défense. Ils attendent ta réponse.",
       "etapes": [
-        { "type": "choix", "titre": "Ta position", "texte": "La France a déjà une armée solide, mais les alliés veulent un effort supplémentaire.",
+        {
+          "type": "choix",
+          "titre": "Ta position",
+          "texte": "La France a déjà une armée solide, mais les alliés veulent un effort supplémentaire.",
           "choix": [
-            { "id": "oui", "label": "Accepter : la défense passera à 3 % du PIB", "fx": { "deficit": 0.15, "rel": { "840": 8, "804": 4 }, "poids": 3, "seg": { "jeunes": -1 } } },
-            { "id": "europe", "label": "Oui, mais pour une défense européenne", "fx": { "deficit": 0.08, "rel": { "276": 4, "840": 2 }, "poids": 2 } },
-            { "id": "non", "label": "Refuser : la France décide seule de son budget", "fx": { "rel": { "840": -8 }, "poids": -1, "seg": { "ouvriers": 1 } } }
-          ] }
+            {
+              "id": "oui",
+              "label": "Accepter : la défense passera à 3 % du PIB",
+              "fx": {
+                "deficit": 0.15,
+                "rel": {
+                  "840": 8,
+                  "804": 4
+                },
+                "poids": 3,
+                "seg": {
+                  "jeunes": -1
+                }
+              }
+            },
+            {
+              "id": "europe",
+              "label": "Oui, mais pour une défense européenne",
+              "fx": {
+                "deficit": 0.08,
+                "rel": {
+                  "276": 4,
+                  "840": 2
+                },
+                "poids": 2
+              }
+            },
+            {
+              "id": "non",
+              "label": "Refuser : la France décide seule de son budget",
+              "fx": {
+                "rel": {
+                  "840": -8
+                },
+                "poids": -1,
+                "seg": {
+                  "ouvriers": 1
+                }
+              }
+            }
+          ]
+        }
       ],
-      "absent": { "texte": "Ton absence au sommet de l'OTAN est mal vue chez les alliés.", "fx": { "rel": { "840": -5 }, "poids": -2 } }
+      "absent": {
+        "texte": "Ton absence au sommet de l'OTAN est mal vue chez les alliés.",
+        "fx": {
+          "rel": {
+            "840": -5
+          },
+          "poids": -2
+        }
+      }
     },
     {
-      "id": "quatorze", "nom": "Le 14 juillet", "ico": "🎆", "date": [7, 14], "lieu": "Les Champs-Élysées, puis l'Élysée", "urgent": true, "minJour": 20,
+      "id": "quatorze",
+      "nom": "Le 14 juillet",
+      "ico": "🎆",
+      "date": [
+        7,
+        14
+      ],
+      "lieu": "Les Champs-Élysées, puis l'Élysée",
+      "urgent": true,
+      "minJour": 20,
       "intro": "La fête nationale. Trois grands moments : le défilé, l'interview de 13 heures, la garden-party. Un grand moment de stature.",
       "etapes": [
-        { "type": "choix", "titre": "Le défilé · l'invité d'honneur", "texte": "Chaque année, un pays est invité à défiler sur les Champs-Élysées avec ses soldats.",
+        {
+          "type": "choix",
+          "titre": "Le défilé · l'invité d'honneur",
+          "texte": "Chaque année, un pays est invité à défiler sur les Champs-Élysées avec ses soldats.",
           "choix": [
-            { "id": "allemagne", "label": "L'Allemagne : le couple franco-allemand", "fx": { "rel": { "276": 15 }, "poids": 1 } },
-            { "id": "inde", "label": "L'Inde : le grand partenaire d'Asie", "fx": { "rel": { "356": 15 }, "poids": 2 } },
-            { "id": "ukraine", "label": "L'Ukraine : un symbole fort", "fx": { "rel": { "804": 15, "643": -8 }, "poids": 1 } },
-            { "id": "usa", "label": "Les États-Unis : l'allié historique", "fx": { "rel": { "840": 15 } } }
-          ] },
-        { "type": "choix", "titre": "L'interview de 13 heures", "texte": "Les deux grandes chaînes t'attendent dans les jardins. Ou pas : certains présidents ont supprimé l'exercice.",
+            {
+              "id": "allemagne",
+              "label": "L'Allemagne : le couple franco-allemand",
+              "fx": {
+                "rel": {
+                  "276": 15
+                },
+                "poids": 1
+              }
+            },
+            {
+              "id": "inde",
+              "label": "L'Inde : le grand partenaire d'Asie",
+              "fx": {
+                "rel": {
+                  "356": 15
+                },
+                "poids": 2
+              }
+            },
+            {
+              "id": "ukraine",
+              "label": "L'Ukraine : un symbole fort",
+              "fx": {
+                "rel": {
+                  "804": 15,
+                  "643": -8
+                },
+                "poids": 1
+              }
+            },
+            {
+              "id": "usa",
+              "label": "Les États-Unis : l'allié historique",
+              "fx": {
+                "rel": {
+                  "840": 15
+                }
+              }
+            }
+          ]
+        },
+        {
+          "type": "choix",
+          "titre": "L'interview de 13 heures",
+          "texte": "Les deux grandes chaînes t'attendent dans les jardins. Ou pas : certains présidents ont supprimé l'exercice.",
           "choix": [
-            { "id": "franc", "label": "Répondre franchement, même sur les sujets qui fâchent", "fx": { "cred": 1, "approval": 1 } },
-            { "id": "cap", "label": "Dérouler ton cap, sans te laisser déstabiliser", "fx": { "approval": 0.5 } },
-            { "id": "refus", "label": "Refuser l'exercice : la parole présidentielle doit être rare", "fx": { "symp": -0.5 } }
-          ] },
-        { "type": "choix", "titre": "La garden-party", "texte": "Qui invites-tu en priorité dans les jardins de l'Élysée ?",
+            {
+              "id": "franc",
+              "label": "Répondre franchement, même sur les sujets qui fâchent",
+              "fx": {
+                "cred": 1,
+                "approval": 1
+              }
+            },
+            {
+              "id": "cap",
+              "label": "Dérouler ton cap, sans te laisser déstabiliser",
+              "fx": {
+                "approval": 0.5
+              }
+            },
+            {
+              "id": "refus",
+              "label": "Refuser l'exercice : la parole présidentielle doit être rare",
+              "fx": {
+                "symp": -0.5
+              }
+            }
+          ]
+        },
+        {
+          "type": "choix",
+          "titre": "La garden-party",
+          "texte": "Qui invites-tu en priorité dans les jardins de l'Élysée ?",
           "choix": [
-            { "id": "soignants", "label": "Les soignants", "fx": { "seg": { "employes": 2 }, "lobby": { "medecins": 3 } } },
-            { "id": "sportifs", "label": "Les sportifs et les bénévoles", "fx": { "seg": { "jeunes": 2 } } },
-            { "id": "militaires", "label": "Les militaires et les pompiers", "fx": { "seg": { "retraites": 2 } } },
-            { "id": "inconnus", "label": "Des Français tirés au sort", "fx": { "seg": { "ouvriers": 1, "employes": 1 }, "symp": 0.5 } }
-          ] }
+            {
+              "id": "soignants",
+              "label": "Les soignants",
+              "fx": {
+                "seg": {
+                  "employes": 2
+                },
+                "lobby": {
+                  "medecins": 3
+                }
+              }
+            },
+            {
+              "id": "sportifs",
+              "label": "Les sportifs et les bénévoles",
+              "fx": {
+                "seg": {
+                  "jeunes": 2
+                }
+              }
+            },
+            {
+              "id": "militaires",
+              "label": "Les militaires et les pompiers",
+              "fx": {
+                "seg": {
+                  "retraites": 2
+                }
+              }
+            },
+            {
+              "id": "inconnus",
+              "label": "Des Français tirés au sort",
+              "fx": {
+                "seg": {
+                  "ouvriers": 1,
+                  "employes": 1
+                },
+                "symp": 0.5
+              }
+            }
+          ]
+        }
       ],
-      "absent": { "texte": "Un 14 juillet sans le président : du jamais vu.", "fx": { "approval": -3 } }
+      "absent": {
+        "texte": "Un 14 juillet sans le président : du jamais vu.",
+        "fx": {
+          "approval": -3
+        }
+      }
     },
     {
-      "id": "vacances", "nom": "Les vacances d'été", "ico": "🏖️", "date": [8, 1], "lieu": "Le fort de Brégançon", "special": "vacances",
-      "intro": "Le mois d'août. Le fort de Brégançon t'attend, face à la mer. Mais une crise en août, c'est un piège classique.",
+      "id": "vacances",
+      "nom": "Les vacances d'été",
+      "ico": "🏖️",
+      "date": [
+        8,
+        1
+      ],
+      "lieu": "Le fort de Brégançon",
+      "special": "vacances",
+      "intro": "Le mois d'août. Le fort de Brégançon t'attend, face à la mer. Se reposer fait du bien au mandat… mais une crise en août, c'est un piège classique.",
       "etapes": [
-        { "type": "choix", "titre": "Tes vacances", "texte": "Combien de temps pars-tu ?",
+        {
+          "type": "choix",
+          "titre": "Tes vacances",
+          "texte": "Combien de temps pars-tu ?",
           "choix": [
-            { "id": "partir", "label": "Trois semaines à Brégançon", "fx": { "fatigue": -50 } },
-            { "id": "court", "label": "Une petite semaine, et retour à Paris", "fx": { "fatigue": -20 } },
-            { "id": "rester", "label": "Rester à l'Élysée tout l'été", "fx": { "fatigue": 5, "cred": 0.5 } }
-          ] }
+            {
+              "id": "partir",
+              "label": "Trois semaines à Brégançon",
+              "fx": {
+                "usure": -3
+              }
+            },
+            {
+              "id": "court",
+              "label": "Une petite semaine, et retour à Paris",
+              "fx": {
+                "usure": -1
+              }
+            },
+            {
+              "id": "rester",
+              "label": "Rester à l'Élysée tout l'été",
+              "fx": {
+                "cred": 0.5,
+                "usure": 1
+              }
+            }
+          ]
+        }
       ],
-      "absent": { "texte": "Tu restes à l'Élysée tout l'été, sans vraies vacances.", "fx": { "fatigue": 5 } }
+      "absent": {
+        "texte": "Tu restes à l'Élysée tout l'été, sans vraies vacances.",
+        "fx": {
+          "usure": 1
+        }
+      }
     },
     {
-      "id": "rentree", "nom": "Le Conseil des ministres de rentrée", "ico": "🍂", "date": [8, 26], "lieu": "Salon Murat",
+      "id": "rentree",
+      "nom": "Le Conseil des ministres de rentrée",
+      "ico": "🍂",
+      "date": [
+        8,
+        26
+      ],
+      "lieu": "Salon Murat",
       "intro": "Fin août, tout le gouvernement revient de vacances. C'est toi qui fixes le cap de la rentrée.",
       "etapes": [
-        { "type": "choix", "titre": "Le cap de la rentrée", "texte": "Pendant deux mois, ce thème passera en priorité.", "special": "capRentree",
+        {
+          "type": "choix",
+          "titre": "Le cap de la rentrée",
+          "texte": "Pendant deux mois, ce thème passera en priorité.",
+          "special": "capRentree",
           "choix": [
-            { "id": "pouvoir_achat", "label": "Le pouvoir d'achat avant tout", "cap": "pouvoir_achat", "fx": {} },
-            { "id": "securite", "label": "L'ordre et la sécurité", "cap": "securite", "fx": {} },
-            { "id": "ecole", "label": "La rentrée scolaire et l'école", "cap": "ecole", "fx": {} },
-            { "id": "travail", "label": "Le travail et l'emploi", "cap": "travail", "fx": {} }
-          ] }
+            {
+              "id": "pouvoir_achat",
+              "label": "Le pouvoir d'achat avant tout",
+              "cap": "pouvoir_achat",
+              "fx": {}
+            },
+            {
+              "id": "securite",
+              "label": "L'ordre et la sécurité",
+              "cap": "securite",
+              "fx": {}
+            },
+            {
+              "id": "ecole",
+              "label": "La rentrée scolaire et l'école",
+              "cap": "ecole",
+              "fx": {}
+            },
+            {
+              "id": "travail",
+              "label": "Le travail et l'emploi",
+              "cap": "travail",
+              "fx": {}
+            }
+          ]
+        }
       ],
-      "absent": { "texte": "Pas de cap de rentrée : chaque ministre fait sa propre communication.", "fx": {} }
+      "absent": {
+        "texte": "Pas de cap de rentrée : chaque ministre fait sa propre communication.",
+        "fx": {}
+      }
     },
     {
-      "id": "onu", "nom": "L'Assemblée générale des Nations unies", "ico": "🗽", "date": [9, 22], "lieu": "New York", "urgent": true,
+      "id": "onu",
+      "nom": "L'Assemblée générale des Nations unies",
+      "ico": "🗽",
+      "date": [
+        9,
+        22
+      ],
+      "lieu": "New York",
+      "urgent": true,
       "intro": "La tribune de l'ONU, devant tous les pays du monde. Puis des rencontres en marge, avec quelques dirigeants.",
       "etapes": [
-        { "type": "blocs", "n": 2, "titre": "Ton discours au monde", "texte": "Choisis deux grands thèmes.",
+        {
+          "type": "blocs",
+          "n": 2,
+          "titre": "Ton discours au monde",
+          "texte": "Choisis deux grands thèmes.",
           "choix": [
-            { "id": "climat", "label": "Le climat : l'urgence pour tous", "fx": { "seg": { "jeunes": 1 }, "poids": 1 } },
-            { "id": "guerre", "label": "La guerre en Ukraine et le droit international", "fx": { "rel": { "804": 4, "643": -4 }, "poids": 1 } },
-            { "id": "afrique", "label": "Le développement et l'Afrique", "fx": { "poids": 1 } },
-            { "id": "reforme", "label": "Réformer l'ONU et son Conseil de sécurité", "fx": { "rel": { "356": 4, "076": 4 }, "poids": 1 } }
-          ] },
-        { "type": "blocs", "n": 3, "titre": "Les rencontres en marge", "texte": "Tu as le temps de voir trois dirigeants.",
+            {
+              "id": "climat",
+              "label": "Le climat : l'urgence pour tous",
+              "fx": {
+                "seg": {
+                  "jeunes": 1
+                },
+                "poids": 1
+              }
+            },
+            {
+              "id": "guerre",
+              "label": "La guerre en Ukraine et le droit international",
+              "fx": {
+                "rel": {
+                  "804": 4,
+                  "643": -4
+                },
+                "poids": 1
+              }
+            },
+            {
+              "id": "afrique",
+              "label": "Le développement et l'Afrique",
+              "fx": {
+                "poids": 1
+              }
+            },
+            {
+              "id": "reforme",
+              "label": "Réformer l'ONU et son Conseil de sécurité",
+              "fx": {
+                "rel": {
+                  "356": 4,
+                  "076": 4
+                },
+                "poids": 1
+              }
+            }
+          ]
+        },
+        {
+          "type": "blocs",
+          "n": 3,
+          "titre": "Les rencontres en marge",
+          "texte": "Tu as le temps de voir trois dirigeants.",
           "choix": [
-            { "id": "us", "label": "Le président américain", "fx": { "rel": { "840": 6 } } },
-            { "id": "chine", "label": "Le président chinois", "fx": { "rel": { "156": 6 } } },
-            { "id": "inde", "label": "Le Premier ministre indien", "fx": { "rel": { "356": 6 } } },
-            { "id": "bresil", "label": "Le président brésilien", "fx": { "rel": { "076": 6 } } },
-            { "id": "ukraine", "label": "Le président ukrainien", "fx": { "rel": { "804": 6 } } },
-            { "id": "senegal", "label": "Le président sénégalais", "fx": { "rel": { "686": 6 } } }
-          ] }
+            {
+              "id": "us",
+              "label": "Le président américain",
+              "fx": {
+                "rel": {
+                  "840": 6
+                }
+              }
+            },
+            {
+              "id": "chine",
+              "label": "Le président chinois",
+              "fx": {
+                "rel": {
+                  "156": 6
+                }
+              }
+            },
+            {
+              "id": "inde",
+              "label": "Le Premier ministre indien",
+              "fx": {
+                "rel": {
+                  "356": 6
+                }
+              }
+            },
+            {
+              "id": "bresil",
+              "label": "Le président brésilien",
+              "fx": {
+                "rel": {
+                  "076": 6
+                }
+              }
+            },
+            {
+              "id": "ukraine",
+              "label": "Le président ukrainien",
+              "fx": {
+                "rel": {
+                  "804": 6
+                }
+              }
+            },
+            {
+              "id": "senegal",
+              "label": "Le président sénégalais",
+              "fx": {
+                "rel": {
+                  "686": 6
+                }
+              }
+            }
+          ]
+        }
       ],
-      "absent": { "texte": "Tu n'es pas allé·e à New York. La France est absente de la tribune.", "fx": { "poids": -3 } }
+      "absent": {
+        "texte": "Tu n'es pas allé·e à New York. La France est absente de la tribune.",
+        "fx": {
+          "poids": -3
+        }
+      }
     },
     {
-      "id": "budget", "nom": "La présentation du budget", "ico": "📊", "date": [9, 29], "lieu": "Conseil des ministres", "urgent": true, "special": "budget",
+      "id": "budget",
+      "nom": "La présentation du budget",
+      "ico": "📊",
+      "date": [
+        9,
+        29
+      ],
+      "lieu": "Conseil des ministres",
+      "urgent": true,
+      "special": "budget",
       "intro": "Le projet de budget pour l'an prochain. Le grand équilibre, puis trois mesures à mettre en avant. Le Haut Conseil des finances publiques jugera ton réalisme.",
       "etapes": [
-        { "type": "choix", "titre": "Le grand équilibre", "texte": "Quelle couleur pour ce budget ?",
+        {
+          "type": "choix",
+          "titre": "Le grand équilibre",
+          "texte": "Quelle couleur pour ce budget ?",
           "choix": [
-            { "id": "rigueur", "label": "La rigueur : on serre les dépenses", "fx": { "deficit": -0.3, "growth": -0.05, "approval": -1, "tension": 3 } },
-            { "id": "stabilite", "label": "La stabilité : ni hausse ni baisse", "fx": { "deficit": -0.05 } },
-            { "id": "relance", "label": "La relance : on soutient l'activité", "fx": { "deficit": 0.3, "growth": 0.08, "approval": 1 } }
-          ] },
-        { "type": "blocs", "n": 3, "titre": "Les trois mesures phares", "texte": "Celles dont on parlera au journal de 20 heures.",
+            {
+              "id": "rigueur",
+              "label": "La rigueur : on serre les dépenses",
+              "fx": {
+                "deficit": -0.3,
+                "growth": -0.05,
+                "approval": -1,
+                "tension": 3
+              }
+            },
+            {
+              "id": "stabilite",
+              "label": "La stabilité : ni hausse ni baisse",
+              "fx": {
+                "deficit": -0.05
+              }
+            },
+            {
+              "id": "relance",
+              "label": "La relance : on soutient l'activité",
+              "fx": {
+                "deficit": 0.3,
+                "growth": 0.08,
+                "approval": 1
+              }
+            }
+          ]
+        },
+        {
+          "type": "blocs",
+          "n": 3,
+          "titre": "Les trois mesures phares",
+          "texte": "Celles dont on parlera au journal de 20 heures.",
           "choix": [
-            { "id": "impots", "label": "Une baisse d'impôts pour les classes moyennes", "fx": { "deficit": 0.1, "seg": { "employes": 2, "intermediaires": 2 } } },
-            { "id": "profs", "label": "Une hausse du salaire des enseignants", "fx": { "deficit": 0.05, "lobby": { "parents": 3 } } },
-            { "id": "police", "label": "Plus de moyens pour la police et la justice", "fx": { "deficit": 0.05, "seg": { "retraites": 2 } } },
-            { "id": "hopital", "label": "Des milliards pour l'hôpital", "fx": { "deficit": 0.08, "lobby": { "medecins": 3 } } },
-            { "id": "ecologie", "label": "Un grand plan de rénovation des logements", "fx": { "deficit": 0.06, "seg": { "jeunes": 2 } } },
-            { "id": "fraude", "label": "La chasse à la fraude fiscale", "fx": { "deficit": -0.05, "seg": { "ouvriers": 1 } } }
-          ] }
+            {
+              "id": "impots",
+              "label": "Une baisse d'impôts pour les classes moyennes",
+              "fx": {
+                "deficit": 0.1,
+                "seg": {
+                  "employes": 2,
+                  "intermediaires": 2
+                }
+              }
+            },
+            {
+              "id": "profs",
+              "label": "Une hausse du salaire des enseignants",
+              "fx": {
+                "deficit": 0.05,
+                "lobby": {
+                  "parents": 3
+                }
+              }
+            },
+            {
+              "id": "police",
+              "label": "Plus de moyens pour la police et la justice",
+              "fx": {
+                "deficit": 0.05,
+                "seg": {
+                  "retraites": 2
+                }
+              }
+            },
+            {
+              "id": "hopital",
+              "label": "Des milliards pour l'hôpital",
+              "fx": {
+                "deficit": 0.08,
+                "lobby": {
+                  "medecins": 3
+                }
+              }
+            },
+            {
+              "id": "ecologie",
+              "label": "Un grand plan de rénovation des logements",
+              "fx": {
+                "deficit": 0.06,
+                "seg": {
+                  "jeunes": 2
+                }
+              }
+            },
+            {
+              "id": "fraude",
+              "label": "La chasse à la fraude fiscale",
+              "fx": {
+                "deficit": -0.05,
+                "seg": {
+                  "ouvriers": 1
+                }
+              }
+            }
+          ]
+        }
       ],
-      "absent": { "texte": "Bercy présente seul un budget sans saveur.", "fx": {} }
+      "absent": {
+        "texte": "Bercy présente seul un budget sans saveur.",
+        "fx": {}
+      }
     },
     {
-      "id": "cop", "nom": "La conférence mondiale sur le climat (COP)", "ico": "🌍", "date": [11, 10], "lieu": "La COP de l'année",
+      "id": "cop",
+      "nom": "La conférence mondiale sur le climat (COP)",
+      "ico": "🌍",
+      "date": [
+        11,
+        10
+      ],
+      "lieu": "La COP de l'année",
       "intro": "Tous les pays du monde négocient sur le climat. La France doit annoncer un engagement.",
       "etapes": [
-        { "type": "choix", "titre": "L'engagement de la France", "texte": "Ce que tu promets entre dans le compteur de tes promesses.",
+        {
+          "type": "choix",
+          "titre": "L'engagement de la France",
+          "texte": "Ce que tu promets entre dans le compteur de tes promesses.",
           "choix": [
-            { "id": "ambitieux", "label": "Un engagement ambitieux et chiffré", "fx": { "seg": { "jeunes": 4 }, "poids": 3, "lobby": { "ecolos": 5, "medef": -4 } } },
-            { "id": "prudent", "label": "Un engagement prudent", "fx": {} },
-            { "id": "absent", "label": "Ne pas y aller, envoyer la ministre", "fx": { "seg": { "jeunes": -3 }, "poids": -2 } }
-          ] }
+            {
+              "id": "ambitieux",
+              "label": "Un engagement ambitieux et chiffré",
+              "fx": {
+                "seg": {
+                  "jeunes": 4
+                },
+                "poids": 3,
+                "lobby": {
+                  "ecolos": 5,
+                  "medef": -4
+                }
+              }
+            },
+            {
+              "id": "prudent",
+              "label": "Un engagement prudent",
+              "fx": {}
+            },
+            {
+              "id": "absent",
+              "label": "Ne pas y aller, envoyer la ministre",
+              "fx": {
+                "seg": {
+                  "jeunes": -3
+                },
+                "poids": -2
+              }
+            }
+          ]
+        }
       ],
-      "absent": { "texte": "La France arrive à la COP sans engagement.", "fx": { "seg": { "jeunes": -3 }, "poids": -2 } }
+      "absent": {
+        "texte": "La France arrive à la COP sans engagement.",
+        "fx": {
+          "seg": {
+            "jeunes": -3
+          },
+          "poids": -2
+        }
+      }
     },
     {
-      "id": "onze_nov", "nom": "La commémoration du 11 novembre", "ico": "🎖️", "date": [11, 11], "lieu": "Arc de Triomphe",
+      "id": "onze_nov",
+      "nom": "La commémoration du 11 novembre",
+      "ico": "🎖️",
+      "date": [
+        11,
+        11
+      ],
+      "lieu": "Arc de Triomphe",
       "intro": "L'armistice de 1918. Devant la flamme du Soldat inconnu, quelques mots pour la Nation.",
       "etapes": [
-        { "type": "blocs", "n": 2, "titre": "Ton discours", "texte": "Choisis deux idées.",
+        {
+          "type": "blocs",
+          "n": 2,
+          "titre": "Ton discours",
+          "texte": "Choisis deux idées.",
           "choix": [
-            { "id": "poilus", "label": "La mémoire des poilus", "fx": { "seg": { "retraites": 1 } } },
-            { "id": "paix", "label": "La paix entre les peuples", "fx": { "rel": { "276": 2 } } },
-            { "id": "armee", "label": "L'hommage aux soldats d'aujourd'hui", "fx": { "seg": { "retraites": 1 }, "poids": 1 } },
-            { "id": "unite", "label": "L'unité de la Nation", "fx": { "approval": 0.5 } }
-          ] }
+            {
+              "id": "poilus",
+              "label": "La mémoire des poilus",
+              "fx": {
+                "seg": {
+                  "retraites": 1
+                }
+              }
+            },
+            {
+              "id": "paix",
+              "label": "La paix entre les peuples",
+              "fx": {
+                "rel": {
+                  "276": 2
+                }
+              }
+            },
+            {
+              "id": "armee",
+              "label": "L'hommage aux soldats d'aujourd'hui",
+              "fx": {
+                "seg": {
+                  "retraites": 1
+                },
+                "poids": 1
+              }
+            },
+            {
+              "id": "unite",
+              "label": "L'unité de la Nation",
+              "fx": {
+                "approval": 0.5
+              }
+            }
+          ]
+        }
       ],
-      "absent": { "texte": "Ton absence le 11 novembre choque les associations d'anciens combattants.", "fx": { "seg": { "retraites": -2 } } }
+      "absent": {
+        "texte": "Ton absence le 11 novembre choque les associations d'anciens combattants.",
+        "fx": {
+          "seg": {
+            "retraites": -2
+          }
+        }
+      }
     },
     {
-      "id": "maires", "nom": "Le congrès des maires", "ico": "🏘️", "date": [11, 20], "lieu": "Porte de Versailles, Paris",
+      "id": "maires",
+      "nom": "Le congrès des maires",
+      "ico": "🏘️",
+      "date": [
+        11,
+        20
+      ],
+      "lieu": "Porte de Versailles, Paris",
       "intro": "Des milliers de maires dans une grande salle. Ils sifflent ou applaudissent selon ce que tu leur apportes. Le Sénat, qui les représente, écoute.",
       "etapes": [
-        { "type": "choix", "titre": "Ce que tu leur annonces", "texte": "Les maires se plaignent de manquer d'argent et d'être menacés.",
+        {
+          "type": "choix",
+          "titre": "Ce que tu leur annonces",
+          "texte": "Les maires se plaignent de manquer d'argent et d'être menacés.",
           "choix": [
-            { "id": "dotation", "label": "Une hausse des dotations aux communes", "fx": { "deficit": 0.05, "senat": 8, "seg": { "retraites": 1 } } },
-            { "id": "statut", "label": "Un vrai statut de l'élu et la protection des maires", "fx": { "senat": 5, "cred": 0.5 } },
-            { "id": "rien", "label": "Rien de neuf : « l'État fait déjà beaucoup »", "fx": { "senat": -6 } }
-          ] }
+            {
+              "id": "dotation",
+              "label": "Une hausse des dotations aux communes",
+              "fx": {
+                "deficit": 0.05,
+                "senat": 8,
+                "seg": {
+                  "retraites": 1
+                }
+              }
+            },
+            {
+              "id": "statut",
+              "label": "Un vrai statut de l'élu et la protection des maires",
+              "fx": {
+                "senat": 5,
+                "cred": 0.5
+              }
+            },
+            {
+              "id": "rien",
+              "label": "Rien de neuf : « l'État fait déjà beaucoup »",
+              "fx": {
+                "senat": -6
+              }
+            }
+          ]
+        }
       ],
-      "absent": { "texte": "Tu ne vas pas au congrès des maires. Ils ne l'oublieront pas aux sénatoriales.", "fx": { "senat": -8 } }
+      "absent": {
+        "texte": "Tu ne vas pas au congrès des maires. Ils ne l'oublieront pas aux sénatoriales.",
+        "fx": {
+          "senat": -8
+        }
+      }
     },
     {
-      "id": "voeux", "nom": "Les vœux du 31 décembre", "ico": "✨", "date": [12, 31], "lieu": "L'Élysée, 20 heures", "urgent": true, "special": "voeux",
+      "id": "voeux",
+      "nom": "Les vœux du 31 décembre",
+      "ico": "✨",
+      "date": [
+        12,
+        31
+      ],
+      "lieu": "L'Élysée, 20 heures",
+      "urgent": true,
+      "special": "voeux",
       "intro": "Douze millions de téléspectateurs. Le bilan de l'année, le cap de la suivante, un mot plus personnel.",
       "etapes": [
-        { "type": "choix", "titre": "Le décor", "texte": "Où te filmes-tu ?",
+        {
+          "type": "choix",
+          "titre": "Le décor",
+          "texte": "Où te filmes-tu ?",
           "choix": [
-            { "id": "bureau", "label": "Le bureau classique, assis·e", "fx": { "cred": 0.5 } },
-            { "id": "bibliotheque", "label": "Debout, dans la bibliothèque", "fx": { "symp": 0.5 } },
-            { "id": "jardin", "label": "Dans les jardins, sous les lumières", "fx": { "symp": 0.5, "seg": { "jeunes": 1 } } }
-          ] },
-        { "type": "choix", "titre": "Le bilan de l'année", "texte": "Comment parles-tu de l'année écoulée ?",
+            {
+              "id": "bureau",
+              "label": "Le bureau classique, assis·e",
+              "fx": {
+                "cred": 0.5
+              }
+            },
+            {
+              "id": "bibliotheque",
+              "label": "Debout, dans la bibliothèque",
+              "fx": {
+                "symp": 0.5
+              }
+            },
+            {
+              "id": "jardin",
+              "label": "Dans les jardins, sous les lumières",
+              "fx": {
+                "symp": 0.5,
+                "seg": {
+                  "jeunes": 1
+                }
+              }
+            }
+          ]
+        },
+        {
+          "type": "choix",
+          "titre": "Le bilan de l'année",
+          "texte": "Comment parles-tu de l'année écoulée ?",
           "choix": [
-            { "id": "fier", "label": "Avec fierté : « Nous avons tenu »", "fx": { "approval": 1 } },
-            { "id": "humble", "label": "Avec humilité : « Je n'ai pas tout réussi »", "fx": { "cred": 1, "symp": 0.5 } },
-            { "id": "combat", "label": "En combattant : « Les résistances sont fortes »", "fx": { "seg": { "cadres": 1 }, "symp": -0.5 } }
-          ] },
-        { "type": "choix", "titre": "Le cap de l'année prochaine", "texte": "Ce cap donne plus d'effet aux décisions sur ce thème pendant trois mois.", "special": "capAn",
+            {
+              "id": "fier",
+              "label": "Avec fierté : « Nous avons tenu »",
+              "fx": {
+                "approval": 1
+              }
+            },
+            {
+              "id": "humble",
+              "label": "Avec humilité : « Je n'ai pas tout réussi »",
+              "fx": {
+                "cred": 1,
+                "symp": 0.5
+              }
+            },
+            {
+              "id": "combat",
+              "label": "En combattant : « Les résistances sont fortes »",
+              "fx": {
+                "seg": {
+                  "cadres": 1
+                },
+                "symp": -0.5
+              }
+            }
+          ]
+        },
+        {
+          "type": "choix",
+          "titre": "Le cap de l'année prochaine",
+          "texte": "Ce cap donne plus d'effet aux décisions sur ce thème pendant trois mois.",
+          "special": "capAn",
           "choix": [
-            { "id": "pouvoir_achat", "label": "Le pouvoir d'achat", "cap": "pouvoir_achat", "fx": {} },
-            { "id": "securite", "label": "La sécurité", "cap": "securite", "fx": {} },
-            { "id": "ecologie", "label": "Le climat", "cap": "ecologie", "fx": {} },
-            { "id": "sante", "label": "La santé", "cap": "sante", "fx": {} }
-          ] },
-        { "type": "choix", "titre": "Le mot de la fin", "texte": "Quelques mots plus personnels.",
+            {
+              "id": "pouvoir_achat",
+              "label": "Le pouvoir d'achat",
+              "cap": "pouvoir_achat",
+              "fx": {}
+            },
+            {
+              "id": "securite",
+              "label": "La sécurité",
+              "cap": "securite",
+              "fx": {}
+            },
+            {
+              "id": "ecologie",
+              "label": "Le climat",
+              "cap": "ecologie",
+              "fx": {}
+            },
+            {
+              "id": "sante",
+              "label": "La santé",
+              "cap": "sante",
+              "fx": {}
+            }
+          ]
+        },
+        {
+          "type": "choix",
+          "titre": "Le mot de la fin",
+          "texte": "Quelques mots plus personnels.",
           "choix": [
-            { "id": "seuls", "label": "Une pensée pour ceux qui sont seuls ce soir", "fx": { "symp": 1, "seg": { "retraites": 1 } } },
-            { "id": "jeunes", "label": "Un message à la jeunesse", "fx": { "seg": { "jeunes": 2 } } },
-            { "id": "france", "label": "« Vive la République, vive la France »", "fx": { "cred": 0.5 } }
-          ] }
+            {
+              "id": "seuls",
+              "label": "Une pensée pour ceux qui sont seuls ce soir",
+              "fx": {
+                "symp": 1,
+                "seg": {
+                  "retraites": 1
+                }
+              }
+            },
+            {
+              "id": "jeunes",
+              "label": "Un message à la jeunesse",
+              "fx": {
+                "seg": {
+                  "jeunes": 2
+                }
+              }
+            },
+            {
+              "id": "france",
+              "label": "« Vive la République, vive la France »",
+              "fx": {
+                "cred": 0.5
+              }
+            }
+          ]
+        }
       ],
-      "absent": { "texte": "Pas de vœux du 31 décembre : la France entière le remarque.", "fx": { "approval": -2 } }
+      "absent": {
+        "texte": "Pas de vœux du 31 décembre : la France entière le remarque.",
+        "fx": {
+          "approval": -2
+        }
+      }
+    },
+    {
+      "id": "ce_juin",
+      "nom": "Le Conseil européen de juin",
+      "ico": "🇪🇺",
+      "date": [
+        6,
+        26
+      ],
+      "lieu": "Bruxelles",
+      "urgent": true,
+      "intro": "Avant l'été, les Vingt-Sept parlent de l'élargissement et de l'industrie.",
+      "etapes": [
+        {
+          "type": "nego",
+          "titre": "La négociation",
+          "texte": "Trois objectifs pour la France. Chaque manche, choisis ta tactique.",
+          "objectifs": [
+            "L'élargissement sous conditions",
+            "Un plan pour l'industrie européenne",
+            "Protéger l'agriculture française"
+          ],
+          "gain": {
+            "poids": 1,
+            "approval": 0.5
+          },
+          "manches": [
+            {
+              "titre": "Manche 1 · les alliances",
+              "choix": [
+                {
+                  "id": "de",
+                  "label": "Faire front avec l'Allemagne",
+                  "obj": 0,
+                  "chance": 0.6,
+                  "fx": {
+                    "rel": {
+                      "276": 4
+                    }
+                  }
+                },
+                {
+                  "id": "sud",
+                  "label": "Rallier l'Italie et l'Espagne",
+                  "obj": 1,
+                  "chance": 0.6,
+                  "fx": {
+                    "rel": {
+                      "380": 4,
+                      "724": 4
+                    }
+                  }
+                },
+                {
+                  "id": "est",
+                  "label": "Convaincre la Pologne",
+                  "obj": 2,
+                  "chance": 0.5,
+                  "fx": {
+                    "rel": {
+                      "616": 5
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "titre": "Manche 2 · les concessions",
+              "choix": [
+                {
+                  "id": "budget",
+                  "label": "Céder sur le budget commun",
+                  "obj": 1,
+                  "chance": 0.6,
+                  "fx": {
+                    "deficit": 0.02
+                  }
+                },
+                {
+                  "id": "normes",
+                  "label": "Céder sur une norme agricole",
+                  "obj": 0,
+                  "chance": 0.6,
+                  "fx": {
+                    "seg": {
+                      "agriculteurs": -1
+                    }
+                  }
+                },
+                {
+                  "id": "rien",
+                  "label": "Ne rien lâcher",
+                  "obj": 2,
+                  "chance": 0.4,
+                  "fx": {}
+                }
+              ]
+            },
+            {
+              "titre": "Manche 3 · la nuit des négociations",
+              "choix": [
+                {
+                  "id": "nuit",
+                  "label": "Tenir jusqu'à l'aube",
+                  "obj": 2,
+                  "chance": 0.6,
+                  "fx": {}
+                },
+                {
+                  "id": "veto",
+                  "label": "Menacer d'un veto",
+                  "obj": 0,
+                  "chance": 0.45,
+                  "fx": {
+                    "rel": {
+                      "276": -4
+                    }
+                  }
+                },
+                {
+                  "id": "accord",
+                  "label": "Signer le compromis de minuit",
+                  "obj": 1,
+                  "chance": 0.55,
+                  "fx": {}
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "absent": {
+        "texte": "Tu as envoyé ton ministre : la France n'a rien obtenu.",
+        "fx": {
+          "poids": -2
+        }
+      }
+    },
+    {
+      "id": "ce_automne",
+      "nom": "Le Conseil européen d'automne",
+      "ico": "🇪🇺",
+      "date": [
+        10,
+        22
+      ],
+      "lieu": "Bruxelles",
+      "urgent": true,
+      "intro": "L'automne européen : migrations, défense et prix de l'énergie.",
+      "etapes": [
+        {
+          "type": "nego",
+          "titre": "La négociation",
+          "texte": "Trois objectifs pour la France. Chaque manche, choisis ta tactique.",
+          "objectifs": [
+            "Un accord sur les migrations",
+            "Des fonds pour la défense",
+            "Un prix de l'énergie plus bas"
+          ],
+          "gain": {
+            "poids": 1,
+            "approval": 0.5
+          },
+          "manches": [
+            {
+              "titre": "Manche 1 · les alliances",
+              "choix": [
+                {
+                  "id": "de",
+                  "label": "Faire front avec l'Allemagne",
+                  "obj": 0,
+                  "chance": 0.6,
+                  "fx": {
+                    "rel": {
+                      "276": 4
+                    }
+                  }
+                },
+                {
+                  "id": "sud",
+                  "label": "Rallier l'Italie et l'Espagne",
+                  "obj": 1,
+                  "chance": 0.6,
+                  "fx": {
+                    "rel": {
+                      "380": 4,
+                      "724": 4
+                    }
+                  }
+                },
+                {
+                  "id": "est",
+                  "label": "Convaincre la Pologne",
+                  "obj": 2,
+                  "chance": 0.5,
+                  "fx": {
+                    "rel": {
+                      "616": 5
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "titre": "Manche 2 · les concessions",
+              "choix": [
+                {
+                  "id": "budget",
+                  "label": "Céder sur le budget commun",
+                  "obj": 1,
+                  "chance": 0.6,
+                  "fx": {
+                    "deficit": 0.02
+                  }
+                },
+                {
+                  "id": "normes",
+                  "label": "Céder sur une norme agricole",
+                  "obj": 0,
+                  "chance": 0.6,
+                  "fx": {
+                    "seg": {
+                      "agriculteurs": -1
+                    }
+                  }
+                },
+                {
+                  "id": "rien",
+                  "label": "Ne rien lâcher",
+                  "obj": 2,
+                  "chance": 0.4,
+                  "fx": {}
+                }
+              ]
+            },
+            {
+              "titre": "Manche 3 · la nuit des négociations",
+              "choix": [
+                {
+                  "id": "nuit",
+                  "label": "Tenir jusqu'à l'aube",
+                  "obj": 2,
+                  "chance": 0.6,
+                  "fx": {}
+                },
+                {
+                  "id": "veto",
+                  "label": "Menacer d'un veto",
+                  "obj": 0,
+                  "chance": 0.45,
+                  "fx": {
+                    "rel": {
+                      "276": -4
+                    }
+                  }
+                },
+                {
+                  "id": "accord",
+                  "label": "Signer le compromis de minuit",
+                  "obj": 1,
+                  "chance": 0.55,
+                  "fx": {}
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "absent": {
+        "texte": "Tu as envoyé ton ministre : la France n'a rien obtenu.",
+        "fx": {
+          "poids": -2
+        }
+      }
+    },
+    {
+      "id": "ce_hiver",
+      "nom": "Le Conseil européen de décembre",
+      "ico": "🇪🇺",
+      "date": [
+        12,
+        12
+      ],
+      "lieu": "Bruxelles",
+      "urgent": true,
+      "intro": "Le dernier sommet de l'année, souvent le plus long.",
+      "etapes": [
+        {
+          "type": "nego",
+          "titre": "La négociation",
+          "texte": "Trois objectifs pour la France. Chaque manche, choisis ta tactique.",
+          "objectifs": [
+            "Le budget européen de l'an prochain",
+            "Un front commun sur l'Ukraine",
+            "Une taxe carbone aux frontières"
+          ],
+          "gain": {
+            "poids": 1,
+            "approval": 0.5
+          },
+          "manches": [
+            {
+              "titre": "Manche 1 · les alliances",
+              "choix": [
+                {
+                  "id": "de",
+                  "label": "Faire front avec l'Allemagne",
+                  "obj": 0,
+                  "chance": 0.6,
+                  "fx": {
+                    "rel": {
+                      "276": 4
+                    }
+                  }
+                },
+                {
+                  "id": "sud",
+                  "label": "Rallier l'Italie et l'Espagne",
+                  "obj": 1,
+                  "chance": 0.6,
+                  "fx": {
+                    "rel": {
+                      "380": 4,
+                      "724": 4
+                    }
+                  }
+                },
+                {
+                  "id": "est",
+                  "label": "Convaincre la Pologne",
+                  "obj": 2,
+                  "chance": 0.5,
+                  "fx": {
+                    "rel": {
+                      "616": 5
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "titre": "Manche 2 · les concessions",
+              "choix": [
+                {
+                  "id": "budget",
+                  "label": "Céder sur le budget commun",
+                  "obj": 1,
+                  "chance": 0.6,
+                  "fx": {
+                    "deficit": 0.02
+                  }
+                },
+                {
+                  "id": "normes",
+                  "label": "Céder sur une norme agricole",
+                  "obj": 0,
+                  "chance": 0.6,
+                  "fx": {
+                    "seg": {
+                      "agriculteurs": -1
+                    }
+                  }
+                },
+                {
+                  "id": "rien",
+                  "label": "Ne rien lâcher",
+                  "obj": 2,
+                  "chance": 0.4,
+                  "fx": {}
+                }
+              ]
+            },
+            {
+              "titre": "Manche 3 · la nuit des négociations",
+              "choix": [
+                {
+                  "id": "nuit",
+                  "label": "Tenir jusqu'à l'aube",
+                  "obj": 2,
+                  "chance": 0.6,
+                  "fx": {}
+                },
+                {
+                  "id": "veto",
+                  "label": "Menacer d'un veto",
+                  "obj": 0,
+                  "chance": 0.45,
+                  "fx": {
+                    "rel": {
+                      "276": -4
+                    }
+                  }
+                },
+                {
+                  "id": "accord",
+                  "label": "Signer le compromis de minuit",
+                  "obj": 1,
+                  "chance": 0.55,
+                  "fx": {}
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "absent": {
+        "texte": "Tu as envoyé ton ministre : la France n'a rien obtenu.",
+        "fx": {
+          "poids": -2
+        }
+      }
+    },
+    {
+      "id": "g20",
+      "nom": "Le sommet du G20",
+      "ico": "🌏",
+      "date": [
+        11,
+        18
+      ],
+      "lieu": "Le pays hôte du G20",
+      "urgent": true,
+      "intro": "Les vingt plus grandes économies du monde. La Chine, l'Inde, le Brésil, l'Arabie saoudite… et la France doit se faire entendre.",
+      "etapes": [
+        {
+          "type": "nego",
+          "titre": "Le sommet",
+          "texte": "Trois objectifs. Chaque manche, choisis tes alliés.",
+          "objectifs": [
+            "Une taxe minimale sur les milliardaires",
+            "Un fonds pour le climat des pays pauvres",
+            "Calmer la guerre commerciale"
+          ],
+          "gain": {
+            "poids": 1.5
+          },
+          "manches": [
+            {
+              "titre": "Manche 1 · les alliés",
+              "choix": [
+                {
+                  "id": "bresil",
+                  "label": "S'allier avec le Brésil",
+                  "obj": 0,
+                  "chance": 0.6,
+                  "fx": {
+                    "rel": {
+                      "076": 5
+                    }
+                  }
+                },
+                {
+                  "id": "inde",
+                  "label": "Convaincre l'Inde",
+                  "obj": 1,
+                  "chance": 0.55,
+                  "fx": {
+                    "rel": {
+                      "356": 5
+                    }
+                  }
+                },
+                {
+                  "id": "chine",
+                  "label": "Parler directement à la Chine",
+                  "obj": 2,
+                  "chance": 0.5,
+                  "fx": {
+                    "rel": {
+                      "156": 5,
+                      "840": -3
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "titre": "Manche 2 · les sherpas",
+              "choix": [
+                {
+                  "id": "texte",
+                  "label": "Proposer le texte final",
+                  "obj": 0,
+                  "chance": 0.5,
+                  "fx": {}
+                },
+                {
+                  "id": "argent",
+                  "label": "Mettre de l'argent sur la table",
+                  "obj": 1,
+                  "chance": 0.65,
+                  "fx": {
+                    "deficit": 0.02
+                  }
+                },
+                {
+                  "id": "mediateur",
+                  "label": "Jouer les médiateurs entre Washington et Pékin",
+                  "obj": 2,
+                  "chance": 0.5,
+                  "fx": {
+                    "poids": 1
+                  }
+                }
+              ]
+            },
+            {
+              "titre": "Manche 3 · le communiqué",
+              "choix": [
+                {
+                  "id": "nuit",
+                  "label": "Négocier toute la nuit",
+                  "obj": 0,
+                  "chance": 0.55,
+                  "fx": {}
+                },
+                {
+                  "id": "photo",
+                  "label": "Soigner la photo et les médias",
+                  "obj": 1,
+                  "chance": 0.5,
+                  "fx": {
+                    "approval": 0.5
+                  }
+                },
+                {
+                  "id": "ferme",
+                  "label": "Refuser un texte au rabais",
+                  "obj": 2,
+                  "chance": 0.45,
+                  "fx": {
+                    "cred": 0.5
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "absent": {
+        "texte": "La France manque le G20.",
+        "fx": {
+          "poids": -3
+        }
+      }
+    },
+    {
+      "id": "vote_budget",
+      "nom": "Le vote du budget",
+      "ico": "📕",
+      "date": [
+        12,
+        16
+      ],
+      "lieu": "L'Assemblée nationale",
+      "urgent": true,
+      "special": "vote_budget",
+      "intro": "Fin d'année tendue : le budget doit être voté avant le 31 décembre. Sans majorité, la censure guette.",
+      "etapes": [
+        {
+          "type": "choix",
+          "titre": "Comment faire passer le budget ?",
+          "texte": "Tes conseillers comptent les voix.",
+          "choix": [
+            {
+              "id": "vote",
+              "label": "Laisser l'Assemblée voter",
+              "fx": {}
+            },
+            {
+              "id": "nego",
+              "label": "Négocier avec un groupe d'opposition (concessions)",
+              "fx": {
+                "deficit": 0.05,
+                "capital": -3
+              }
+            },
+            {
+              "id": "n493",
+              "label": "Le 49.3 : adoption sans vote, censure possible",
+              "fx": {
+                "capital": -15,
+                "usure": 5
+              }
+            }
+          ]
+        }
+      ],
+      "absent": {
+        "texte": "Le budget passe par 49.3, décidé par Matignon.",
+        "fx": {
+          "usure": 3
+        }
+      }
+    },
+    {
+      "id": "quinze_aout",
+      "nom": "La commémoration du 15 août",
+      "ico": "⚓",
+      "date": [
+        8,
+        15
+      ],
+      "lieu": "Le débarquement de Provence",
+      "minJour": 20,
+      "intro": "Depuis ton lieu de vacances, tu rends hommage aux soldats du débarquement de Provence, dont beaucoup venaient d'Afrique.",
+      "etapes": [
+        {
+          "type": "blocs",
+          "n": 2,
+          "titre": "Ton discours",
+          "texte": "Choisis deux idées.",
+          "choix": [
+            {
+              "id": "afrique",
+              "label": "L'hommage aux tirailleurs africains",
+              "fx": {
+                "rel": {
+                  "686": 5
+                }
+              }
+            },
+            {
+              "id": "liberte",
+              "label": "La liberté reconquise",
+              "fx": {
+                "approval": 0.5
+              }
+            },
+            {
+              "id": "jeunes",
+              "label": "La mémoire transmise aux jeunes",
+              "fx": {
+                "seg": {
+                  "jeunes": 1
+                }
+              }
+            },
+            {
+              "id": "armee",
+              "label": "L'armée d'aujourd'hui",
+              "fx": {
+                "poids": 1
+              }
+            }
+          ]
+        }
+      ],
+      "absent": {
+        "texte": "Tu ne t'es pas montré·e le 15 août.",
+        "fx": {
+          "seg": {
+            "retraites": -1
+          }
+        }
+      }
     }
   ],
   "anniversaire": {
-    "id": "anniversaire", "nom": "Un an à l'Élysée", "ico": "🎂", "lieu": "Partout dans la presse", "urgent": true, "special": "bilan_an",
+    "id": "anniversaire",
+    "nom": "Un an à l'Élysée",
+    "ico": "🎂",
+    "lieu": "Partout dans la presse",
+    "urgent": true,
+    "special": "bilan_an",
     "intro": "Un an déjà. Les journaux font ton bilan, les sondeurs posent la question : « Le président a-t-il tenu ses promesses ? » Et l'étiquette qu'on va te coller pour un an se joue maintenant.",
     "etapes": [
-      { "type": "choix", "titre": "Comment marques-tu l'anniversaire ?", "texte": "Tu peux prendre la parole… ou laisser la presse parler seule.",
+      {
+        "type": "choix",
+        "titre": "Comment marques-tu l'anniversaire ?",
+        "texte": "Tu peux prendre la parole… ou laisser la presse parler seule.",
         "choix": [
-          { "id": "entretien", "label": "Un grand entretien de bilan à la télévision", "fx": { "approval": 1, "cred": 0.5 } },
-          { "id": "conference", "label": "Une conférence de presse de deux heures", "fx": { "cred": 1, "fatigue": 5 } },
-          { "id": "terrain", "label": "Une journée sur le terrain, loin de Paris", "fx": { "symp": 1 } },
-          { "id": "rien", "label": "Rien : « Je ne fais pas de bilan, je travaille »", "fx": {} }
-        ] }
+          {
+            "id": "entretien",
+            "label": "Un grand entretien de bilan à la télévision",
+            "fx": {
+              "approval": 1,
+              "cred": 0.5
+            }
+          },
+          {
+            "id": "conference",
+            "label": "Une conférence de presse de deux heures",
+            "fx": {
+              "cred": 1,
+              "fatigue": 5
+            }
+          },
+          {
+            "id": "terrain",
+            "label": "Une journée sur le terrain, loin de Paris",
+            "fx": {
+              "symp": 1
+            }
+          },
+          {
+            "id": "rien",
+            "label": "Rien : « Je ne fais pas de bilan, je travaille »",
+            "fx": {}
+          }
+        ]
+      }
     ]
   },
   "mi_mandat": {
-    "id": "mi_mandat", "nom": "La mi-mandat", "ico": "⏳", "lieu": "L'Élysée", "urgent": true, "special": "mi_mandat",
+    "id": "mi_mandat",
+    "nom": "La mi-mandat",
+    "ico": "⏳",
+    "lieu": "L'Élysée",
+    "urgent": true,
+    "special": "mi_mandat",
     "intro": "Deux ans et demi après ton élection, la moitié du chemin. Le moment de choisir : relancer le quinquennat, ou continuer sur la même ligne.",
     "etapes": [
-      { "type": "choix", "titre": "La seconde moitié du mandat", "texte": "Relancer, c'est un grand remaniement et un nouveau souffle. Continuer, c'est garder tes équipes et ta ligne.",
+      {
+        "type": "choix",
+        "titre": "La seconde moitié du mandat",
+        "texte": "Relancer, c'est un grand remaniement et un nouveau souffle. Continuer, c'est garder tes équipes et ta ligne.",
         "choix": [
-          { "id": "relancer", "label": "Relancer : grand remaniement et nouveau cap", "fx": { "usure": -8, "approval": 3, "capital": -10 } },
-          { "id": "continuer", "label": "Continuer : on ne change pas une équipe qui travaille", "fx": { "capital": 3 } }
-        ] }
+          {
+            "id": "relancer",
+            "label": "Relancer : grand remaniement et nouveau cap",
+            "fx": {
+              "usure": -8,
+              "approval": 3,
+              "capital": -10
+            }
+          },
+          {
+            "id": "continuer",
+            "label": "Continuer : on ne change pas une équipe qui travaille",
+            "fx": {
+              "capital": 3
+            }
+          }
+        ]
+      }
     ]
   },
   "hommage": {
-    "id": "hommage", "nom": "L'hommage national aux Invalides", "ico": "🎗️", "lieu": "La cour des Invalides", "urgent": true,
+    "id": "hommage",
+    "nom": "L'hommage national aux Invalides",
+    "ico": "🎗️",
+    "lieu": "La cour des Invalides",
+    "urgent": true,
     "intro": "Dans la cour des Invalides, devant les familles et les cercueils couverts du drapeau, la Nation rend hommage aux victimes. Ton discours sera court.",
     "etapes": [
-      { "type": "blocs", "n": 2, "titre": "Ton discours", "texte": "Choisis deux idées. Le ton juste rassemble ; un discours politique divise.",
+      {
+        "type": "blocs",
+        "n": 2,
+        "titre": "Ton discours",
+        "texte": "Choisis deux idées. Le ton juste rassemble ; un discours politique divise.",
         "choix": [
-          { "id": "victimes", "label": "Nommer les victimes, une par une", "fx": { "approval": 1, "symp": 1 } },
-          { "id": "unite", "label": "L'unité de la Nation face à l'épreuve", "fx": { "approval": 1 } },
-          { "id": "fermete", "label": "La promesse que les coupables paieront", "fx": { "seg": { "retraites": 1 } } },
-          { "id": "politique", "label": "Les fautes de ceux qui t'ont précédé·e", "fx": { "approval": -2, "symp": -1 } }
-        ] }
+          {
+            "id": "victimes",
+            "label": "Nommer les victimes, une par une",
+            "fx": {
+              "approval": 1,
+              "symp": 1
+            }
+          },
+          {
+            "id": "unite",
+            "label": "L'unité de la Nation face à l'épreuve",
+            "fx": {
+              "approval": 1
+            }
+          },
+          {
+            "id": "fermete",
+            "label": "La promesse que les coupables paieront",
+            "fx": {
+              "seg": {
+                "retraites": 1
+              }
+            }
+          },
+          {
+            "id": "politique",
+            "label": "Les fautes de ceux qui t'ont précédé·e",
+            "fx": {
+              "approval": -2,
+              "symp": -1
+            }
+          }
+        ]
+      }
     ]
   },
   "etiquettes": [
-    { "id": "action", "texte": "{lp} de l'action", "fx": { "seg": { "cadres": 1, "artisans": 1 } } },
-    { "id": "tempetes", "texte": "{lp} des tempêtes", "fx": { "seg": { "retraites": 1 } } },
-    { "id": "absent", "texte": "{lp} absent{e}", "fx": { "seg": { "retraites": -1 } } },
-    { "id": "riches", "texte": "{lp} des riches", "fx": { "seg": { "ouvriers": -2, "employes": -1, "cadres": 1 } } },
-    { "id": "rassembleur", "texte": "{lp} du rassemblement", "fx": { "seg": { "employes": 1, "retraites": 1 } } },
-    { "id": "impopulaire", "texte": "{lp} que la France boude", "fx": { "seg": { "employes": -1 } } },
-    { "id": "monde", "texte": "{lp} du monde", "fx": { "seg": { "cadres": 1 } } },
-    { "id": "discret", "texte": "{lp} discret{e}", "fx": {} }
+    {
+      "id": "action",
+      "texte": "{lp} de l'action",
+      "fx": {
+        "seg": {
+          "cadres": 1,
+          "artisans": 1
+        }
+      }
+    },
+    {
+      "id": "tempetes",
+      "texte": "{lp} des tempêtes",
+      "fx": {
+        "seg": {
+          "retraites": 1
+        }
+      }
+    },
+    {
+      "id": "absent",
+      "texte": "{lp} absent{e}",
+      "fx": {
+        "seg": {
+          "retraites": -1
+        }
+      }
+    },
+    {
+      "id": "riches",
+      "texte": "{lp} des riches",
+      "fx": {
+        "seg": {
+          "ouvriers": -2,
+          "employes": -1,
+          "cadres": 1
+        }
+      }
+    },
+    {
+      "id": "rassembleur",
+      "texte": "{lp} du rassemblement",
+      "fx": {
+        "seg": {
+          "employes": 1,
+          "retraites": 1
+        }
+      }
+    },
+    {
+      "id": "impopulaire",
+      "texte": "{lp} que la France boude",
+      "fx": {
+        "seg": {
+          "employes": -1
+        }
+      }
+    },
+    {
+      "id": "monde",
+      "texte": "{lp} du monde",
+      "fx": {
+        "seg": {
+          "cadres": 1
+        }
+      }
+    },
+    {
+      "id": "discret",
+      "texte": "{lp} discret{e}",
+      "fx": {}
+    }
   ]
 }

@@ -1,6 +1,7 @@
 // L'interface du mode Élysée : Le Bureau (l'accueil du président), le Conseil des ministres du mercredi,
 // la semaine présidentielle, la feuille de route, le bilan des 100 jours, et la carte de transition du président élu.
-import { lazy, Suspense, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
+import { stamp as stampSound, plume } from './sound';
 import { useGame, useMe } from '../store';
 import { useUI } from './uiState';
 import { fmtDay, weekday } from '../engine/core';
@@ -14,6 +15,8 @@ import {
 import type { Message, Politician } from '../engine/types';
 import { PolPortrait, LineChart, Safe } from './components';
 import { BureauExtras, CriseBar } from './Elysee2';
+import { BureauObjets } from './Elysee3';
+import { showFx } from './FloatFx';
 import { rdvUpcoming } from '../engine/calendrier';
 
 const OfficeScene = lazy(() => import('./three/Scenes3D').then((m) => ({ default: m.OfficeScene })));
@@ -24,6 +27,7 @@ export const dots = (n: number) => '●'.repeat(Math.max(0, Math.min(5, n))) + '
 
 /** Une feuille de papier officiel : en-tête « République française », expéditeur, date, objet. */
 export function Paper({ from, date, objet, fem, children, className = '', stamp, style }: { from?: string; date?: string; objet?: string; fem?: boolean; children?: React.ReactNode; className?: string; stamp?: string | null; style?: React.CSSProperties }) {
+  useEffect(() => { if (stamp) { plume(); setTimeout(stampSound, 220); } }, [stamp]);
   return (
     <div className={'paper ' + className} style={style}>
       <div className="paper-head"><span>République française</span><i /><span>Présidence de la République</span></div>
@@ -126,6 +130,7 @@ export function Bureau() {
             <OfficeScene me={pol.avatar} color={party?.color ?? '#c9a24a'} height={240} focusY={0.55} />
           </Suspense>
         </Safe>
+        <BureauObjets />
         <div className="bureau-hero-txt">
           <div className="caps">Le Bureau</div>
           <h1>{titreOf(pol)}</h1>
@@ -214,6 +219,7 @@ export function Bureau() {
           <p className="tiny muted" style={{ marginTop: 6 }}>C'est ta capacité à imposer des choses difficiles. Un 49.3 en coûte 15, un compromis au Conseil 3 à 5, changer de Premier ministre 20. Tu en regagnes avec les lois votées, les objectifs tenus et une bonne popularité.</p>
         </Paper>
       </div>
+      <Exceptionnels />
       {up[0] && (
         <div className="paper next-bar">
           <span className="caps-ink">Prochain grand rendez-vous</span>
@@ -221,6 +227,26 @@ export function Bureau() {
           <span className="right small">{up[0].day === s.day ? "aujourd'hui" : `dans ${up[0].day - s.day} jour${up[0].day - s.day > 1 ? 's' : ''}`}</span>
         </div>
       )}
+    </div>
+  );
+}
+
+/** Les pouvoirs exceptionnels : la dissolution, le référendum, la démission. */
+function Exceptionnels() {
+  const ctx = useMe();
+  const dispatch = useGame((x) => x.dispatch);
+  const setTab = useGame((x) => x.setTab);
+  if (!ctx?.pl.elysee) return null;
+  const quit = async () => {
+    if (!window.confirm('Démissionner de la présidence de la République ? Le président du Sénat assurera l\'intérim et une présidentielle anticipée aura lieu dans un mois. C\'est définitif.')) return;
+    const r = await dispatch({ t: 'elysee', step: 'demission', msgId: '' });
+    useGame.getState().notify(r.text);
+  };
+  return (
+    <div className="paper exceptionnels">
+      <span className="caps-ink">Les pouvoirs exceptionnels</span>
+      <button className="btn sm ghost-ink" onClick={() => setTab('agenda')}>Dissolution, référendum, article 16…</button>
+      <button className="btn sm ghost-ink right" onClick={quit}>Démissionner</button>
     </div>
   );
 }
@@ -233,7 +259,9 @@ export function ConseilScreen() {
   const [pick, setPick] = useState<string | null>(null);
   const [nom, setNom] = useState<string | null>(null);
   const [res, setRes] = useState<string[] | null>(null);
+  const [reporter, setReporter] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
+  const [premier, setPremier] = useState(false);
   if (!ctx) return null;
   const { s, pl, pol, party } = ctx;
   // le Premier ministre joueur (cohabitation) prépare et tranche le Conseil ; le président préside
@@ -262,9 +290,14 @@ export function ConseilScreen() {
   const close = async (byPM = false) => {
     if (!m || busy) return;
     setBusy(true);
-    const r = mat ? await dispatch({ t: 'matignon', step: 'conseil', msgId: m.id, data: { pick, nom } }) : byPM ? await dispatch({ t: 'elysee', step: 'renvoi', msgId: m.id }) : await dispatch({ t: 'elysee', step: 'conseil', msgId: m.id, data: { pick, nom } });
+    const wasFirst = !mat && (e?.conseils ?? 1) === 0;
+    const r = mat ? await dispatch({ t: 'matignon', step: 'conseil', msgId: m.id, data: { pick, nom } }) : byPM ? await dispatch({ t: 'elysee', step: 'renvoi', msgId: m.id }) : await dispatch({ t: 'elysee', step: 'conseil', msgId: m.id, data: { pick, nom, reporter } });
     setBusy(false);
     if (!r.ok) { useGame.getState().notify(r.text); return; }
+    const ch = d?.choix.find((x) => x.id === pick);
+    if (ch && !byPM) showFx(ch.fx, mat ? undefined : ch.capital);
+    setPremier(wasFirst);
+    setReporter([]);
     setRes(r.data?.lines ?? r.text.split('\n'));
     setPick(null);
     setNom(null);
@@ -275,6 +308,12 @@ export function ConseilScreen() {
         {scene}
         <Paper objet={mat ? undefined : `Fin du Conseil — ${fmtDay(s, s.day, true)}`} from={mat ? `Matignon · fin du Conseil` : undefined} date={mat ? fmtDay(s, s.day, true) : undefined} fem={fem} stamp="CONSEIL CLOS">
           <div className="recap">{res.map((l, i) => <p key={i} className={l.startsWith('   ') ? 'sub' : ''}>{l.trim()}</p>)}</div>
+          {premier && (
+            <div className="photo-gouv fadein">
+              <div className="tiny caps-ink">📸 La photo officielle du gouvernement, sur le perron de l'Élysée</div>
+              <div className="photo-row">{[...(pm ? [pm] : []), ...mins].slice(0, 14).map((x) => <span key={x.id} title={x.name}><PolPortrait s={s} p={x} size={34} /></span>)}</div>
+            </div>
+          )}
           <button className="btn ink" style={{ marginTop: 12 }} onClick={() => { setRes(null); setTab('accueil'); }}>Retour au Bureau</button>
         </Paper>
       </div>
@@ -289,6 +328,7 @@ export function ConseilScreen() {
           {e.cohab && <p style={{ marginBottom: 8 }}>{mat ? 'Chaque mercredi, c\'est toi qui prépares l\'ordre du jour et qui tranches. Le président préside, et peut exprimer des réserves.' : 'Cohabitation : c\'est Matignon qui prépare l\'ordre du jour et qui tranche. Tu présides. Après chaque Conseil, une note arrive dans le Parapheur : tu peux exprimer des réserves, ou refuser de signer une nomination.'}</p>}
           <p>Pas de Conseil aujourd'hui. Le prochain se tiendra le <b>{fmtDay(s, nextWed, true)}</b>, à 10 heures, salon Murat.</p>
           <p className="small" style={{ marginTop: 8 }}>Ambiance autour de la table : <b className="gold-ink">{dots(e.ambiance)}</b> · {e.conseils} Conseil{e.conseils > 1 ? 's' : ''} depuis l'investiture</p>
+          {e.gagnes && Object.keys(e.gagnes).length > 0 && <p className="tiny muted" style={{ marginTop: 4 }}>Qui gagne le plus souvent tes arbitrages : {Object.entries(e.gagnes).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, v]) => `${k} (${v})`).join(', ')}. Un ministre qui perd trois fois de suite menace de partir.</p>}
           {e.lastConseil && (
             <div className="recap" style={{ marginTop: 10 }}>
               <div className="tiny caps-ink">Le dernier Conseil ({fmtDay(s, e.lastConseil.day)})</div>
@@ -315,6 +355,12 @@ export function ConseilScreen() {
         <div className="odj">
           <section>
             <h4>A. Les textes</h4>
+            {(p.reformes ?? []).map((rf) => (
+              <div key={rf.uid} className="row small" style={{ gap: 8, marginBottom: 4 }}>
+                <span>📜 Projet de loi « {rf.nom} » : à adopter, puis direction le Parlement.</span>
+                <label className="right tiny row" style={{ gap: 4 }}><input type="checkbox" checked={reporter.includes(rf.uid)} onChange={(ev) => setReporter((x) => (ev.target.checked ? [...x, rf.uid] : x.filter((y) => y !== rf.uid)))} />Reporter d'une semaine</label>
+              </div>
+            ))}
             {p.textes.length ? p.textes.map((id) => (
               <div key={id} className="row small" style={{ gap: 8, marginBottom: 4 }}><span>Projet de loi « {LAW_BY_ID[id]?.name ?? id} » : prêt pour le Parlement.</span><button className="btn sm ink right" onClick={() => setTab('gouv')}>Le présenter →</button></div>
             )) : <p className="small muted">Aucun texte prêt cette semaine.</p>}

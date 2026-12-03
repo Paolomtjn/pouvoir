@@ -38,6 +38,11 @@ import { REF_BY_ID, reformRole } from '../src/engine/reformes';
 import { startCrise } from '../src/engine/crises';
 import { pmChoixCards } from '../src/engine/cohabitation';
 import { cohabPM } from '../src/engine/core';
+import { motion, remaniementLarge, groupesMaj } from '../src/engine/majorite';
+import { demandeOpex, nouvelleAffaire } from '../src/engine/pouvoir';
+import { placeHistoire, demission } from '../src/engine/histoire';
+import { sendPmChoix } from '../src/engine/cohabitation';
+import { sommetDeuxPresidents } from '../src/engine/duo';
 
 // les erreurs attrapées par la boucle de jeu comptent aussi
 let engineErrors = 0;
@@ -616,6 +621,108 @@ function answerAll(g: any, onReforme?: (b: any) => string) {
     check(pmConseil, 'Élysée 2 : le Premier ministre joueur ne prépare pas le Conseil des ministres');
     check(P1.inbox.some((m) => m.ref?.tpl === '_cohabconseil'), 'Élysée 2 : le président ne reçoit pas le Conseil de Matignon');
   }
+}
+
+// Élysée 3 : la transition, la majorité, la défense, les affaires, le mois, l'Histoire, la fin du mandat, le jeu à deux
+{
+  const g = elyseeGame(5353, [{ pseudo: 'A', mode: 'carriere', countryId: '250', realPolId: 'attal' }]);
+  const P1 = g.players[0];
+  g.fr.pres.passation = g.day + 4;
+  let errs = 0;
+  for (let i = 0; i < 8 && P1.elysee?.stage !== 'ok'; i++) { answerAll(g); try { advanceDay(g); } catch (e) { errs++; console.log(e); } }
+  answerAll(g);
+  const e = P1.elysee!;
+  check(!!P1.transition?.done && P1.inbox.some((m) => m.ref?.p?.id === 'victoire') && P1.inbox.some((m) => m.ref?.p?.id === 'appels'), 'Élysée 3 : la transition (soirée de victoire, appels, jours de transition) ne se joue pas');
+  check(e.cabinet?.length === 5, 'Élysée 3 : pas de cabinet de l\'Élysée');
+  for (let d = 0; d < 70; d++) { answerAll(g); try { advanceDay(g); } catch (x) { errs++; console.log(x); } }
+  check(errs === 0, 'Élysée 3 : erreurs pendant le mandat');
+  check(groupesMaj(g, P1).length >= 1 && Object.keys(e.groupes ?? {}).length >= 1, 'Élysée 3 : pas de groupes de la majorité');
+  check(P1.inbox.some((m) => m.ref?.tpl === '_petitdej'), 'Élysée 3 : pas de petit-déjeuner de la majorité');
+  check(P1.inbox.some((m) => m.ref?.tpl === '_barometre'), 'Élysée 3 : pas de baromètre du mois');
+  const mo = motion(g, P1, 'Motion test');
+  check(typeof mo.pour === 'number' && P1.inbox.some((m) => m.ref?.tpl === '_vote'), 'Élysée 3 : la motion de censure ne se vote pas');
+  answerAll(g);
+  e.capital = 50;
+  check(remaniementLarge(g, P1).ok && (e.remaniements ?? 0) >= 1, 'Élysée 3 : le grand remaniement ne marche pas');
+  demandeOpex(g, P1);
+  const op = P1.inbox.find((m) => m.ref?.tpl === '_defense' && !m.resolved);
+  check(!!op, 'Élysée 3 : pas de Conseil de défense');
+  if (op) applyAction(g, P1.id, { t: 'choose', msgId: op.id, choice: 'lancer' });
+  check(!!e.defense?.opex, 'Élysée 3 : l\'opération militaire ne se lance pas');
+  for (let d = 0; d < 95; d++) { answerAll(g); advanceDay(g); }
+  check(!e.defense?.opex, 'Élysée 3 : l\'opération militaire ne se termine pas');
+  e.affaire = undefined;
+  nouvelleAffaire(g, P1);
+  const af = P1.inbox.find((m) => m.ref?.tpl === '_affaire' && !m.resolved);
+  check(!!af && !!e.affaire, 'Élysée 3 : pas d\'affaire de l\'entourage');
+  if (af) applyAction(g, P1.id, { t: 'choose', msgId: af.id, choice: 'lacher' });
+  check(!e.affaire, 'Élysée 3 : lâcher un proche ne règle pas l\'affaire');
+  check(applyAction(g, P1.id, { t: 'act', act: 'bain_foule' }).ok || P1.creneaux === 0, 'Élysée 3 : les nouvelles actions de l\'Agenda ne marchent pas');
+  const pi = placeHistoire(g, P1);
+  check(!!pi && Object.values(pi.ax).every((v) => v >= 1 && v <= 5) && pi.titre.length > 3, 'Élysée 3 : la place dans l\'Histoire est mal calculée');
+  // l'An IV : se représenter, un dauphin, ou partir
+  e.since -= 3 * 365 + 40;
+  advanceDay(g);
+  const an4 = P1.inbox.find((m) => m.ref?.tpl === '_an4' && !m.resolved);
+  check(!!an4, 'Élysée 3 : pas de question de l\'An IV');
+  if (an4) applyAction(g, P1.id, { t: 'choose', msgId: an4.id, choice: 'dauphin' });
+  const dch = P1.inbox.find((m) => m.ref?.tpl === '_dauphinchoix' && !m.resolved);
+  if (dch) applyAction(g, P1.id, { t: 'choose', msgId: dch.id, choice: dch.choices![0].id });
+  check(e.reelection === 'dauphin' && (!dch || !!e.dauphin), 'Élysée 3 : le dauphin n\'est pas désigné');
+  // la démission : l'intérim et une présidentielle anticipée
+  const r = demission(g, P1);
+  check(r.ok && g.countries['250'].leaderId !== P1.polId && g.fr.pres.round1 > g.day && g.fr.pres.round1 < g.day + 45, 'Élysée 3 : la démission ne déclenche pas une présidentielle anticipée');
+  check(P1.inbox.some((m) => m.ref?.p?.id === 'epilogue'), 'Élysée 3 : pas d\'épilogue après la démission');
+  for (let d = 0; d < 5; d++) { answerAll(g); advanceDay(g); }
+}
+{
+  // le duo : l'autre joueur, du même camp, à Matignon
+  const g = elyseeGame(5354, [{ pseudo: 'A', mode: 'carriere', countryId: '250', realPolId: 'attal' }, { pseudo: 'B', mode: 'carriere', countryId: '250', realPolId: 'philippe' }]);
+  const [P1, P2] = g.players;
+  for (let i = 0; i < 6 && P1.elysee?.stage !== 'ok'; i++) { answerAll(g); advanceDay(g); }
+  answerAll(g);
+  sendPmChoix(g, P1, 'censure');
+  const pc = P1.inbox.find((m) => m.ref?.tpl === '_pmchoix' && !m.resolved);
+  const cards = pmChoixCards(g, P1);
+  if (pc && cards.duo) {
+    applyAction(g, P1.id, { t: 'elysee', step: 'pmchoix', msgId: pc.id, data: { pm: 'duo' } });
+    check(!!P2.matignon?.duo && g.govs['250'].pmId === P2.polId && !cohabPM(g, '250') && !P1.elysee!.cohab, 'Élysée 3 : le duo ne se met pas en place');
+    let consigne = false;
+    for (let d = 0; d < 8; d++) {
+      advanceDay(g);
+      const t = P1.inbox.find((m) => m.ref?.tpl === '_pmtete' && !m.resolved);
+      if (t) applyAction(g, P1.id, { t: 'choose', msgId: t.id, choice: t.choices![t.choices!.length - 1].id });
+      consigne = consigne || P2.inbox.some((m) => m.ref?.tpl === '_consigne');
+      answerAll(g);
+    }
+    check(consigne, 'Élysée 3 : la consigne du vendredi n\'arrive pas au Premier ministre joueur');
+  } else check(!!pc, 'Élysée 3 : pas de choix du Premier ministre pour le duo');
+}
+{
+  // président contre chef de l'opposition : les questions au gouvernement du mardi, la motion de censure
+  const g = elyseeGame(5355, [{ pseudo: 'A', mode: 'carriere', countryId: '250', realPolId: 'attal' }, { pseudo: 'B', mode: 'carriere', countryId: '250', realPolId: 'melenchon' }]);
+  const [P1, P2] = g.players;
+  for (let i = 0; i < 6 && P1.elysee?.stage !== 'ok'; i++) { answerAll(g); advanceDay(g); }
+  answerAll(g);
+  let qag = false;
+  for (let d = 0; d < 9; d++) {
+    advanceDay(g);
+    qag = qag || (P2.inbox.some((m) => m.ref?.tpl === '_qag') && P1.inbox.some((m) => m.ref?.tpl === '_qagrep'));
+    answerAll(g);
+  }
+  check(qag && !!g.qag?.done, 'Élysée 3 : les questions au gouvernement entre les deux joueurs ne se jouent pas');
+  P2.creneaux = 3;
+  const mo = applyAction(g, P2.id, { t: 'elysee', step: 'motion', msgId: '' });
+  check(mo.ok, 'Élysée 3 : le chef de l\'opposition ne peut pas déposer de motion de censure');
+  const cb = applyAction(g, P2.id, { t: 'elysee', step: 'contre_budget', msgId: '' });
+  check(cb.ok, 'Élysée 3 : pas de contre-budget');
+  // deux présidents de deux pays : le choix secret au sommet
+  P2.countryId = '276';
+  g.countries['276'].leaderId = P2.polId;
+  sommetDeuxPresidents(g, P1, 'g7');
+  const sm = P2.inbox.find((m) => m.ref?.tpl === '_sommet2' && !m.resolved);
+  if (sm) applyAction(g, P2.id, { t: 'choose', msgId: sm.id, choice: 'soutenir' });
+  check(!!sm && g.sommet2?.choix === 'soutenir', 'Élysée 3 : l\'autre président ne joue pas au sommet');
 }
 
 if (fails.length) {

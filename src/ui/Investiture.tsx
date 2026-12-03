@@ -19,8 +19,35 @@ const STEPS = ['arrivee', 'question', 'depart', 'proclamation', 'collier', 'disc
 type Step = (typeof STEPS)[number];
 const SCENE_STEPS = 9;
 
-function Bar({ label, v }: { label: string; v: number }) {
+function Bar({ label, v, hidden }: { label: string; v: number; hidden?: boolean }) {
+  if (hidden) return <div className="pm-bar"><span>{label}</span><div className="bar ink hidden-bar"><i style={{ width: '100%' }} /></div><b>?</b></div>;
   return <div className="pm-bar"><span>{label}</span><div className="bar ink"><i style={{ width: Math.max(4, Math.min(100, v)) + '%' }} /></div><b>{Math.round(v / 10)}</b></div>;
+}
+
+/** La revue des troupes : marcher au bon tempo (pur plaisir, et une plus belle photo officielle). */
+function Revue({ onDone }: { onDone: (score: number) => void }) {
+  const BEATS = 8;
+  const [beat, setBeat] = useState(-1);
+  const [hits, setHits] = useState(0);
+  const [tapped, setTapped] = useState<number>(-1);
+  useEffect(() => {
+    const t0 = Date.now() + 600;
+    const id = setInterval(() => {
+      const b = Math.floor((Date.now() - t0) / 650);
+      if (b >= BEATS) { clearInterval(id); setBeat(BEATS); return; }
+      setBeat(b);
+    }, 50);
+    return () => clearInterval(id);
+  }, []);
+  useEffect(() => { if (beat >= BEATS) onDone(hits / BEATS); }, [beat]);
+  const tap = () => { if (beat >= 0 && beat < BEATS && tapped !== beat) { setTapped(beat); setHits((h) => h + 1); } };
+  return (
+    <div className="revue-game">
+      <div className="revue-beats">{Array.from({ length: BEATS }, (_, k) => <i key={k} className={k < beat ? (k <= tapped ? 'hit' : 'past') : k === beat ? 'now' : ''} />)}</div>
+      <button className="btn primary lg" disabled={beat >= BEATS} onClick={tap}>{beat < 0 ? 'Prêt·e…' : beat >= BEATS ? `Revue terminée : ${hits}/${BEATS} pas au tempo` : 'Un pas, au rythme du tambour'}</button>
+      <p className="tiny muted">Appuie à chaque coup de tambour. Aucun effet sur la partie, sauf une plus belle photo officielle.</p>
+    </div>
+  );
 }
 
 export default function Investiture({ msgId, onClose }: { msgId: string; onClose: () => void }) {
@@ -45,6 +72,8 @@ export default function Investiture({ msgId, onClose }: { msgId: string; onClose
   const seed = useMemo(() => Math.floor(Math.random() * 5), []);
   const next = () => { setShown(null); setI((x) => Math.min(STEPS.length - 1, x + 1)); };
   const set = (k: string, v: any) => setD((x: any) => ({ ...x, [k]: v }));
+  // sans consultations secrètes pendant la transition, la vraie loyauté et la vraie ambition restent cachées
+  const known = (id: string) => !pl.transition?.done || (pl.knowledge[id] ?? 0) >= 60 || s.pols[id]?.partyId === pol.partyId && (pl.knowledge[id] ?? 0) >= 40;
 
   // les 21 coups de canon, comptés un par un
   useEffect(() => {
@@ -139,7 +168,7 @@ export default function Investiture({ msgId, onClose }: { msgId: string; onClose
               <MiniGame kind={gameFor(seed, 0)} ease={deliveryOdds(s, pl, pol, 0.4)} pressure={0.4} text={I.discours.blocs.find((b: any) => b.id === d.blocs[0])?.phrase ?? ''} label="Prononcer le discours" onDone={(sc) => { setD((x: any) => ({ ...x, perf: sc, speech: sc >= 0.6 ? 'Un grand discours : la salle se lève pour t\'applaudir.' : sc >= 0.35 ? 'Un discours correct. Applaudissements polis.' : 'Ta voix tremble un peu. La salle reste sur sa faim.' })); setPhase('blocs'); next(); }} />
             </>
           )}
-          {step === 'revue' && <>{d.speech && <p className="small gold" style={{ marginBottom: 6 }}>🎤 {d.speech}</p>}<p>{I.revue.texte}</p><button className="btn primary" style={{ marginTop: 10 }} onClick={next}>Direction les Champs-Élysées</button></>}
+          {step === 'revue' && <>{d.speech && <p className="small gold" style={{ marginBottom: 6 }}>🎤 {d.speech}</p>}<p>{I.revue.texte}</p>{d.revue === undefined ? <Revue onDone={(sc) => set('revue', sc)} /> : <button className="btn primary" style={{ marginTop: 10 }} onClick={next}>Direction les Champs-Élysées</button>}<button className="btn ghost sm" style={{ marginTop: 6 }} onClick={next}>Passer la revue</button></>}
           {step === 'champs' && (after('champs') ? <><p className="small">{shown}</p><button className="btn primary" style={{ marginTop: 10 }} onClick={next}>Raviver la flamme</button></> : <><p style={{ marginBottom: 10 }}>{I.champs.texte}</p>{choice('champs', I.champs.choix)}</>)}
           {step === 'geste' && (after('geste') ? <><p className="small">{shown}</p><button className="btn primary" style={{ marginTop: 10 }} onClick={next}>Nommer ton Premier ministre</button></> : <><p style={{ marginBottom: 10 }}>{I.geste.texte}</p>{choice('geste', I.geste.choix)}</>)}
         </div>
@@ -183,10 +212,10 @@ export default function Investiture({ msgId, onClose }: { msgId: string; onClose
                     </div>
                   </div>
                   <Bar label="Compétence" v={p.stats.competence} />
-                  <Bar label="Loyauté" v={p.stats.loyaute} />
-                  <Bar label="Ambition" v={p.stats.ambition} />
+                  <Bar label="Loyauté" v={p.stats.loyaute} hidden={!known(p.id)} />
+                  <Bar label="Ambition" v={p.stats.ambition} hidden={!known(p.id)} />
                   <Bar label="Notoriété" v={p.notoriete} />
-                  <div className={'survie' + (c.survie < 35 ? ' bad' : c.survie > 60 ? ' good' : '')}>Survie à une censure : <b>{c.survie} %</b></div>
+                  <div className={'survie' + (c.survie < 35 ? ' bad' : c.survie > 60 ? ' good' : '')}>Survie à une censure : <b>{pl.transition?.groupes ? `${c.survie} %` : `${Math.max(5, c.survie - 10)} à ${Math.min(97, c.survie + 10)} %`}</b></div>
                   <div className="tiny muted">Soutiens : {c.groupes.join(', ') || 'aucun groupe'} · {c.seats} députés</div>
                   <div className="tiny plus">+ {pr?.plus}</div>
                   <div className="tiny moins">− {pr?.moins}</div>

@@ -90,3 +90,15 @@ export function marseillaise() {
     t += d * 0.9;
   }
 }
+
+/** Le tampon qui s'écrase sur une note (mode Élysée). */
+export function stamp() {
+  const c = ac();
+  if (!c) return;
+  tone(90, 0, 0.18, 'square', 0.12);
+  tone(60, 0.01, 0.25, 'sine', 0.18);
+}
+/** La plume sur le papier. */
+export function plume() {
+  for (let i = 0; i < 5; i++) tone(2400 + i * 180, i * 0.035, 0.03, 'triangle', 0.02);
+}

@@ -82,7 +82,7 @@ export function cohabPM(s: GameState, countryId: string): Player | undefined {
   const g = s.govs[countryId];
   if (!c || !g?.pmId) return undefined;
   const pm = s.players.find((o) => o.polId === g.pmId);
-  return pm && s.players.some((o) => o.id !== pm.id && o.polId === c.leaderId) ? pm : undefined;
+  return pm && !pm.matignon?.duo && s.players.some((o) => o.id !== pm.id && o.polId === c.leaderId) ? pm : undefined;
 }
 
 // ---------- Messages, actu, réseaux ----------

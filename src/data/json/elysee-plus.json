@@ -1,0 +1,1942 @@
+{
+  "_doc": "Élysée 3 : tout le reste du mode Élysée. transition : la soirée de victoire, le lendemain, les 11 jours de transition et le dossier noir. majorite : le petit-déjeuner du mardi. appels : le téléphone du président. affaires : les affaires de l'entourage. defense : opérations extérieures et Conseil de défense. famille : la vie privée. scenes : les scènes jouées par les nouvelles actions. medailles, histoire, fins : la fin du mandat et la place dans l'Histoire. opposition : le jeu à deux. Même vocabulaire d'effets que le reste du mode Élysée (fx).",
+  "transition": {
+    "victoire": {
+      "id": "victoire",
+      "nom": "La soirée de victoire",
+      "ico": "🎉",
+      "lieu": "Dimanche, 20 heures",
+      "urgent": true,
+      "special": "victoire",
+      "intro": "20 heures. Ton visage apparaît sur tous les écrans. Le QG explose, la Marseillaise monte. Puis, en lettres d'or : « Vous êtes élu·e président·e de la République. » Il faut maintenant parler aux Français.",
+      "etapes": [
+        {
+          "type": "choix",
+          "titre": "Le lieu du discours de victoire",
+          "texte": "Où prononces-tu ton premier discours ?",
+          "choix": [
+            {
+              "id": "place",
+              "label": "Une grande place parisienne, devant une foule immense",
+              "fx": {
+                "approval": 2,
+                "symp": 1
+              },
+              "risque": {
+                "chance": 0.1,
+                "fx": {
+                  "approval": -1
+                },
+                "texte": "Des incidents éclatent en marge du rassemblement. Les images tournent en boucle."
+              }
+            },
+            {
+              "id": "qg",
+              "label": "Ton QG, avec tes militants",
+              "fx": {
+                "members": 2,
+                "confidence": 5,
+                "symp": -0.5
+              }
+            },
+            {
+              "id": "region",
+              "label": "Ta ville de cœur, en région",
+              "fx": {
+                "seg": {
+                  "agriculteurs": 2,
+                  "ouvriers": 1,
+                  "retraites": 1
+                }
+              }
+            },
+            {
+              "id": "symbole",
+              "label": "Un lieu symbolique : une usine qui a failli fermer",
+              "fx": {
+                "seg": {
+                  "ouvriers": 4
+                }
+              }
+            }
+          ]
+        },
+        {
+          "type": "choix",
+          "titre": "Le ton du discours",
+          "texte": "Tes premiers mots de président·e élu·e.",
+          "choix": [
+            {
+              "id": "rassembler",
+              "label": "« Je serai le président de tous les Français, y compris de ceux qui n'ont pas voté pour moi »",
+              "fx": {
+                "symp": 2,
+                "confidence": -2
+              }
+            },
+            {
+              "id": "assumer",
+              "label": "« Les Français ont choisi un cap. Je le tiendrai »",
+              "fx": {
+                "symp": -0.5,
+                "cred": 0.5
+              }
+            },
+            {
+              "id": "humilite",
+              "label": "« Je mesure le poids de la confiance, et celui des doutes »",
+              "fx": {
+                "cred": 1,
+                "symp": 1
+              }
+            }
+          ]
+        },
+        {
+          "type": "choix",
+          "titre": "Le premier geste",
+          "texte": "Ton discours terminé, ton téléphone vibre. Le ou la candidate battu·e attend peut-être un appel.",
+          "choix": [
+            {
+              "id": "appeler",
+              "label": "Appeler ton adversaire du second tour",
+              "fx": {
+                "cred": 1
+              }
+            },
+            {
+              "id": "ignorer",
+              "label": "Ne pas l'appeler",
+              "fx": {
+                "confidence": 3
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "appels": {
+      "id": "appels",
+      "nom": "Le lendemain : le monde t'appelle",
+      "ico": "☎️",
+      "lieu": "Ton QG, lundi matin",
+      "urgent": true,
+      "special": "appels",
+      "intro": "Les unes du matin sont à ta gloire. Les marchés ont ouvert. Et le téléphone ne s'arrête plus : les dirigeants du monde entier veulent féliciter le nouveau président. Chaque appel fixe le ton de la relation pour les années à venir.",
+      "etapes": [
+        {
+          "type": "choix",
+          "titre": "Le chancelier allemand",
+          "texte": "« Félicitations. Le couple franco-allemand a besoin de vous. Quand venez-vous à Berlin ? »",
+          "choix": [
+            {
+              "id": "chaud",
+              "label": "Chaleureux : « Ma première visite sera pour vous »",
+              "fx": {
+                "rel": {
+                  "276": 12
+                }
+              }
+            },
+            {
+              "id": "prudent",
+              "label": "Prudent : « Nous aurons beaucoup à discuter »",
+              "fx": {
+                "rel": {
+                  "276": 3
+                },
+                "seg": {
+                  "ouvriers": 0.5
+                }
+              }
+            }
+          ]
+        },
+        {
+          "type": "choix",
+          "titre": "Le président américain",
+          "texte": "« Great victory! On attend de la France qu'elle dépense plus pour sa défense. »",
+          "choix": [
+            {
+              "id": "chaud",
+              "label": "Chaleureux : « Nous serons des alliés fidèles »",
+              "fx": {
+                "rel": {
+                  "840": 12
+                }
+              }
+            },
+            {
+              "id": "prudent",
+              "label": "Ferme : « La France décidera seule de son budget »",
+              "fx": {
+                "rel": {
+                  "840": -4
+                },
+                "symp": 0.5
+              }
+            }
+          ]
+        },
+        {
+          "type": "choix",
+          "titre": "Le Premier ministre britannique",
+          "texte": "« Il faut parler des migrants dans la Manche, et de l'Ukraine. »",
+          "choix": [
+            {
+              "id": "chaud",
+              "label": "Chaleureux : « Travaillons ensemble dès cet été »",
+              "fx": {
+                "rel": {
+                  "826": 10
+                }
+              }
+            },
+            {
+              "id": "prudent",
+              "label": "Prudent : « Chacun doit prendre ses responsabilités »",
+              "fx": {
+                "rel": {
+                  "826": 2
+                }
+              }
+            }
+          ]
+        },
+        {
+          "type": "choix",
+          "titre": "La présidente de la Commission européenne",
+          "texte": "« Bienvenue au Conseil européen. Nous comptons sur la France pour la trajectoire budgétaire. »",
+          "choix": [
+            {
+              "id": "chaud",
+              "label": "Rassurant : « La France tiendra ses engagements »",
+              "fx": {
+                "rel": {
+                  "276": 4
+                },
+                "poids": 1
+              }
+            },
+            {
+              "id": "prudent",
+              "label": "Distant : « Les Français ont voté, Bruxelles doit l'entendre »",
+              "fx": {
+                "seg": {
+                  "ouvriers": 1
+                },
+                "rel": {
+                  "276": -3
+                }
+              }
+            }
+          ]
+        },
+        {
+          "type": "choix",
+          "titre": "Le président chinois",
+          "texte": "« La Chine souhaite approfondir le partenariat stratégique. »",
+          "choix": [
+            {
+              "id": "chaud",
+              "label": "Ouvert : « Les échanges sont une chance »",
+              "fx": {
+                "rel": {
+                  "156": 10
+                }
+              }
+            },
+            {
+              "id": "prudent",
+              "label": "Prudent : « Nous parlerons aussi des droits de l'homme »",
+              "fx": {
+                "rel": {
+                  "156": -3
+                },
+                "cred": 0.5
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "actions": [
+      {
+        "id": "cabinet",
+        "ico": "👔",
+        "nom": "Choisir le cabinet de l'Élysée",
+        "desc": "Nommer le secrétaire général, le directeur de cabinet, le conseiller spécial. Un bon secrétaire général rend les estimations plus fiables."
+      },
+      {
+        "id": "consultations",
+        "ico": "🤫",
+        "nom": "Consultations secrètes pour Matignon",
+        "desc": "Recevoir deux candidats possibles : tu découvres leur vraie ambition et leur vraie loyauté."
+      },
+      {
+        "id": "groupes",
+        "ico": "🏛️",
+        "nom": "Sonder les groupes de l'Assemblée",
+        "desc": "Qui soutiendra ton gouvernement ? Les groupes de ton camp commencent de meilleure humeur."
+      },
+      {
+        "id": "dossier",
+        "ico": "🗂️",
+        "nom": "Lire le dossier noir",
+        "desc": "Les mauvaises surprises que te laisse ton prédécesseur. Les révéler tout de suite… ou les garder pour toi."
+      },
+      {
+        "id": "discours",
+        "ico": "✍️",
+        "nom": "Préparer le discours d'investiture",
+        "desc": "Ton discours d'investiture sera meilleur."
+      },
+      {
+        "id": "repos",
+        "ico": "🛌",
+        "nom": "Se reposer",
+        "desc": "Tu commences le mandat reposé·e : la première usure arrivera plus tard."
+      },
+      {
+        "id": "partenaires",
+        "ico": "🇪🇺",
+        "nom": "Rassurer Berlin et Bruxelles",
+        "desc": "Relation +10 avec l'Allemagne, et les marchés se calment."
+      }
+    ],
+    "secretaires": [
+      {
+        "id": "grand_commis",
+        "nom": "Un grand commis de l'État",
+        "desc": "Compétent, discret, il connaît chaque dossier. Peu politique.",
+        "comp": 85,
+        "loy": 60,
+        "disc": 85,
+        "risque": 10
+      },
+      {
+        "id": "fidele",
+        "nom": "Ton fidèle directeur de campagne",
+        "desc": "Il te doit tout et sent l'opinion. Moins rigoureux sur les dossiers.",
+        "comp": 62,
+        "loy": 92,
+        "disc": 55,
+        "risque": 30
+      },
+      {
+        "id": "politique",
+        "nom": "Un poids lourd de la politique",
+        "desc": "Un réseau immense au Parlement. Mais il a ses propres ambitions.",
+        "comp": 72,
+        "loy": 55,
+        "disc": 50,
+        "risque": 40
+      }
+    ],
+    "dossiers": [
+      {
+        "id": "deficit",
+        "texte": "Le déficit sera de 6,1 % du PIB, et pas de 5,4 % comme annoncé.",
+        "reveler": {
+          "fx": {
+            "deficit": 0.5,
+            "rel_sortant": -10
+          },
+          "texte": "Tu révèles « l'héritage » : la faute retombe sur ton prédécesseur."
+        },
+        "garder": {
+          "fx": {
+            "deficit": 0.5,
+            "approval": -4,
+            "cred": -2
+          },
+          "texte": "Le déficit caché éclate au grand jour : on t'accuse d'avoir menti."
+        }
+      },
+      {
+        "id": "otages",
+        "texte": "Deux ressortissants français sont retenus en otages au Sahel. Les négociations sont secrètes.",
+        "reveler": {
+          "fx": {
+            "rel_sortant": -5
+          },
+          "texte": "Tu dis aux Français la vérité sur les otages."
+        },
+        "garder": {
+          "fx": {},
+          "crise": "otages",
+          "texte": "L'affaire des otages éclate dans la presse."
+        }
+      },
+      {
+        "id": "opex",
+        "texte": "Une opération militaire est en cours. Elle tourne mal.",
+        "reveler": {
+          "fx": {
+            "rel_sortant": -5,
+            "moral": -3
+          },
+          "texte": "Tu révèles que l'opération héritée est dans l'impasse."
+        },
+        "garder": {
+          "fx": {
+            "approval": -3,
+            "moral": -8
+          },
+          "texte": "Des soldats tombent dans une opération que tu avais cachée. La colère monte."
+        }
+      },
+      {
+        "id": "prisons",
+        "texte": "Le rapport sur l'état des prisons est accablant. Il sortira dans trois semaines.",
+        "reveler": {
+          "fx": {
+            "rel_sortant": -5
+          },
+          "texte": "Tu publies le rapport toi-même : c'est l'héritage du sortant."
+        },
+        "garder": {
+          "fx": {
+            "approval": -2,
+            "democracy": -1
+          },
+          "texte": "Le rapport sur les prisons fuite : « le président savait »."
+        }
+      },
+      {
+        "id": "usine",
+        "texte": "Un grand groupe industriel annonce 4 000 suppressions de postes le mois prochain.",
+        "reveler": {
+          "fx": {
+            "rel_sortant": -5
+          },
+          "texte": "Tu annonces la mauvaise nouvelle et tu convoques le patron."
+        },
+        "garder": {
+          "fx": {
+            "approval": -2,
+            "seg": {
+              "ouvriers": -4
+            }
+          },
+          "texte": "4 000 emplois supprimés : tu étais au courant et tu n'as rien dit."
+        }
+      }
+    ],
+    "marches": {
+      "hausse": "Les taux d'emprunt de la France montent de 0,15 point à l'ouverture : les marchés craignent ton programme.",
+      "baisse": "Les taux d'emprunt de la France baissent de 0,10 point à l'ouverture : les marchés sont rassurés.",
+      "stable": "Les marchés ouvrent sans surprise."
+    }
+  },
+  "legcamp": {
+    "id": "legcamp",
+    "nom": "La campagne des législatives",
+    "ico": "🗳️",
+    "lieu": "Toute la France",
+    "urgent": true,
+    "special": "legcamp",
+    "intro": "Tu as dissous l'Assemblée. Pendant cinq semaines, c'est toi qui mènes la bataille, depuis l'Élysée. C'est le premier test de ton mandat.",
+    "etapes": [
+      {
+        "type": "choix",
+        "titre": "Les candidats",
+        "texte": "Qui investis-tu dans les circonscriptions ?",
+        "choix": [
+          {
+            "id": "sortants",
+            "label": "Les députés sortants : de l'expérience et des réseaux",
+            "fx": {
+              "cohesion": 4
+            },
+            "leg": 0.06
+          },
+          {
+            "id": "renouveau",
+            "label": "Des visages nouveaux de la société civile",
+            "fx": {
+              "symp": 1,
+              "cohesion": -3
+            },
+            "leg": 0.1
+          },
+          {
+            "id": "allies",
+            "label": "Laisser beaucoup de circonscriptions aux alliés",
+            "fx": {
+              "cohesion": -2
+            },
+            "leg": 0.08,
+            "allies": true
+          }
+        ]
+      },
+      {
+        "type": "blocs",
+        "n": 2,
+        "titre": "Tes deux meetings",
+        "texte": "Tu as le temps pour deux grands meetings.",
+        "choix": [
+          {
+            "id": "nord",
+            "label": "Lille, dans les terres ouvrières",
+            "fx": {
+              "seg": {
+                "ouvriers": 2
+              }
+            },
+            "leg": 0.04
+          },
+          {
+            "id": "sud",
+            "label": "Marseille, face à la mer",
+            "fx": {
+              "seg": {
+                "employes": 1,
+                "retraites": 1
+              }
+            },
+            "leg": 0.04
+          },
+          {
+            "id": "ouest",
+            "label": "Nantes, chez les classes moyennes",
+            "fx": {
+              "seg": {
+                "intermediaires": 2
+              }
+            },
+            "leg": 0.04
+          },
+          {
+            "id": "paris",
+            "label": "Paris, un grand rassemblement",
+            "fx": {
+              "seg": {
+                "cadres": 2
+              }
+            },
+            "leg": 0.04
+          }
+        ]
+      },
+      {
+        "type": "choix",
+        "titre": "L'entretien télévisé",
+        "texte": "La veille du premier tour, tu donnes un grand entretien.",
+        "choix": [
+          {
+            "id": "majorite",
+            "label": "« Donnez-moi une majorité pour agir »",
+            "fx": {
+              "approval": 1
+            },
+            "leg": 0.06
+          },
+          {
+            "id": "peur",
+            "label": "« Sans majorité, ce sera le chaos »",
+            "fx": {
+              "symp": -1
+            },
+            "leg": 0.08
+          },
+          {
+            "id": "sobre",
+            "label": "Rester au-dessus de la mêlée",
+            "fx": {
+              "cred": 1
+            },
+            "leg": 0.02
+          }
+        ]
+      }
+    ]
+  },
+  "majorite": {
+    "demandes": [
+      {
+        "id": "gendarmes",
+        "texte": "2 000 postes de gendarmes dans les zones rurales.",
+        "accepter": {
+          "fx": {
+            "deficit": 0.04,
+            "seg": {
+              "agriculteurs": 1
+            }
+          }
+        },
+        "humeur": 10
+      },
+      {
+        "id": "circo",
+        "texte": "Plus de moyens pour les permanences des députés.",
+        "accepter": {
+          "fx": {
+            "deficit": 0.01,
+            "symp": -0.5
+          }
+        },
+        "humeur": 8
+      },
+      {
+        "id": "ministre",
+        "texte": "Un secrétariat d'État pour un des leurs.",
+        "accepter": {
+          "fx": {
+            "capital": -3
+          }
+        },
+        "humeur": 14
+      },
+      {
+        "id": "ecoute",
+        "texte": "Être consultés avant chaque grande annonce.",
+        "accepter": {
+          "fx": {
+            "capital": -2
+          }
+        },
+        "humeur": 10
+      },
+      {
+        "id": "amendement",
+        "texte": "Faire passer un de leurs amendements dans la prochaine loi.",
+        "accepter": {
+          "fx": {
+            "cred": -0.5
+          }
+        },
+        "humeur": 10
+      },
+      {
+        "id": "hopital",
+        "texte": "Sauver la maternité d'une petite ville.",
+        "accepter": {
+          "fx": {
+            "deficit": 0.01,
+            "seg": {
+              "retraites": 1
+            }
+          }
+        },
+        "humeur": 9
+      },
+      {
+        "id": "fiscal",
+        "texte": "Une niche fiscale pour les artisans.",
+        "accepter": {
+          "fx": {
+            "deficit": 0.03,
+            "seg": {
+              "artisans": 2
+            }
+          }
+        },
+        "humeur": 10
+      },
+      {
+        "id": "ligne",
+        "texte": "Plus de fermeté sur l'immigration dans les discours.",
+        "accepter": {
+          "fx": {
+            "seg": {
+              "retraites": 1,
+              "jeunes": -1
+            }
+          }
+        },
+        "humeur": 9
+      },
+      {
+        "id": "ecolo",
+        "texte": "Un geste fort pour le climat.",
+        "accepter": {
+          "fx": {
+            "deficit": 0.02,
+            "seg": {
+              "jeunes": 1
+            }
+          }
+        },
+        "humeur": 9
+      },
+      {
+        "id": "investiture",
+        "texte": "Des circonscriptions réservées aux prochaines législatives.",
+        "accepter": {
+          "fx": {
+            "cohesion": -3
+          }
+        },
+        "humeur": 12
+      }
+    ],
+    "qag": [
+      "{ministre} a été mis·e en difficulté par une question sur {sujet}. Les images du ministre hésitant tournent sur les réseaux.",
+      "{ministre} a brillamment répondu à l'opposition sur {sujet}. Standing ovation sur les bancs de la majorité.",
+      "Séance houleuse : l'opposition a quitté l'hémicycle pendant la réponse de {ministre} sur {sujet}.",
+      "Questions au gouvernement sans relief. {ministre} a lu sa fiche sur {sujet}."
+    ],
+    "sujets": [
+      "les émeutes",
+      "le prix de l'essence",
+      "les urgences",
+      "l'école",
+      "la dette",
+      "l'immigration",
+      "les retraites",
+      "la sécurité",
+      "le climat"
+    ],
+    "porte_parole": [
+      "Le porte-parole a présenté le Conseil sans fausse note.",
+      "Le porte-parole s'est emmêlé les pinceaux sur un chiffre. Petite polémique dans l'après-midi.",
+      "Une phrase du porte-parole est sortie de son contexte et fait le buzz."
+    ]
+  },
+  "appels": [
+    {
+      "id": "berlin",
+      "qui": "Le chancelier allemand",
+      "pays": "276",
+      "texte": "Il veut un accord rapide sur le budget européen.",
+      "choix": [
+        {
+          "id": "oui",
+          "label": "Lui promettre ton soutien",
+          "fx": {
+            "rel": {
+              "276": 8
+            },
+            "seg": {
+              "ouvriers": -0.5
+            }
+          }
+        },
+        {
+          "id": "non",
+          "label": "Défendre d'abord les agriculteurs français",
+          "fx": {
+            "rel": {
+              "276": -5
+            },
+            "seg": {
+              "agriculteurs": 2
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "washington",
+      "qui": "Le président américain",
+      "pays": "840",
+      "texte": "Il menace de taxer le vin et le fromage français.",
+      "choix": [
+        {
+          "id": "ferme",
+          "label": "Répondre par la fermeté : l'Europe ripostera",
+          "fx": {
+            "rel": {
+              "840": -8
+            },
+            "symp": 1,
+            "seg": {
+              "agriculteurs": 1
+            }
+          }
+        },
+        {
+          "id": "deal",
+          "label": "Négocier un accord à l'amiable",
+          "fx": {
+            "rel": {
+              "840": 6
+            },
+            "seg": {
+              "agriculteurs": -1
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "kiev",
+      "qui": "Le président ukrainien",
+      "pays": "804",
+      "texte": "Il demande des missiles et des munitions, vite.",
+      "choix": [
+        {
+          "id": "aide",
+          "label": "Annoncer une nouvelle aide militaire",
+          "fx": {
+            "rel": {
+              "804": 10,
+              "643": -6
+            },
+            "deficit": 0.02,
+            "poids": 1
+          }
+        },
+        {
+          "id": "prudent",
+          "label": "Promettre d'étudier sa demande",
+          "fx": {
+            "rel": {
+              "804": -3
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "rome",
+      "qui": "La présidente du Conseil italien",
+      "pays": "380",
+      "texte": "Elle veut une répartition des migrants arrivés à Lampedusa.",
+      "choix": [
+        {
+          "id": "oui",
+          "label": "Accueillir une partie des migrants",
+          "fx": {
+            "rel": {
+              "380": 8
+            },
+            "seg": {
+              "retraites": -1,
+              "jeunes": 1
+            }
+          }
+        },
+        {
+          "id": "non",
+          "label": "Refuser poliment",
+          "fx": {
+            "rel": {
+              "380": -6
+            },
+            "seg": {
+              "retraites": 1
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "londres",
+      "qui": "Le Premier ministre britannique",
+      "pays": "826",
+      "texte": "Il veut renégocier l'accord sur les traversées de la Manche.",
+      "choix": [
+        {
+          "id": "oui",
+          "label": "Accepter de renforcer les contrôles contre de l'argent",
+          "fx": {
+            "rel": {
+              "826": 8
+            }
+          }
+        },
+        {
+          "id": "non",
+          "label": "« Ce n'est pas à la France de garder vos frontières »",
+          "fx": {
+            "rel": {
+              "826": -6
+            },
+            "symp": 0.5
+          }
+        }
+      ]
+    },
+    {
+      "id": "pekin",
+      "qui": "Le président chinois",
+      "pays": "156",
+      "texte": "Il propose une grande commande d'Airbus… en échange de ton silence sur Taïwan.",
+      "choix": [
+        {
+          "id": "oui",
+          "label": "Accepter la commande",
+          "fx": {
+            "rel": {
+              "156": 10,
+              "840": -5
+            },
+            "growth": 0.03
+          }
+        },
+        {
+          "id": "non",
+          "label": "Refuser le marchandage",
+          "fx": {
+            "rel": {
+              "156": -6
+            },
+            "cred": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "delhi",
+      "qui": "Le Premier ministre indien",
+      "pays": "356",
+      "texte": "Il veut acheter des Rafale, à condition de les fabriquer en partie en Inde.",
+      "choix": [
+        {
+          "id": "oui",
+          "label": "Accepter le transfert de technologie",
+          "fx": {
+            "rel": {
+              "356": 10
+            },
+            "growth": 0.03
+          }
+        },
+        {
+          "id": "non",
+          "label": "Exiger que tout soit fabriqué en France",
+          "fx": {
+            "rel": {
+              "356": -4
+            },
+            "seg": {
+              "ouvriers": 1
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "moscou",
+      "qui": "Le président russe",
+      "pays": "643",
+      "texte": "Un appel surprise. Il propose « un dialogue direct entre grandes puissances ».",
+      "choix": [
+        {
+          "id": "parler",
+          "label": "Accepter de parler, en le disant aux alliés",
+          "fx": {
+            "rel": {
+              "643": 5,
+              "804": -5
+            },
+            "poids": 1
+          }
+        },
+        {
+          "id": "raccrocher",
+          "label": "Refuser tout dialogue",
+          "fx": {
+            "rel": {
+              "643": -5,
+              "804": 4
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "dakar",
+      "qui": "Le président sénégalais",
+      "pays": "686",
+      "texte": "Il demande des visas plus faciles pour les étudiants.",
+      "choix": [
+        {
+          "id": "oui",
+          "label": "Accepter",
+          "fx": {
+            "rel": {
+              "686": 10
+            },
+            "seg": {
+              "retraites": -0.5
+            }
+          }
+        },
+        {
+          "id": "non",
+          "label": "Refuser",
+          "fx": {
+            "rel": {
+              "686": -6
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "parti",
+      "qui": "Le chef de ton parti",
+      "pays": "",
+      "texte": "Il se plaint : « Le parti n'est plus écouté par l'Élysée. »",
+      "choix": [
+        {
+          "id": "ecouter",
+          "label": "L'inviter à déjeuner chaque mois",
+          "fx": {
+            "cohesion": 4,
+            "capital": -1
+          }
+        },
+        {
+          "id": "recadrer",
+          "label": "Le recadrer : « C'est l'Élysée qui décide »",
+          "fx": {
+            "cohesion": -4,
+            "capital": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "matignon",
+      "qui": "Ton Premier ministre",
+      "pays": "",
+      "texte": "Il veut annoncer lui-même la prochaine bonne nouvelle.",
+      "choix": [
+        {
+          "id": "oui",
+          "label": "Lui laisser la lumière",
+          "fx": {
+            "pmTrust": 6
+          }
+        },
+        {
+          "id": "non",
+          "label": "Garder l'annonce pour toi",
+          "fx": {
+            "pmTrust": -5,
+            "approval": 0.5
+          }
+        }
+      ]
+    },
+    {
+      "id": "maire",
+      "qui": "La maire d'une grande ville",
+      "pays": "",
+      "texte": "Elle réclame l'aide de l'État après des inondations.",
+      "choix": [
+        {
+          "id": "oui",
+          "label": "Promettre l'état de catastrophe naturelle",
+          "fx": {
+            "deficit": 0.01,
+            "senat": 2,
+            "approval": 0.5
+          }
+        },
+        {
+          "id": "non",
+          "label": "Lui dire d'attendre l'expertise",
+          "fx": {
+            "senat": -2
+          }
+        }
+      ]
+    }
+  ],
+  "affaires": [
+    {
+      "id": "emplois",
+      "gravite": 2,
+      "cible": "ministre",
+      "texte": "{nom} est soupçonné·e d'emplois fictifs quand il·elle était député·e."
+    },
+    {
+      "id": "conflit",
+      "gravite": 1,
+      "cible": "ministre",
+      "texte": "{nom} aurait favorisé une entreprise où travaille un proche."
+    },
+    {
+      "id": "impots",
+      "gravite": 2,
+      "cible": "ministre",
+      "texte": "{nom} aurait « oublié » de déclarer un compte à l'étranger."
+    },
+    {
+      "id": "harcelement",
+      "gravite": 3,
+      "cible": "ministre",
+      "texte": "Plusieurs collaboratrices accusent {nom} de harcèlement."
+    },
+    {
+      "id": "cabinet_frais",
+      "gravite": 1,
+      "cible": "cabinet",
+      "texte": "{nom}, de ton cabinet, aurait abusé des frais de représentation."
+    },
+    {
+      "id": "cabinet_lobby",
+      "gravite": 2,
+      "cible": "cabinet",
+      "texte": "{nom}, ton conseiller, aurait reçu des cadeaux d'un groupe pétrolier."
+    },
+    {
+      "id": "parti_compta",
+      "gravite": 2,
+      "cible": "parti",
+      "texte": "La justice enquête sur les comptes de campagne de ton parti."
+    },
+    {
+      "id": "favoritisme",
+      "gravite": 1,
+      "cible": "ministre",
+      "texte": "{nom} aurait attribué un marché public à un ami."
+    },
+    {
+      "id": "violences",
+      "gravite": 3,
+      "cible": "cabinet",
+      "texte": "{nom}, de ton entourage, serait impliqué·e dans des violences lors d'une manifestation."
+    },
+    {
+      "id": "logement",
+      "gravite": 1,
+      "cible": "ministre",
+      "texte": "{nom} occuperait un logement social de la Ville de Paris."
+    }
+  ],
+  "defense": {
+    "opex": [
+      {
+        "id": "evacuation",
+        "nom": "Évacuer les Français d'un pays en guerre",
+        "texte": "Des combats éclatent dans une capitale africaine. 1 500 Français sont pris au piège.",
+        "chance": 0.85,
+        "cout": 0.02,
+        "pertes": 0.1,
+        "duree": 7,
+        "succes": {
+          "fx": {
+            "approval": 3,
+            "poids": 2
+          },
+          "texte": "Les 1 500 Français sont rapatriés sains et saufs. L'armée est saluée."
+        },
+        "echec": {
+          "fx": {
+            "approval": -3
+          },
+          "texte": "L'évacuation tourne mal : des Français restent bloqués."
+        },
+        "attendre": {
+          "fx": {
+            "approval": -2
+          },
+          "texte": "Tu attends un cessez-le-feu. Les familles s'inquiètent."
+        }
+      },
+      {
+        "id": "sahel",
+        "nom": "Frapper un camp terroriste",
+        "texte": "Les services ont localisé les chefs d'un groupe qui prépare un attentat contre la France.",
+        "chance": 0.7,
+        "cout": 0.01,
+        "pertes": 0.15,
+        "duree": 3,
+        "succes": {
+          "fx": {
+            "approval": 2,
+            "seg": {
+              "retraites": 1
+            }
+          },
+          "texte": "Le camp est détruit, la menace écartée."
+        },
+        "echec": {
+          "fx": {
+            "approval": -2
+          },
+          "texte": "La frappe rate sa cible et fait des victimes civiles."
+        },
+        "attendre": {
+          "fx": {},
+          "texte": "Tu attends des renseignements plus sûrs."
+        }
+      },
+      {
+        "id": "liban",
+        "nom": "Une mission de maintien de la paix",
+        "texte": "L'ONU demande des soldats français pour séparer deux camps au Proche-Orient.",
+        "chance": 0.75,
+        "cout": 0.03,
+        "pertes": 0.12,
+        "duree": 60,
+        "succes": {
+          "fx": {
+            "poids": 3
+          },
+          "texte": "La mission de paix tient : la France est saluée à l'ONU."
+        },
+        "echec": {
+          "fx": {
+            "poids": -1,
+            "approval": -1
+          },
+          "texte": "La mission s'enlise."
+        },
+        "attendre": {
+          "fx": {
+            "poids": -1
+          },
+          "texte": "La France décline : d'autres pays y vont à sa place."
+        }
+      },
+      {
+        "id": "mer_rouge",
+        "nom": "Escorter les navires en mer Rouge",
+        "texte": "Des milices attaquent les cargos. Les prix du transport flambent.",
+        "chance": 0.8,
+        "cout": 0.02,
+        "pertes": 0.05,
+        "duree": 45,
+        "succes": {
+          "fx": {
+            "poids": 2,
+            "growth": 0.02
+          },
+          "texte": "La frégate française a protégé des dizaines de cargos."
+        },
+        "echec": {
+          "fx": {
+            "poids": -1
+          },
+          "texte": "Une frégate est touchée par un drone. Pas de mort, mais l'image est mauvaise."
+        },
+        "attendre": {
+          "fx": {
+            "growth": -0.02
+          },
+          "texte": "La France laisse les autres escorter les navires."
+        }
+      },
+      {
+        "id": "baltique",
+        "nom": "Rassurer les alliés de l'Est",
+        "texte": "La Russie masse des troupes près des pays baltes. Ils demandent des soldats français.",
+        "chance": 0.9,
+        "cout": 0.02,
+        "pertes": 0.02,
+        "duree": 90,
+        "succes": {
+          "fx": {
+            "poids": 3,
+            "rel": {
+              "616": 8,
+              "643": -8
+            }
+          },
+          "texte": "Les soldats français sont arrivés : les alliés de l'Est respirent."
+        },
+        "echec": {
+          "fx": {
+            "rel": {
+              "643": -10
+            }
+          },
+          "texte": "La Russie dénonce une « provocation » : la tension monte."
+        },
+        "attendre": {
+          "fx": {
+            "rel": {
+              "616": -6
+            },
+            "poids": -1
+          },
+          "texte": "Les alliés de l'Est se sentent lâchés."
+        }
+      },
+      {
+        "id": "otages_mer",
+        "nom": "Libérer un navire pris par des pirates",
+        "texte": "Un voilier avec quatre Français est aux mains de pirates au large de la Somalie.",
+        "chance": 0.75,
+        "cout": 0.005,
+        "pertes": 0.1,
+        "duree": 3,
+        "succes": {
+          "fx": {
+            "approval": 4
+          },
+          "texte": "Les commandos libèrent les quatre Français. Une image qui fera le tour du monde."
+        },
+        "echec": {
+          "fx": {
+            "approval": -4
+          },
+          "texte": "L'assaut échoue : un otage est tué."
+        },
+        "attendre": {
+          "fx": {
+            "approval": -1
+          },
+          "texte": "Tu choisis de négocier : l'affaire va durer."
+        }
+      }
+    ]
+  },
+  "famille": [
+    {
+      "id": "photo",
+      "texte": "Un magazine publie des photos volées de toi en vacances avec ta famille.",
+      "choix": [
+        {
+          "id": "plainte",
+          "label": "Porter plainte",
+          "fx": {
+            "symp": -0.5,
+            "cred": 0.5
+          }
+        },
+        {
+          "id": "rire",
+          "label": "En rire publiquement",
+          "fx": {
+            "symp": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "enfant",
+      "texte": "Un de tes enfants parle à la presse et critique ta politique.",
+      "choix": [
+        {
+          "id": "defendre",
+          "label": "« C'est un adulte libre, et je l'aime »",
+          "fx": {
+            "symp": 1.5
+          }
+        },
+        {
+          "id": "recadrer",
+          "label": "Lui demander de se taire",
+          "fx": {
+            "symp": -1
+          }
+        }
+      ]
+    },
+    {
+      "id": "anniversaire",
+      "texte": "Tu as oublié ton anniversaire de mariage. La presse people s'en délecte.",
+      "choix": [
+        {
+          "id": "diner",
+          "label": "Un dîner surprise, photographié",
+          "fx": {
+            "symp": 1
+          }
+        },
+        {
+          "id": "rien",
+          "label": "Ne rien dire, travailler",
+          "fx": {
+            "symp": -0.5,
+            "cred": 0.5
+          }
+        }
+      ]
+    },
+    {
+      "id": "sante_proche",
+      "texte": "Un de tes parents est hospitalisé. Tu dois annuler un déplacement.",
+      "choix": [
+        {
+          "id": "annuler",
+          "label": "Annuler et aller à son chevet",
+          "fx": {
+            "symp": 2
+          }
+        },
+        {
+          "id": "maintenir",
+          "label": "Maintenir le déplacement",
+          "fx": {
+            "cred": 0.5,
+            "symp": -1
+          }
+        }
+      ]
+    },
+    {
+      "id": "chien",
+      "texte": "Le chien de l'Élysée a mordu un ambassadeur. Les réseaux adorent.",
+      "choix": [
+        {
+          "id": "excuses",
+          "label": "Présenter des excuses avec humour",
+          "fx": {
+            "symp": 1.5
+          }
+        },
+        {
+          "id": "rien",
+          "label": "Ne pas commenter",
+          "fx": {}
+        }
+      ]
+    }
+  ],
+  "scenes": {
+    "conference": {
+      "id": "conference",
+      "nom": "La conférence de presse",
+      "ico": "🎤",
+      "lieu": "Salle des fêtes de l'Élysée",
+      "urgent": true,
+      "special": "parole",
+      "intro": "Trois cents journalistes, deux heures de questions. Personne ne sait ce qu'ils vont demander.",
+      "etapes": [
+        {
+          "type": "choix",
+          "titre": "La question sur l'économie",
+          "texte": "« Les Français ne voient pas la différence sur leur fiche de paie. Pourquoi ? »",
+          "choix": [
+            {
+              "id": "chiffres",
+              "label": "Répondre avec des chiffres précis",
+              "fx": {
+                "cred": 1
+              }
+            },
+            {
+              "id": "empathie",
+              "label": "« Je comprends leur impatience »",
+              "fx": {
+                "symp": 1
+              }
+            },
+            {
+              "id": "esquive",
+              "label": "Renvoyer au bilan de tes prédécesseurs",
+              "fx": {
+                "symp": -1
+              }
+            }
+          ]
+        },
+        {
+          "type": "choix",
+          "titre": "La question qui fâche",
+          "texte": "« Un de vos ministres est mis en cause. Lui faites-vous toujours confiance ? »",
+          "choix": [
+            {
+              "id": "confiance",
+              "label": "« Oui, totalement »",
+              "fx": {
+                "cohesion": 2,
+                "cred": -0.5
+              }
+            },
+            {
+              "id": "justice",
+              "label": "« La justice dira »",
+              "fx": {
+                "cred": 0.5
+              }
+            },
+            {
+              "id": "agace",
+              "label": "S'agacer contre la question",
+              "fx": {
+                "symp": -1.5
+              }
+            }
+          ]
+        },
+        {
+          "type": "choix",
+          "titre": "Le mot de la fin",
+          "texte": "Le dernier journaliste demande : « Serez-vous candidat en 2032 ? »",
+          "choix": [
+            {
+              "id": "travail",
+              "label": "« Je suis au travail, c'est tout »",
+              "fx": {
+                "cred": 0.5
+              }
+            },
+            {
+              "id": "mystere",
+              "label": "Un sourire mystérieux",
+              "fx": {
+                "noto": 1
+              }
+            },
+            {
+              "id": "oui",
+              "label": "« Si les Français le veulent »",
+              "fx": {
+                "confidence": 3,
+                "symp": -0.5
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "discours_solennel": {
+      "id": "discours_solennel",
+      "nom": "Le discours solennel",
+      "ico": "🏛️",
+      "lieu": "Le Congrès à Versailles",
+      "urgent": true,
+      "special": "parole",
+      "intro": "Députés et sénateurs réunis à Versailles. Un discours rare, pour lancer une grande idée.",
+      "etapes": [
+        {
+          "type": "blocs",
+          "n": 2,
+          "titre": "Ta grande idée",
+          "texte": "Choisis deux grands thèmes.",
+          "choix": [
+            {
+              "id": "europe",
+              "label": "Une Europe puissance",
+              "fx": {
+                "poids": 2,
+                "rel": {
+                  "276": 4
+                }
+              }
+            },
+            {
+              "id": "republique",
+              "label": "Une République plus exemplaire",
+              "fx": {
+                "democracy": 1,
+                "cred": 1
+              }
+            },
+            {
+              "id": "travail",
+              "label": "Le travail doit mieux payer",
+              "fx": {
+                "seg": {
+                  "employes": 2,
+                  "ouvriers": 1
+                }
+              }
+            },
+            {
+              "id": "climat",
+              "label": "La France, nation verte",
+              "fx": {
+                "seg": {
+                  "jeunes": 2
+                }
+              }
+            }
+          ]
+        },
+        {
+          "type": "choix",
+          "titre": "Le ton",
+          "texte": "Comment conclus-tu ?",
+          "choix": [
+            {
+              "id": "gaulle",
+              "label": "Grandiose, gaullien",
+              "fx": {
+                "noto": 1,
+                "symp": -0.5
+              }
+            },
+            {
+              "id": "simple",
+              "label": "Simple et direct",
+              "fx": {
+                "symp": 1
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "outremer": {
+      "id": "outremer",
+      "nom": "Le voyage en Outre-mer",
+      "ico": "🌴",
+      "lieu": "Les Antilles et la Guyane",
+      "urgent": true,
+      "intro": "Deux jours loin de Paris. Les Ultramarins attendent des actes, pas des mots.",
+      "etapes": [
+        {
+          "type": "choix",
+          "titre": "Ta première étape",
+          "texte": "Où vas-tu d'abord ?",
+          "choix": [
+            {
+              "id": "eau",
+              "label": "La Guadeloupe, où l'eau du robinet manque",
+              "fx": {
+                "deficit": 0.01,
+                "approval": 0.5
+              }
+            },
+            {
+              "id": "vie_chere",
+              "label": "La Martinique, en colère contre la vie chère",
+              "fx": {
+                "approval": 0.5
+              }
+            },
+            {
+              "id": "guyane",
+              "label": "La Guyane, la base spatiale et l'orpaillage illégal",
+              "fx": {
+                "poids": 1
+              }
+            }
+          ]
+        },
+        {
+          "type": "choix",
+          "titre": "Ton annonce",
+          "texte": "Que promets-tu ?",
+          "choix": [
+            {
+              "id": "prix",
+              "label": "Un bouclier sur les prix de l'alimentation",
+              "fx": {
+                "deficit": 0.02,
+                "approval": 1
+              }
+            },
+            {
+              "id": "plan",
+              "label": "Un grand plan d'investissement",
+              "fx": {
+                "deficit": 0.03,
+                "approval": 1
+              }
+            },
+            {
+              "id": "rien",
+              "label": "Écouter, sans rien promettre",
+              "fx": {
+                "cred": 0.5
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "passation_inverse": {
+      "id": "passation_inverse",
+      "nom": "La passation de pouvoir",
+      "ico": "🚪",
+      "lieu": "La cour de l'Élysée",
+      "urgent": true,
+      "special": "passation_inverse",
+      "intro": "Cette fois, c'est toi qui attends en haut des marches. La voiture de ton successeur entre dans la cour.",
+      "etapes": [
+        {
+          "type": "choix",
+          "titre": "L'accueil",
+          "texte": "Comment l'accueilles-tu ?",
+          "choix": [
+            {
+              "id": "digne",
+              "label": "Avec dignité : un sourire, une poignée de main",
+              "fx": {
+                "symp": 3,
+                "cred": 2
+              }
+            },
+            {
+              "id": "glacial",
+              "label": "Glacial : le strict minimum",
+              "fx": {
+                "symp": -2
+              }
+            }
+          ]
+        },
+        {
+          "type": "choix",
+          "titre": "Le dernier conseil",
+          "texte": "Seuls dans le bureau, il te pose une question.",
+          "choix": [
+            {
+              "id": "conseil",
+              "label": "Lui donner un vrai conseil",
+              "fx": {
+                "cred": 1
+              }
+            },
+            {
+              "id": "rien",
+              "label": "Lui souhaiter bonne chance, sans plus",
+              "fx": {}
+            }
+          ]
+        },
+        {
+          "type": "choix",
+          "titre": "Le départ",
+          "texte": "Il te raccompagne à ta voiture. Un dernier regard sur l'Élysée.",
+          "choix": [
+            {
+              "id": "emotion",
+              "label": "Laisser voir ton émotion",
+              "fx": {
+                "symp": 2
+              }
+            },
+            {
+              "id": "droit",
+              "label": "Partir droit, sans te retourner",
+              "fx": {
+                "cred": 1
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "epilogue": {
+      "id": "epilogue",
+      "nom": "La vie d'ancien président",
+      "ico": "📚",
+      "lieu": "Loin de l'Élysée",
+      "urgent": true,
+      "special": "epilogue",
+      "intro": "Le mandat est fini. Tu es désormais un ancien président de la République. Que fais-tu de cette nouvelle vie ?",
+      "etapes": [
+        {
+          "type": "choix",
+          "titre": "Ta nouvelle vie",
+          "texte": "Les propositions affluent.",
+          "choix": [
+            {
+              "id": "memoires",
+              "label": "Écrire tes mémoires",
+              "fx": {
+                "noto": 2
+              }
+            },
+            {
+              "id": "conferences",
+              "label": "Donner des conférences très bien payées",
+              "fx": {
+                "symp": -2
+              }
+            },
+            {
+              "id": "conseil_constit",
+              "label": "Siéger au Conseil constitutionnel, comme membre de droit",
+              "fx": {
+                "cred": 3
+              }
+            },
+            {
+              "id": "retour",
+              "label": "Préparer ton retour dans cinq ans",
+              "fx": {
+                "noto": 1,
+                "confidence": 5
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "test_electoral": {
+      "id": "test_electoral",
+      "nom": "Les élections intermédiaires",
+      "ico": "🗳️",
+      "lieu": "Partout en France",
+      "urgent": true,
+      "special": "test_electoral",
+      "intro": "Des élections locales ont lieu. Pour la presse, c'est un test grandeur nature pour le pouvoir.",
+      "etapes": [
+        {
+          "type": "choix",
+          "titre": "Ton implication",
+          "texte": "Est-ce que tu t'impliques dans la campagne ?",
+          "choix": [
+            {
+              "id": "engager",
+              "label": "M'engager : meetings et soutiens publics",
+              "fx": {},
+              "test": 1
+            },
+            {
+              "id": "distance",
+              "label": "Rester au-dessus de la mêlée",
+              "fx": {
+                "cred": 0.5
+              },
+              "test": 0
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "medailles": [
+    {
+      "id": "cent_jours",
+      "ico": "💯",
+      "nom": "Cent jours parfaits",
+      "desc": "Les trois priorités des 100 jours tenues en entier."
+    },
+    {
+      "id": "sans_493",
+      "ico": "🤝",
+      "nom": "Sans 49.3",
+      "desc": "Un an de mandat sans jamais utiliser le 49.3."
+    },
+    {
+      "id": "roc",
+      "ico": "🪨",
+      "nom": "Le roc",
+      "desc": "Survivre à cinq motions de censure."
+    },
+    {
+      "id": "pompier",
+      "ico": "🚒",
+      "nom": "Le pompier",
+      "desc": "Cinq crises notées A."
+    },
+    {
+      "id": "europeen",
+      "ico": "🇪🇺",
+      "nom": "L'Européen",
+      "desc": "Cinq sommets européens réussis (au moins 2 objectifs sur 3)."
+    },
+    {
+      "id": "marathonien",
+      "ico": "🏃",
+      "nom": "Le marathonien",
+      "desc": "Aller au bout des cinq ans sans changer de Premier ministre."
+    },
+    {
+      "id": "phenix",
+      "ico": "🔥",
+      "nom": "Le phénix",
+      "desc": "Remonter de moins de 25 % à plus de 50 % de popularité."
+    },
+    {
+      "id": "reformateur",
+      "ico": "📜",
+      "nom": "Le réformateur",
+      "desc": "Cinq grandes réformes promulguées."
+    },
+    {
+      "id": "chef_armees",
+      "ico": "🎖️",
+      "nom": "Le chef des armées",
+      "desc": "Trois opérations militaires réussies."
+    }
+  ],
+  "histoire": {
+    "axes": [
+      {
+        "k": "reformes",
+        "nom": "Réformes"
+      },
+      {
+        "k": "economie",
+        "nom": "Économie"
+      },
+      {
+        "k": "crises",
+        "nom": "Crises"
+      },
+      {
+        "k": "monde",
+        "nom": "Monde"
+      },
+      {
+        "k": "institutions",
+        "nom": "Institutions"
+      },
+      {
+        "k": "cohesion",
+        "nom": "Cohésion"
+      }
+    ],
+    "titres": {
+      "reformes": "{Le} Réformat{eur}",
+      "economie": "{Le} Bâtisseu{r}",
+      "crises": "{Le} {President} des tempêtes",
+      "monde": "{Le} {President} du monde",
+      "institutions": "{Le} Gardien{ne} de la République",
+      "cohesion": "{Le} Rassembleu{r}"
+    },
+    "pires": {
+      "reformes": "{Le} {President} empêché{e}",
+      "economie": "{Le} {President} de la dette",
+      "crises": "{Le} {President} dépassé{e}",
+      "monde": "{Le} {President} sans voix",
+      "institutions": "{Le} {President} des passages en force",
+      "cohesion": "{Le} {President} de la fracture"
+    },
+    "paragraphes": {
+      "reformes": "Son mandat restera celui des grandes réformes, menées malgré la rue et les sondages.",
+      "economie": "Sous sa présidence, l'économie française a retrouvé des couleurs : le chômage a reculé et les comptes se sont redressés.",
+      "crises": "Il·Elle a affronté une série de crises rarement vue, et su garder le cap dans la tempête.",
+      "monde": "La France a pesé dans le monde comme rarement : sommets, alliances, la voix de Paris comptait.",
+      "institutions": "Respectueux·se des contre-pouvoirs, il·elle a laissé des institutions plus solides qu'à son arrivée.",
+      "cohesion": "Il·Elle a su apaiser un pays fracturé et rassembler au-delà de son camp."
+    },
+    "pire_paragraphes": {
+      "reformes": "Mais les grandes réformes promises sont restées dans les cartons.",
+      "economie": "Mais la dette a explosé et le chômage n'a pas reculé.",
+      "crises": "Mais face aux crises, le pouvoir a souvent paru dépassé.",
+      "monde": "Mais sur la scène internationale, la France a perdu de son influence.",
+      "institutions": "Mais les passages en force ont abîmé la confiance dans les institutions.",
+      "cohesion": "Mais le pays en sort plus divisé que jamais."
+    }
+  },
+  "fins": {
+    "an4": "Dans un an, ce sera la présidentielle. Il faudra bientôt dire aux Français si vous comptez vous représenter.",
+    "demission": "Ce soir, je m'adresse à vous pour la dernière fois comme président·e de la République. J'ai décidé de quitter mes fonctions.",
+    "destitution": "Le Parlement, réuni en Haute Cour, a voté la destitution du président de la République.",
+    "referendum": "Vous aviez mis votre mandat en jeu sur ce référendum. Les Français ont dit non."
+  },
+  "opposition": {
+    "angles": [
+      {
+        "id": "chiffres",
+        "label": "Attaquer avec des chiffres précis",
+        "bat": "esquive",
+        "desc": "Imparable si le gouvernement esquive."
+      },
+      {
+        "id": "emotion",
+        "label": "Raconter l'histoire d'une victime de cette politique",
+        "bat": "chiffres",
+        "desc": "Plus fort qu'une réponse technique."
+      },
+      {
+        "id": "scandale",
+        "label": "Accuser le gouvernement de mensonge",
+        "bat": "emotion",
+        "desc": "Efface une réponse compatissante."
+      }
+    ],
+    "reponses": [
+      {
+        "id": "chiffres",
+        "label": "Répondre point par point, chiffres à l'appui"
+      },
+      {
+        "id": "emotion",
+        "label": "Répondre avec compassion et humilité"
+      },
+      {
+        "id": "esquive",
+        "label": "Contre-attaquer sur le bilan de l'opposition"
+      }
+    ]
+  }
+}
