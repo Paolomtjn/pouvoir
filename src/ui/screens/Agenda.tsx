@@ -22,6 +22,17 @@ import { CHANTIERS } from '../../engine/extras';
 import { CLAUSES } from '../../engine/v3';
 import { ROLE_BY_ID } from '../../engine/roles2';
 import { searchCommunes } from '../../engine/communes';
+import { elyseeOn } from '../../engine/elysee';
+import { WeekStrip } from '../Elysee';
+
+/** À l'Élysée : les actions du président, en cinq familles. */
+const ACT_GROUPS_EL: typeof ACT_GROUPS = [
+  { id: 'el_parole', ico: '🎙️', label: 'La parole présidentielle', ids: ['allocution', 'entretien_pres', 'attaque_media'], open: true },
+  { id: 'el_terrain', ico: '🚶', label: 'Le terrain', ids: ['deplacement', 'marche'], open: true },
+  { id: 'el_pouvoir', ico: '🏛️', label: 'Le pouvoir', ids: ['syndicats', 'negocier_syndicats', 'sonder', 'consulter', 'dejeuner', 'faveur', 'reconcilier', 'presenter', 'dossier', 'observer', 'chantier'], open: true },
+  { id: 'el_monde', ico: '🌍', label: 'Le monde', ids: ['visite', 'sanctions', 'sommet_joueurs'], open: true },
+  { id: 'el_exception', ico: '⚖️', label: 'Les pouvoirs exceptionnels', ids: ['dissoudre', 'referendum', 'pleins_pouvoirs', 'preparer_succession'] },
+];
 
 /** Les rassemblements : ils attirent bien plus de monde le week-end. */
 const GATHER = ['meeting', 'meeting_multi', 'marche', 'porte'];
@@ -41,6 +52,8 @@ export default function Agenda() {
   const dispatch = useGame((x) => x.dispatch);
   const { s, pl, pol, country } = ctx;
   const chef = isHeadOfState(s, pl);
+  const el = elyseeOn(s, pl);
+  const GROUPS = el ? ACT_GROUPS_EL : ACT_GROUPS;
   const [open, setOpen] = useState<string | null>(null);
   const [results, setResults] = useState<{ label: string; text: string; ok: boolean }[]>([]);
   const [shut, setShut] = useState<Record<string, boolean>>(() => {
@@ -86,11 +99,12 @@ export default function Agenda() {
     <div className="fadein">
       <div className="page-title">
         <div>
-          <h1>Agenda</h1>
-          <div className="sub">{roleDef ? <>{roleDef.emoji} {roleDef.name} · </> : null}Il te reste <b className="gold">{pl.creneaux}</b> créneau{pl.creneaux > 1 ? 'x' : ''} cette semaine. Ils se rechargent chaque lundi.</div>
+          <h1>{el ? 'L\'Agenda du président' : 'Agenda'}</h1>
+          <div className="sub">{roleDef ? <>{roleDef.emoji} {roleDef.name} · </> : null}Il te reste <b className="gold">{pl.creneaux}</b> {el ? `rendez-vous libre${pl.creneaux > 1 ? 's' : ''}` : `créneau${pl.creneaux > 1 ? 'x' : ''}`} cette semaine. {el ? 'Un président parle peu : chaque rendez-vous pèse plus lourd.' : 'Ils se rechargent chaque lundi.'}</div>
           {daily && <div className="sub" style={{ marginTop: 4 }}>{fmtDay(s, s.day, true).split(' ')[0]} : {done ? <b className="good">✓ activité du jour faite, à demain !</b> : <b className="gold">une activité à choisir aujourd'hui</b>}{weekend ? ' · 🎉 c\'est le week-end : les rassemblements attirent bien plus de monde' : ''}</div>}
         </div>
       </div>
+      {el && <div className="paper" style={{ marginBottom: 14 }}><WeekStrip /></div>}
       {results.length > 0 && (
         <div className="card hl" style={{ marginBottom: 14 }}>
           <h3>Comptes rendus</h3>
@@ -104,10 +118,10 @@ export default function Agenda() {
       )}
       {(() => {
         const shown = onlyNow ? acts.filter((a) => pl.creneaux >= a.cost) : acts;
-        const placed = new Set(ACT_GROUPS.flatMap((g) => g.ids));
+        const placed = new Set(GROUPS.flatMap((g) => g.ids));
         const groups = roleDef
           ? [{ id: 'metier', ico: roleDef.emoji, label: 'Ton métier', list: shown }]
-          : [...ACT_GROUPS.map((g) => ({ ...g, list: shown.filter((a) => g.ids.includes(a.id)) })), { id: 'autres', ico: '✨', label: 'Autres actions', list: shown.filter((a) => !placed.has(a.id)) }].filter((g) => g.list.length);
+          : [...GROUPS.map((g) => ({ ...g, list: shown.filter((a) => g.ids.includes(a.id)) })), { id: 'autres', ico: '✨', label: 'Autres actions', list: shown.filter((a) => !placed.has(a.id)) }].filter((g) => g.list.length);
         return (
           <>
             <div className="row wrap" style={{ gap: 6 }}>

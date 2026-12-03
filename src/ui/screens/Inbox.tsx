@@ -4,8 +4,10 @@ import { useEffect, useState } from 'react';
 import { useGame, useMe } from '../../store';
 import { fmtDay } from '../../engine/core';
 import { useUI } from '../uiState';
+import { elyseeOn, titreOf } from '../../engine/elysee';
+import { Paper } from '../Elysee';
 
-const ICON: Record<string, string> = { event: '⚡', info: '📄', poll: '📊', interview: '🎙️', debate: '📺', election: '🗳️', social: '📱', chat: '💬', report: '📋', law: '⚖️' };
+const ICON: Record<string, string> = { elysee: '🏛️', event: '⚡', info: '📄', poll: '📊', interview: '🎙️', debate: '📺', election: '🗳️', social: '📱', chat: '💬', report: '📋', law: '⚖️' };
 
 export default function Inbox() {
   const ctx = useMe()!;
@@ -16,8 +18,10 @@ export default function Inbox() {
   const setUI = useUI((x) => x.set);
   const [filter, setFilter] = useState<'all' | 'todo'>('all');
   const [busy, setBusy] = useState(false);
-  const { s, pl } = ctx;
-  const msgs = pl.inbox.filter((m) => filter === 'all' || (m.choices && !m.resolved));
+  const [stamp, setStamp] = useState<{ id: string; t: string } | null>(null);
+  const { s, pl, pol } = ctx;
+  const el = elyseeOn(s, pl);
+  const msgs = pl.inbox.filter((m) => filter === 'all' || ((m.choices || m.kind === 'elysee') && !m.resolved));
   const m = pl.inbox.find((x) => x.id === sel) ?? null;
 
   useEffect(() => {
@@ -30,14 +34,30 @@ export default function Inbox() {
     const r = await dispatch({ t: 'choose', msgId: m.id, choice: cid });
     setBusy(false);
     if (!r.ok && r.text) useGame.getState().notify(r.text);
+    else if (el) setStamp({ id: m.id, t: 'SIGNÉ' });
+  };
+  // « Renvoyer au Premier ministre » : il tranche à ta place (le choix par défaut)
+  const renvoi = async () => {
+    if (!m || busy) return;
+    setBusy(true);
+    const r = await dispatch({ t: 'elysee', step: 'renvoi', msgId: m.id });
+    setBusy(false);
+    if (!r.ok && r.text) useGame.getState().notify(r.text);
+    else setStamp({ id: m.id, t: 'MATIGNON' });
+  };
+  const elOpen = (x: typeof m) => {
+    if (!x) return;
+    if (x.ref?.tpl === '_conseil') setTab('conseil');
+    else setUI({ elyseeOpen: x.id });
   };
 
   return (
     <div className={'inbox' + (m ? ' has-sel' : '')}>
       <div className="inbox-list">
+        {el && <div className="parapheur-h">✒️ Le Parapheur</div>}
         <div className="row" style={{ padding: 10, borderBottom: '1px solid var(--line)' }}>
-          <button className={'btn sm ' + (filter === 'all' ? 'blue' : 'ghost')} onClick={() => setFilter('all')}>Tous</button>
-          <button className={'btn sm ' + (filter === 'todo' ? 'blue' : 'ghost')} onClick={() => setFilter('todo')}>À traiter</button>
+          <button className={'btn sm ' + (filter === 'all' ? 'blue' : 'ghost')} onClick={() => setFilter('all')}>{el ? 'Toutes les notes' : 'Tous'}</button>
+          <button className={'btn sm ' + (filter === 'todo' ? 'blue' : 'ghost')} onClick={() => setFilter('todo')}>{el ? 'À signer' : 'À traiter'}</button>
           <span className="right tiny muted">{pl.inbox.filter((x) => !x.read).length} non lus</span>
         </div>
         {msgs.map((x) => (
@@ -56,10 +76,18 @@ export default function Inbox() {
         {m ? (
           <div className="fadein" key={m.id} style={{ maxWidth: 760 }}>
             <button className="btn sm ghost" style={{ marginBottom: 10 }} onClick={() => setUI({ selMsg: null })}>← Retour</button>
+            <Wrap el={el} from={`${m.from}${m.role ? ' · ' + m.role : ''}`} date={`Paris, le ${fmtDay(s, m.day, true)}`} objet={m.subject} fem={pol.gender === 'F'} stamp={stamp?.id === m.id ? stamp.t : null}>
+            {!el && <>
             <div className="tiny muted" style={{ textTransform: 'uppercase', letterSpacing: '.08em' }}>{fmtDay(s, m.day, true)}</div>
             <h2 style={{ fontSize: 24, margin: '6px 0 4px' }}>{m.subject}</h2>
             <div className="muted small" style={{ marginBottom: 18 }}>De : <b style={{ color: 'var(--text)' }}>{m.from}</b>{m.role ? ` — ${m.role}` : ''}</div>
-            <p className="pre">{m.body}</p>
+            </>}
+            <p className="pre">{el ? m.body.replace(/^Monsieur le Président|^Madame la Présidente/, titreOf(pol)) : m.body}</p>
+            {m.kind === 'elysee' && !m.resolved && (
+              <button className={'btn lg ' + (el ? 'ink' : 'primary')} style={{ marginTop: 18 }} onClick={() => elOpen(m)}>
+                {m.ref?.tpl === '_investiture' ? '🏛️ Commencer la cérémonie' : m.ref?.tpl === '_conseil' ? '🪑 Présider le Conseil' : m.ref?.tpl === '_bilan100' ? '🗞️ Lire l\'édition spéciale' : '✒ Ouvrir'}
+              </button>
+            )}
             {m.kind === 'election' && m.ref?.tpl === '_election' && (
               <button className="btn primary lg" style={{ marginTop: 18 }} onClick={() => { showElection(m.ref!.p.idx); dispatch({ t: 'read', msgId: m.id }); }}>🗳️ Voir la soirée électorale</button>
             )}
@@ -81,15 +109,17 @@ export default function Inbox() {
                     {!!c.money && <span className="chip">{c.money} M€</span>}
                   </button>
                 ))}
-                {m.expires !== undefined && <p className="tiny dim">Sans réponse avant le {fmtDay(s, m.expires)}, ton équipe choisira à ta place.</p>}
+                {el && m.ref?.tpl !== '_dissolution' && m.ref?.tpl !== '_passation' && <button className="btn ghost-ink" style={{ marginTop: 6 }} disabled={busy} onClick={renvoi}>↺ Renvoyer au Premier ministre</button>}
+                {m.expires !== undefined && <p className="tiny dim">Sans réponse avant le {fmtDay(s, m.expires)}, {el ? 'le Premier ministre décidera' : 'ton équipe choisira'} à ta place.</p>}
               </div>
             )}
             {m.outcome && (
               <div className="outcome fadein">
                 <div className="tiny gold" style={{ textTransform: 'uppercase', letterSpacing: '.08em', marginBottom: 4 }}>{m.kind === 'hours' ? 'Ta journée' : m.kind === 'nego' ? (m.resolved === 'accord' ? 'Accord' : 'Échec') : `Décision : ${m.choices?.find((c) => c.id === m.resolved)?.label}`}</div>
-                <p>{m.outcome}</p>
+                <p className="pre">{m.outcome}</p>
               </div>
             )}
+            </Wrap>
           </div>
         ) : (
           <p className="muted center" style={{ marginTop: 80 }}>Sélectionne un message.</p>
@@ -97,6 +127,11 @@ export default function Inbox() {
       </div>
     </div>
   );
+}
+
+/** À l'Élysée, chaque message devient une note sur papier à en-tête. */
+function Wrap({ el, children, ...p }: { el: boolean; children: React.ReactNode; from: string; date: string; objet: string; fem: boolean; stamp: string | null }) {
+  return el ? <Paper className="note-view" {...p}>{children}</Paper> : <>{children}</>;
 }
 
 /** 2F-04 · la négociation : offre, tactique, contre-offre, ligne rouge cachée. */

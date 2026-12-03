@@ -209,7 +209,7 @@ export interface Message {
   role: string;
   subject: string;
   body: string;
-  kind: 'event' | 'info' | 'poll' | 'interview' | 'debate' | 'election' | 'social' | 'chat' | 'report' | 'law' | 'nego' | 'hours';
+  kind: 'event' | 'info' | 'poll' | 'interview' | 'debate' | 'election' | 'social' | 'chat' | 'report' | 'law' | 'nego' | 'hours' | 'elysee';
   choices?: Choice[];
   resolved?: string; // id du choix ou 'auto'
   outcome?: string;
@@ -403,6 +403,38 @@ export interface Player {
   prologue?: { step: number; log: string[]; done?: boolean }; // 2B-16
   positions?: Record<string, { stance: string; day: number }>; // ce que tu as déjà dit sur chaque thème (ton profil se construit ainsi)
   askedQ?: string[]; // questions d'interview déjà posées (pour ne pas les répéter)
+  elysee?: Elysee; // le mode Élysée, quand on est président·e de la République
+}
+
+/** Le mode Élysée : tout ce qui change quand on devient président·e (voir engine/elysee.ts). */
+export interface Elysee {
+  stage: 'investiture' | 'feuille' | 'ok' | 'fini';
+  since: number; // début du mandat
+  capital: number; // capital politique, 0 à 100
+  usure: number; // usure du pouvoir, 0 à 100 (abaisse le plafond de popularité)
+  ambiance: number; // ambiance autour de la table du Conseil, 1 à 5
+  pmTrust: number; // confiance Élysée-Matignon, 0 à 100
+  priorities: string[]; // la feuille de route des 100 jours
+  done: string[]; // objectifs atteints ('priorité:index')
+  decrets: string[];
+  acts: Record<string, number>;
+  conseilThemes: string[];
+  nominations: string[];
+  dilemmes: Record<string, number>;
+  start: { pa: number; tension: number; cred: number; approval: number; unemp: number; growth: number; deficit: number; seg: Record<string, number>; lobbies: Record<string, number> };
+  conseils: number;
+  dates: { day: number; text: string }[];
+  sortant?: string;
+  surpriseId?: string;
+  cap?: { theme: string; until: number };
+  renvois?: { month: number; n: number };
+  pendingDil?: { id: string; day: number };
+  lastConseil?: { day: number; lines: string[] };
+  held?: Message[];
+  bilan100?: boolean;
+  finRegne?: boolean;
+  ended?: number;
+  pmSince?: number;
 }
 
 /** Les métiers jouables (2B). */
@@ -564,6 +596,7 @@ export type Action =
   | { t: 'chat'; text: string }
   | { t: 'where'; label: string }
   | { t: 'debate_skip' }
+  | { t: 'elysee'; step: 'investiture' | 'feuille' | 'conseil' | 'renvoi' | 'lu'; msgId: string; data?: any }
   | { t: 'program'; measure: string; add: boolean }
   | { t: 'style'; avatar: Avatar }
   | { t: 'alerts'; alerts: { polls: boolean; infos: boolean; unes: boolean; daily?: boolean } }

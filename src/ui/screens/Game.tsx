@@ -25,6 +25,11 @@ import Histoire from './Histoire';
 import Primaire from './Primaire';
 import International from './International';
 import Duo, { PingLayer, PresenceSync, presenceOf } from './Duo';
+import { Bureau, ConseilScreen, FeuilleOverlay, Bilan100Overlay } from '../Elysee';
+import Investiture from '../Investiture';
+import { elyseeOn, isPresidentElu, mandateDay, mandateYear, ROMAN } from '../../engine/elysee';
+import { campSeats } from '../../engine/politics';
+import { useUI } from '../uiState';
 import { primaireOf, primairePossible } from '../../engine/primaire';
 import { Previously, FirstVisit, Tutorial, PendingDecisions, DraftOverlay, FFSummary, PrologueOverlay } from '../Overlays';
 import { LANGS, currentLang, setLang } from '../../i18n';
@@ -56,9 +61,23 @@ export default function Game() {
   const speed = useGame((x) => x.speed);
   const focusMode = useGame((x) => x.focus);
   const setSpeed = useGame((x) => x.setSpeed);
+  const elyseeOpen = useUI((x) => x.elyseeOpen);
+  const bascule = useUI((x) => x.bascule ?? 0);
+  const setUI = useUI((x) => x.set);
+  // la cérémonie d'investiture s'ouvre d'elle-même, une fois par session
+  const invMsg = ctx?.pl.inbox.find((m) => !m.resolved && (m.ref?.tpl === '_investiture' || m.ref?.tpl === '_feuille'));
+  useEffect(() => {
+    if (invMsg && !AUTO_OPENED.has(invMsg.id) && !useGame.getState().overlay) {
+      AUTO_OPENED.add(invMsg.id);
+      setUI({ elyseeOpen: invMsg.id });
+    }
+  }, [invMsg?.id]);
   if (!ctx) return null;
   const { s, pl, pol, country, party } = ctx;
   const chef = isHeadOfState(s, pl);
+  const el = elyseeOn(s, pl);
+  const elu = isPresidentElu(s, pl);
+  const openEl = pl.inbox.find((m) => m.id === elyseeOpen && !m.resolved);
   const myBlock = blockers(s, pl);
   const other = s.players.find((p) => p.id !== pl.id);
   const otherBlock = other ? blockers(s, other).length : 0;
@@ -75,20 +94,33 @@ export default function Game() {
   let action = toggleRun;
   if (myBlock.length) {
     label = `Répondre (${myBlock.length})`;
-    action = () => setTab(myBlock.some((m) => m.kind === 'debate') ? 'debat' : 'inbox');
+    const elMsg = myBlock.find((m) => m.kind === 'elysee');
+    action = () => {
+      if (elMsg?.ref?.tpl === '_conseil') setTab('conseil');
+      else if (elMsg) setUI({ elyseeOpen: elMsg.id });
+      else setTab(myBlock.some((m) => m.kind === 'debate') ? 'debat' : 'inbox');
+    };
   } else if (isRunning) label = '⏸ Pause';
+  else if (el && (role === 'solo' || role === 'hotseat')) {
+    // à l'Élysée, le temps avance semaine par semaine (il s'arrête sur les rendez-vous et les urgences)
+    label = ffBusy ? '⏳ La semaine passe…' : 'Semaine suivante ▶';
+    action = () => { if (!ffBusy) useGame.getState().fastForward(7); };
+  }
   else if (multi && pl.ready) label = otherBlock ? `${other!.pseudo} doit répondre…` : `En attente de ${other!.pseudo}…`;
 
-  const nav: { id: string; ico: string; label: string; badge?: number; show?: boolean }[] = [
+  const reelection = el && s.day >= s.fr.pres.round1 - 400;
+  const conseilPending = pl.inbox.some((m) => !m.resolved && m.ref?.tpl === '_conseil');
+  const todoEl = pl.inbox.filter((m) => !m.resolved && (m.choices?.length || m.kind === 'elysee')).length;
+  const navCampagne: { id: string; ico: string; label: string; badge?: number; show?: boolean }[] = [
     { id: 'accueil', ico: '🏠', label: 'Accueil' },
     { id: 'duo', ico: '👀', label: other ? `${other.pseudo} (l'autre joueur)` : "L'autre joueur", show: multi },
     { id: 'inbox', ico: '✉️', label: 'Boîte de réception', badge: unread },
     { id: 'agenda', ico: '📅', label: 'Agenda et actions' },
     { id: 'medias', ico: '🎙️', label: 'Médias et réseaux' },
     { id: 'debat', ico: '📺', label: 'Débat télévisé', show: debatePending, badge: debatePending ? 1 : 0 },
-    { id: 'sondages', ico: '📊', label: 'Sondages', show: fr },
-    { id: 'campagne', ico: '🗳️', label: 'Présidentielle 2027', show: fr },
-    { id: 'primaire', ico: '⚖️', label: 'Primaire droite et centre', show: fr && (!!primaireOf(s) || primairePossible(s, pl).ok) },
+    { id: 'sondages', ico: '📊', label: el ? 'Sondages de la réélection' : 'Sondages', show: fr && !elu && (!el || reelection) },
+    { id: 'campagne', ico: '🗳️', label: el ? `Réélection ${s.fr.pres.year}` : `Présidentielle ${s.fr.pres.year ?? 2027}`, show: fr && !elu && (!el || reelection) },
+    { id: 'primaire', ico: '⚖️', label: 'Primaire droite et centre', show: fr && !elu && !el && (!!primaireOf(s) || primairePossible(s, pl).ok) },
     { id: 'parti', ico: '🏳️', label: 'Mon parti', show: !!party },
     { id: 'equipe', ico: '👥', label: 'Mon équipe', show: (pl.role ?? 'politique') === 'politique' },
     { id: 'reseau', ico: '🕸️', label: 'Mon réseau', badge: (pl.sms ?? []).filter((m) => m.day >= s.day - 2).length },
@@ -106,14 +138,34 @@ export default function Game() {
     { id: 'chat', ico: '☎️', label: 'Téléphone rouge', show: multi && !hotseat },
     { id: 'options', ico: '⚙️', label: 'Partie' },
   ];
+  // à l'Élysée, le menu change de peau : mêmes écrans, nouveaux noms, et la campagne disparaît
+  const EL_NAMES: Record<string, [string, string]> = {
+    accueil: ['🏛️', 'Le Bureau'], inbox: ['✒️', 'Le Parapheur'], agenda: ['📅', "L'Agenda du président"], gouv: ['🇫🇷', 'Le Gouvernement'],
+    parlement: ['🪑', 'Le Parlement'], francais: ['🧑‍🤝‍🧑', 'Le Pays'], groupes: ['📣', 'La rue et les groupes'], monde: ['🌍', 'Le Monde'],
+    inter: ['🌐', 'La diplomatie'], medias: ['🎙️', 'La parole présidentielle'], presse: ['🗞️', 'La Presse'], equipe: ['👥', 'Le Cabinet'],
+    parti: ['🏳️', 'La Majorité'], secrets: ['🗂️', 'Les Dossiers'], histoire: ['📖', "L'Histoire"],
+  };
+  const nav = el
+    ? [
+        ...navCampagne.slice(0, 2),
+        { id: 'conseil', ico: '🪑', label: 'Le Conseil des ministres', badge: conseilPending ? 1 : 0 },
+        ...navCampagne.slice(2),
+      ].map((n) => (EL_NAMES[n.id] ? { ...n, ico: EL_NAMES[n.id][0], label: EL_NAMES[n.id][1], badge: n.id === 'inbox' ? todoEl : n.badge } : n))
+    : navCampagne;
 
   const full = tab === 'monde' || tab === 'inbox';
   return (
-    <div className="game">
+    <div className={'game' + (el ? ' elysee' : '') + (el && Date.now() - bascule < 4000 ? ' bascule-in' : '')}>
       <div className="topbar">
-        <div className="brand">POUVOIR<small>{hotseat ? '🎮 ' : ''}{pl.pseudo} · {pol.name}</small></div>
+        {el ? (
+          <div className="brand el-brand"><span className="seal">RF</span><span>ÉLYSÉE<small>{hotseat ? '🎮 ' : ''}{pl.pseudo} · {pol.name}</small></span></div>
+        ) : (
+          <div className="brand">POUVOIR<small>{hotseat ? '🎮 ' : ''}{pl.pseudo} · {pol.name}</small></div>
+        )}
         <div className="date">
           <b>{fmtDay(s, s.day, true)}</b>
+          {el && <span>Jour {mandateDay(s, pl)} du mandat · An {ROMAN[mandateYear(s, pl)]}</span>}
+          {elu && <span>Président·e élu·e</span>}
           {/* rien de politique en haut de l'écran : ta fonction est dans « Mon histoire » */}
         </div>
         <div className="slots" title="Créneaux d'agenda cette semaine">
@@ -121,27 +173,40 @@ export default function Game() {
             <div key={i} className={'slot' + (i < pl.creneaux ? '' : ' off')} />
           ))}
         </div>
-        {party && (
+        {el && (() => {
+          const g = s.govs['250'];
+          const seats = g ? campSeats(s, country, g) : 0;
+          const grace = g?.graceUntil ? g.graceUntil - s.day : 0;
+          return (
+            <>
+              <div className="kpi" title="Popularité"><b className={country.approval >= 40 ? 'good' : 'bad'}>{Math.round(country.approval)} %</b><span>Popularité</span></div>
+              <div className="kpi" title="Ta capacité à imposer des choses difficiles"><b className="gold">{Math.round(pl.elysee!.capital)}</b><span>Capital politique</span></div>
+              <div className="kpi hide-md" title="Les sièges de ton camp à l'Assemblée (majorité absolue : 289)"><b className={seats >= 289 ? 'good' : 'bad'}>{seats}/577</b><span>Majorité</span></div>
+              <div className="kpi hide-md" title={grace > 0 ? 'Les lois passent plus facilement au début du mandat' : "L'usure du pouvoir abaisse le plafond de ta popularité"}>{grace > 0 ? <><b>{grace} j</b><span>État de grâce</span></> : <><b className={pl.elysee!.usure > 40 ? 'bad' : ''}>{Math.round(pl.elysee!.usure)}</b><span>Usure</span></>}</div>
+            </>
+          );
+        })()}
+        {!el && party && (
           <div className="kpi">
             <b>{money(party.treasury)}</b>
             <span>Trésorerie</span>
           </div>
         )}
-        {chef ? (
+        {el ? null : chef ? (
           <div className="kpi">
             <b className={country.approval >= 40 ? 'good' : 'bad'}>{Math.round(country.approval)} %</b>
             <span>Popularité</span>
           </div>
-        ) : fr && cand ? (
+        ) : fr && cand && !elu ? (
           <div className="kpi">
             <b className="gold">{pollOf(s, pol.id)} %</b>
             <span>Sondage</span>
           </div>
         ) : null}
-        <div className="kpi hide-md">
+        {!el && <div className="kpi hide-md">
           <b>{Math.round(pol.notoriete)}</b>
           <span>Notoriété</span>
-        </div>
+        </div>}
         <div className="spacer" />
         {multi && other && (() => {
           // l'autre joueur, toujours visible : sa tête, ce qu'il fait en ce moment ; un clic ouvre sa fiche
@@ -154,24 +219,26 @@ export default function Game() {
             </button>
           );
         })()}
-        <span className="chip hide-md" title={seasonOf(s).desc}>{seasonOf(s).name}</span>
+        {!el && <span className="chip hide-md" title={seasonOf(s).desc}>{seasonOf(s).name}</span>}
         <PendingDecisions />
         {role !== 'client' && (
           <button className="btn sm ghost" title="Vitesse" aria-label={speed > 100 ? 'Revenir à la vitesse normale' : 'Accélérer le temps'} onClick={() => setSpeed(speed > 100 ? 45 : 140)}>{speed > 100 ? '1×' : '3×'}</button>
         )}
         {(role === 'solo' || role === 'hotseat') && !myBlock.length && <button className="btn sm ghost" disabled={ffBusy} title="Avancer jusqu'au prochain moment important" aria-label="Avancer jusqu'au prochain moment important" onClick={() => useGame.getState().fastForward()}>{ffBusy ? '⏳' : '⏩'}</button>}
-        {(role === 'solo' || role === 'hotseat') && !myBlock.length && <button className="btn sm ghost hide-md" title="Session courte : jouer une semaine puis sauvegarder" disabled={ffBusy} onClick={() => useGame.getState().fastForward(7)}>7 j</button>}
+        {!el && (role === 'solo' || role === 'hotseat') && !myBlock.length && <button className="btn sm ghost hide-md" title="Session courte : jouer une semaine puis sauvegarder" disabled={ffBusy} onClick={() => useGame.getState().fastForward(7)}>7 j</button>}
+        {el && (role === 'solo' || role === 'hotseat') && !myBlock.length && <button className="btn sm ghost hide-md" title="Avancer jour par jour" onClick={toggleRun}>{isRunning ? '⏸' : '▶ Jour'}</button>}
         <button className={'btn continue ' + (isRunning ? 'running' : 'primary')} onClick={action}>{label}</button>
         <GearMenu />
       </div>
-      <SideNav items={nav.filter((n) => n.show !== false && (!focusMode || ['accueil', 'duo', 'inbox', 'agenda', 'debat', 'gouv', 'campagne', 'options'].includes(n.id)))} tab={tab} setTab={setTab} />
+      <SideNav groupsDef={el ? NAV_GROUPS_EL : NAV_GROUPS} items={nav.filter((n) => n.show !== false && (!focusMode || ['accueil', 'duo', 'inbox', 'agenda', 'debat', 'gouv', 'campagne', 'conseil', 'options'].includes(n.id)))} tab={tab} setTab={setTab} />
       {multi && <PresenceSync label={overlay?.kind === 'election' ? 'La soirée électorale' : tab === 'duo' ? 'Ta fiche 👀' : nav.find((n) => n.id === tab)?.label ?? tab} />}
       {multi && <PingLayer />}
       <div className={'main' + (full ? ' full' : '')}>
         <Suspense fallback={<div className="muted">Chargement…</div>}>
           {role === 'client' && netStatus !== 'connecté' && <div className="card hl" style={{ marginBottom: 12 }}>🔌 Connexion perdue avec l'autre appareil : reconnexion automatique en cours… Ta partie est gardée par l'hôte, rien n'est perdu.</div>}
           <FirstVisit tab={tab} />
-          {tab === 'accueil' && <Dashboard />}
+          {tab === 'accueil' && (el ? <Bureau /> : <Dashboard />)}
+          {tab === 'conseil' && <ConseilScreen />}
           {tab === 'duo' && <Duo />}
           {tab === 'inbox' && <Inbox />}
           {tab === 'agenda' && <Agenda />}
@@ -199,6 +266,9 @@ export default function Game() {
         </Suspense>
       </div>
       {overlay?.kind === 'election' && <ElectionNight idx={overlay.idx} />}
+      {!overlay && openEl?.ref?.tpl === '_investiture' && <Investiture msgId={openEl.id} onClose={() => setUI({ elyseeOpen: null })} />}
+      {!overlay && openEl?.ref?.tpl === '_feuille' && <FeuilleOverlay msgId={openEl.id} onClose={() => setUI({ elyseeOpen: null })} />}
+      {!overlay && openEl?.ref?.tpl === '_bilan100' && <Bilan100Overlay msg={openEl} onClose={() => setUI({ elyseeOpen: null })} />}
       <Previously />
       <Tutorial />
       <DraftOverlay />
@@ -224,13 +294,22 @@ export default function Game() {
 
 type NavItem = { id: string; ico: string; label: string; badge?: number; show?: boolean };
 /** Le menu de gauche, rangé en groupes qui se déroulent. Sur iPad (menu en icônes), ☰ le déplie en entier. */
+/** Les messages de cérémonie déjà ouverts automatiquement pendant cette session. */
+const AUTO_OPENED = new Set<string>();
+const NAV_GROUPS_EL: { id: string; label: string; items: string[] }[] = [
+  { id: 'el_base', label: "L'Élysée", items: ['accueil', 'duo', 'inbox', 'agenda', 'conseil', 'debat'] },
+  { id: 'el_gouv', label: 'Gouverner', items: ['gouv', 'parlement'] },
+  { id: 'el_pays', label: 'Le pays', items: ['francais', 'groupes', 'medias', 'presse', 'actu'] },
+  { id: 'el_monde', label: 'Le monde', items: ['monde', 'inter', 'chat'] },
+  { id: 'el_camp', label: 'Mon camp', items: ['parti', 'equipe', 'reseau', 'secrets', 'histoire', 'perso', 'campagne', 'sondages'] },
+];
 const NAV_GROUPS: { id: string; label: string; items: string[] }[] = [
   { id: 'base', label: "L'essentiel", items: ['accueil', 'duo', 'inbox', 'agenda', 'medias', 'debat'] },
   { id: 'course', label: 'La course', items: ['sondages', 'campagne', 'primaire', 'parti', 'equipe'] },
   { id: 'moi', label: 'Ma vie politique', items: ['reseau', 'groupes', 'perso', 'secrets', 'histoire'] },
   { id: 'pays', label: 'Le pays et le monde', items: ['francais', 'gouv', 'parlement', 'monde', 'inter', 'actu', 'presse', 'chat'] },
 ];
-function SideNav({ items, tab, setTab }: { items: NavItem[]; tab: string; setTab: (t: string) => void }) {
+function SideNav({ items, tab, setTab, groupsDef = NAV_GROUPS }: { items: NavItem[]; tab: string; setTab: (t: string) => void; groupsDef?: { id: string; label: string; items: string[] }[] }) {
   const [closed, setClosed] = useState<Record<string, boolean>>(() => {
     try { return JSON.parse(localStorage.getItem('pouvoir_navfold') ?? '{}'); } catch { return {}; }
   });
@@ -242,11 +321,11 @@ function SideNav({ items, tab, setTab }: { items: NavItem[]; tab: string; setTab
   };
   // si on arrive sur un onglet rangé dans un groupe fermé (lien depuis l'accueil…), le groupe s'ouvre
   useEffect(() => {
-    const g = NAV_GROUPS.find((x) => x.items.includes(tab));
+    const g = groupsDef.find((x) => x.items.includes(tab));
     if (g && closed[g.id]) toggle(g.id, false);
   }, [tab]);
   const byId = Object.fromEntries(items.map((n) => [n.id, n]));
-  const placed = new Set(NAV_GROUPS.flatMap((g) => g.items));
+  const placed = new Set(groupsDef.flatMap((g) => g.items));
   const go = (id: string) => { setTab(id); setWide(false); };
   const btn = (n: NavItem) => (
     <button key={n.id} className={'nav' + (tab === n.id ? ' on' : '')} title={n.label} aria-current={tab === n.id ? 'page' : undefined} onClick={() => go(n.id)}>
@@ -255,7 +334,7 @@ function SideNav({ items, tab, setTab }: { items: NavItem[]; tab: string; setTab
       {n.badge ? <span className="badge">{n.badge}</span> : null}
     </button>
   );
-  const groups = NAV_GROUPS.map((g) => ({ ...g, list: g.items.map((id) => byId[id]).filter(Boolean) })).filter((g) => g.list.length);
+  const groups = groupsDef.map((g) => ({ ...g, list: g.items.map((id) => byId[id]).filter(Boolean) })).filter((g) => g.list.length);
   const rest = items.filter((n) => !placed.has(n.id));
   return (
     <>

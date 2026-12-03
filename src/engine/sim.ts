@@ -43,6 +43,7 @@ import { hoursStep } from './hours';
 import { CITY_DEPT, REGION_CODE, DEPTS } from '../data/departements';
 import { defierCandidat } from './debats';
 import { resolvePresInterview, entretienPossible } from './entretien';
+import { elyseeDaily, elyseeAction, elyseeOnAct, elyseeBlock493, elyseeOnLaw, elyseeOnAppoint, elyseeAppointCost } from './elysee';
 
 export interface ActResult {
   ok: boolean;
@@ -60,6 +61,7 @@ export function blockers(s: GameState, pl: Player) {
         m.kind === 'debate' ||
         (m.kind === 'election' && !m.read) ||
         ((m.kind === 'nego' || m.kind === 'hours') && !m.resolved) ||
+        (m.kind === 'elysee' && m.urgent) ||
         (!m.read && m.day === s.day && al?.polls && m.kind === 'poll') ||
         (!m.read && m.day === s.day && al?.unes && m.from === 'Revue de presse') ||
         (!m.read && m.day === s.day && al?.infos && (m.kind === 'info' || m.kind === 'report') && m.from !== 'Revue de presse')),
@@ -86,6 +88,11 @@ export function advanceDay(s: GameState) {
   }
   try {
     dailyV4(s);
+  } catch (e) {
+    console.error(e);
+  }
+  try {
+    elyseeDaily(s);
   } catch (e) {
     console.error(e);
   }
@@ -412,6 +419,8 @@ function doAction(s: GameState, pl: Player, a: Action): ActResult {
       pl.ready = a.ready;
       return { ok: true, text: '' };
     }
+    case 'elysee':
+      return elyseeAction(s, pl, a.step, a.msgId, a.data);
     case 'debate_skip': {
       // ne pas aller au débat : la chaise vide, ça se paie
       const m = pl.inbox.find((x) => x.kind === 'debate' && !x.resolved);
@@ -517,6 +526,8 @@ function doAction(s: GameState, pl: Player, a: Action): ActResult {
       if (pmP && pmP.id !== pl.id && !DOMAINE_RESERVE.includes(a.portfolio)) return { ok: false, text: 'Cohabitation : tu ne peux nommer que les ministres de ton domaine réservé (Armées, Affaires étrangères).' };
       const p = s.pols[a.polId];
       if (!p) return { ok: false, text: '' };
+      const elCost = elyseeAppointCost(s, pl, a.portfolio);
+      if (a.portfolio === 'Premier ministre' && elCost && (pl.elysee?.capital ?? 0) < elCost) return { ok: false, text: `Changer de Premier ministre coûte ${elCost} de capital politique. Tu n'en as que ${Math.round(pl.elysee?.capital ?? 0)}.` };
       if (a.portfolio === 'Premier ministre') {
         if (g.pmId) s.pols[g.pmId].role = 'Ancien Premier ministre';
         g.pmId = p.id;
@@ -534,7 +545,7 @@ function doAction(s: GameState, pl: Player, a: Action): ActResult {
       onAppoint(s, pl, p.id);
       if (p.partyId && p.partyId !== me.partyId) addNews(s, c.id, `Ouverture : ${p.name} (${s.parties[p.partyId]?.short}) entre au gouvernement`, 'gouvernement');
       else addNews(s, c.id, `Remaniement : ${p.name} nommé·e ${a.portfolio === 'Premier ministre' ? 'Premier ministre' : 'ministre (' + a.portfolio + ')'}`, 'gouvernement');
-      return { ok: true, text: `${p.name} est nommé·e.` };
+      return { ok: true, text: `${p.name} est nommé·e.` + elyseeOnAppoint(s, pl, a.portfolio) };
     }
     case 'law': {
       const g = s.govs[c.id];
@@ -543,9 +554,12 @@ function doAction(s: GameState, pl: Player, a: Action): ActResult {
       if (a.use493 && c.id === '250' && !can493(s, g, a.lawId)) return { ok: false, text: 'Le 49.3 a déjà servi sur un autre texte pendant cette session parlementaire (octobre à juin). Il reste utilisable pour le budget.' };
       const pmL = cohabPM(s, c.id);
       if (pmL && pmL.id !== pl.id) return { ok: false, text: 'Cohabitation : c\'est le gouvernement de ton Premier ministre (l\'autre joueur) qui présente les lois. Il te reste le référendum et la dissolution.' };
+      const b493 = a.use493 ? elyseeBlock493(s, pl) : null;
+      if (b493) return { ok: false, text: b493 };
       const sp = spend(s, pl, 1);
       if (sp) return { ok: false, text: sp };
       const r = proposeLaw(s, pl, a.lawId, a.use493, a.param, a.deals);
+      const elTxt = a.lawId !== 'loi_finances' ? elyseeOnLaw(s, pl, !!a.use493, r.ok, lawWithParam2(LAWS_BY_ID2[a.lawId], a.param).name) : '';
       if (r.ok && a.lawId === 'mandat_illimite' && c.id === '250') {
         const cand = s.fr.pres.candidates.find((k) => k.polId === me.id);
         if (cand) cand.status = 'declare';
@@ -560,11 +574,14 @@ function doAction(s: GameState, pl: Player, a: Action): ActResult {
         if (a.lawId !== 'loi_finances') microTrottoir(s, pl, `la loi « ${law.name} »`, Object.fromEntries(Object.entries(law.fx.seg ?? {}).map(([k, v]) => [k, (v as number) / 3])));
       }
       const rebels = r.an?.byGroup ? rebelsOf(s, c, r.an.byGroup) : [];
-      return { ok: r.ok, text: r.text + (rebels.length ? `\nParmi les frondeurs : ${rebels.join(', ')}.` : ''), data: r };
+      return { ok: r.ok, text: r.text + (rebels.length ? `\nParmi les frondeurs : ${rebels.join(', ')}.` : '') + elTxt, data: r };
     }
     case 'act': {
       const r = doAct(s, pl, a.act, a.target, a.extra);
-      if (r.ok) pl.lastAct = { day: s.day, id: a.act };
+      if (r.ok) {
+        pl.lastAct = { day: s.day, id: a.act };
+        elyseeOnAct(s, pl, a.act);
+      }
       return r;
     }
     case 'strategy': {

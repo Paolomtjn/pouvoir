@@ -1,0 +1,207 @@
+{
+  "_doc": "Le Conseil des ministres du mercredi. dilemmes : l'arbitrage du jour, deux ministres s'opposent (a et b = leurs ministères, tels qu'ils existent dans le jeu). Chaque choix : fx (mêmes effets que dans elysee.json), loy (loyauté du ministre a et du ministre b), risque (autre issue possible). Le choix « Renvoyer le dossier » est ajouté par le jeu. cond : deficitMin, tensionMin, chomageMin, inflationMin, mois (liste de mois 1-12). nominations : le poste à pourvoir (le jeu invente les deux candidats). communications : un ministre fait un point, sans décision.",
+  "dilemmes": [
+    { "id": "CM-01", "titre": "La prime à la rénovation", "theme": "ecologie", "cond": { "deficitMin": 4 }, "a": "Économie et Finances", "b": "Écologie",
+      "contexte": "Bercy cherche 2 milliards d'économies. La prime à la rénovation énergétique des logements est dans le viseur.",
+      "phraseA": "On ne peut plus se permettre ce guichet ouvert.", "phraseB": "Supprimer la prime, c'est trahir la promesse climat.",
+      "choix": [
+        { "id": "A", "label": "Supprimer la prime", "fx": { "deficit": -0.1, "seg": { "artisans": -2, "jeunes": -2 } }, "loy": { "a": 8, "b": -12 } },
+        { "id": "B", "label": "Garder la prime", "fx": { "seg": { "jeunes": 1 } }, "loy": { "a": -10, "b": 8 } },
+        { "id": "C", "label": "La réduire de moitié", "fx": { "deficit": -0.05, "seg": { "artisans": -1 } }, "capital": -5 }
+      ] },
+    { "id": "CM-02", "titre": "Des policiers dans les gares", "theme": "securite", "a": "Intérieur", "b": "Écologie",
+      "contexte": "Après une agression filmée dans un RER, l'Intérieur veut 3 000 policiers dans les gares, pris sur les patrouilles de nuit. Le ministère chargé des Transports s'y oppose.",
+      "phraseA": "Les Français doivent se sentir en sécurité dans les transports.", "phraseB": "Vous videz les rues la nuit pour faire une belle photo en gare.",
+      "choix": [
+        { "id": "A", "label": "Les gares d'abord", "fx": { "seg": { "retraites": 1.5, "employes": 1 }, "topic": { "securite": 6 } }, "loy": { "a": 8, "b": -10 } },
+        { "id": "B", "label": "Garder les patrouilles de nuit", "fx": { "seg": { "employes": -1 } }, "loy": { "a": -12, "b": 6 } },
+        { "id": "C", "label": "Recruter 1 500 réservistes", "fx": { "deficit": 0.01, "seg": { "retraites": 0.5 } }, "capital": -5 }
+      ] },
+    { "id": "CM-03", "titre": "Le prix de l'électricité", "theme": "pouvoir_achat", "a": "Comptes publics", "b": "Économie et Finances",
+      "contexte": "Le tarif réglementé de l'électricité doit monter de 9 % au 1er février. Les Comptes publics veulent laisser faire, l'Économie craint pour le pouvoir d'achat et l'industrie.",
+      "phraseA": "Bloquer les prix, c'est encore de la dette.", "phraseB": "Une hausse de 9 %, c'est une colère assurée dans tout le pays.",
+      "choix": [
+        { "id": "A", "label": "Laisser monter les prix", "fx": { "tension": 6, "seg": { "employes": -1.5, "ouvriers": -1.5, "retraites": -1 } }, "loy": { "a": 8, "b": -8 } },
+        { "id": "B", "label": "Bloquer la hausse", "fx": { "deficit": 0.15, "seg": { "employes": 1, "ouvriers": 1 } }, "loy": { "a": -12, "b": 8 } },
+        { "id": "C", "label": "Limiter la hausse à 4 %", "fx": { "deficit": 0.07, "tension": 2 }, "capital": -5 }
+      ] },
+    { "id": "CM-04", "titre": "La circulaire sur les expulsions", "theme": "immigration", "a": "Intérieur", "b": "Justice",
+      "contexte": "L'Intérieur veut accélérer les expulsions d'étrangers condamnés. La Justice craint que les juges annulent tout.",
+      "phraseA": "Les Français ne comprennent pas qu'un condamné reste sur le territoire.", "phraseB": "Une circulaire illégale, c'est une défaite assurée devant le Conseil d'État.",
+      "choix": [
+        { "id": "A", "label": "Une circulaire ferme", "fx": { "seg": { "retraites": 2, "jeunes": -1 } }, "loy": { "a": 8, "b": -12 }, "risque": { "chance": 0.4, "fx": { "cred": -2 }, "texte": "Le Conseil d'État annule la circulaire quelques semaines plus tard. L'opposition se moque." } },
+        { "id": "B", "label": "La prudence juridique", "fx": { "seg": { "retraites": -1.5 } }, "loy": { "a": -12, "b": 8 } },
+        { "id": "C", "label": "Négocier d'abord avec les pays d'origine", "fx": { "cred": 1 }, "capital": -5 }
+      ] },
+    { "id": "CM-05", "titre": "Les postes de professeurs", "theme": "ecole", "a": "Éducation", "b": "Comptes publics",
+      "contexte": "L'Éducation réclame 4 000 postes de professeurs en plus pour la rentrée. Les Comptes publics disent non.",
+      "phraseA": "Il manque un prof devant des milliers de classes.", "phraseB": "Chaque poste, c'est quarante ans de salaire.",
+      "choix": [
+        { "id": "A", "label": "Créer les 4 000 postes", "fx": { "deficit": 0.04, "seg": { "intermediaires": 2 }, "lobby": { "parents": 8 } }, "loy": { "a": 10, "b": -10 } },
+        { "id": "B", "label": "Refuser", "fx": { "lobby": { "parents": -6 } }, "loy": { "a": -12, "b": 8 }, "risque": { "chance": 0.5, "fx": { "tension": 5 }, "texte": "Les syndicats d'enseignants appellent à la grève : les écoles sont fermées une journée." } },
+        { "id": "C", "label": "2 000 postes redéployés depuis l'administration", "fx": { "lobby": { "parents": 3 } }, "capital": -5 }
+      ] },
+    { "id": "CM-06", "titre": "L'accord avec l'Amérique du Sud", "theme": "agriculture", "a": "Agriculture", "b": "Affaires étrangères",
+      "contexte": "Bruxelles veut signer un grand accord commercial avec l'Amérique du Sud. Les agriculteurs sont vent debout.",
+      "phraseA": "On ne peut pas importer ce qu'on interdit à nos paysans.", "phraseB": "Bloquer seuls, c'est se fâcher avec toute l'Europe.",
+      "choix": [
+        { "id": "A", "label": "Bloquer l'accord", "fx": { "seg": { "agriculteurs": 4 }, "lobby": { "fnsea": 10 }, "rel": { "276": -8 } }, "loy": { "a": 10, "b": -10 } },
+        { "id": "B", "label": "Laisser signer", "fx": { "seg": { "agriculteurs": -5 }, "lobby": { "fnsea": -15 }, "tension": 5, "growth": 0.05 }, "loy": { "a": -14, "b": 8 } },
+        { "id": "C", "label": "Exiger des clauses miroirs", "fx": { "seg": { "agriculteurs": 1 } }, "capital": -5 }
+      ] },
+    { "id": "CM-07", "titre": "L'hôpital cet été", "theme": "sante", "cond": { "mois": [4, 5, 6, 7] }, "a": "Santé", "b": "Comptes publics",
+      "contexte": "Des services d'urgences vont fermer la nuit en juillet, faute de personnel.",
+      "phraseA": "Sans prime d'été, les soignants partiront en vacances, et c'est normal.", "phraseB": "Encore 300 millions : on ne tiendra pas le budget.",
+      "choix": [
+        { "id": "A", "label": "Une prime d'été pour les soignants", "fx": { "deficit": 0.03, "lobby": { "medecins": 8 }, "seg": { "retraites": 1.5 } }, "loy": { "a": 8, "b": -8 } },
+        { "id": "B", "label": "« Appelez le 15 avant de venir »", "fx": { "seg": { "retraites": -2 }, "lobby": { "medecins": -4 } }, "loy": { "a": -10, "b": 8 } },
+        { "id": "C", "label": "Faire venir des médecins militaires", "fx": { "seg": { "retraites": 0.5 } }, "capital": -5 }
+      ] },
+    { "id": "CM-08", "titre": "Le budget des armées", "theme": "defense", "cond": { "deficitMin": 4 }, "a": "Armées", "b": "Comptes publics",
+      "contexte": "Il faut trouver 3 milliards. Les Comptes publics proposent de reporter des commandes de matériel militaire.",
+      "phraseA": "Le monde est dangereux : ce n'est pas le moment de désarmer.", "phraseB": "Trois milliards, ou c'est la note de la France qui baisse.",
+      "choix": [
+        { "id": "A", "label": "Protéger les armées", "fx": { "cred": 1 }, "loy": { "a": 10, "b": -10 } },
+        { "id": "B", "label": "Reporter les commandes", "fx": { "deficit": -0.1 }, "loy": { "a": -14, "b": 8 }, "risque": { "chance": 0.3, "fx": { "cred": -2, "approval": -1 }, "texte": "Le chef d'état-major démissionne avec fracas : « Je ne peux plus garantir la protection des Français. »" } },
+        { "id": "C", "label": "Reporter seulement le non urgent", "fx": { "deficit": -0.05 }, "capital": -5 }
+      ] },
+    { "id": "CM-09", "titre": "Les réserves d'eau", "theme": "ecologie", "cond": { "mois": [3, 4, 5, 6, 7, 8] }, "a": "Agriculture", "b": "Écologie",
+      "contexte": "De grandes réserves d'eau pour l'irrigation doivent être construites. Les écologistes promettent de bloquer les chantiers.",
+      "phraseA": "Sans eau, pas de récolte. Nos agriculteurs n'en peuvent plus.", "phraseB": "On pompe les nappes pour quelques exploitations géantes.",
+      "choix": [
+        { "id": "A", "label": "Autoriser les chantiers", "fx": { "seg": { "agriculteurs": 3, "jeunes": -2 }, "lobby": { "fnsea": 8, "ecolos": -10 } }, "loy": { "a": 10, "b": -12 }, "risque": { "chance": 0.35, "fx": { "tension": 5 }, "texte": "Une manifestation tourne à l'affrontement sur un chantier : images violentes au 20 heures." } },
+        { "id": "B", "label": "Suspendre les chantiers", "fx": { "seg": { "agriculteurs": -4, "jeunes": 2 }, "lobby": { "fnsea": -10, "ecolos": 8 } }, "loy": { "a": -12, "b": 8 } },
+        { "id": "C", "label": "Un moratoire de six mois et une concertation", "fx": {}, "capital": -5 }
+      ] },
+    { "id": "CM-10", "titre": "Le cannabis thérapeutique", "theme": "sante", "a": "Santé", "b": "Intérieur",
+      "contexte": "L'expérimentation du cannabis pour soulager certains malades se termine. La Santé veut la généraliser.",
+      "phraseA": "Des milliers de malades vont souffrir pour rien.", "phraseB": "Le signal envoyé aux trafiquants serait désastreux.",
+      "choix": [
+        { "id": "A", "label": "Généraliser", "fx": { "seg": { "jeunes": 1, "retraites": -1 } }, "loy": { "a": 8, "b": -8 } },
+        { "id": "B", "label": "Arrêter l'expérimentation", "fx": { "symp": -1 }, "loy": { "a": -10, "b": 6 } },
+        { "id": "C", "label": "Prolonger l'expérimentation deux ans", "fx": { "cred": -0.5 }, "capital": -3 }
+      ] },
+    { "id": "CM-11", "titre": "Un jour férié en moins", "theme": "retraites", "cond": { "deficitMin": 4.5 }, "a": "Comptes publics", "b": "Travail",
+      "contexte": "Les Comptes publics proposent de supprimer un jour férié pour financer la prise en charge des personnes âgées.",
+      "phraseA": "Une journée travaillée, c'est 3 milliards pour nos anciens.", "phraseB": "Toucher aux jours fériés, c'est mettre les gens dans la rue.",
+      "choix": [
+        { "id": "A", "label": "Supprimer le lundi de Pentecôte", "fx": { "deficit": -0.1, "tension": 5, "seg": { "employes": -2, "ouvriers": -1 } }, "loy": { "a": 8, "b": -10 } },
+        { "id": "B", "label": "Refuser", "fx": {}, "loy": { "a": -8, "b": 6 } },
+        { "id": "C", "label": "Une journée de solidarité au choix de l'entreprise", "fx": { "deficit": -0.05, "seg": { "employes": -0.5 } }, "capital": -5 }
+      ] },
+    { "id": "CM-12", "titre": "Les raffineries bloquées", "theme": "pouvoir_achat", "cond": { "tensionMin": 40 }, "a": "Intérieur", "b": "Travail",
+      "contexte": "Une grève bloque les raffineries depuis dix jours. Les stations-service sont à sec dans tout l'Ouest.",
+      "phraseA": "Réquisitionnons les grévistes. Le pays ne peut pas s'arrêter.", "phraseB": "Une réquisition, et c'est tout le mouvement social qui s'embrase.",
+      "choix": [
+        { "id": "A", "label": "Réquisitionner les grévistes", "fx": { "tension": 4, "lobby": { "cgt": -15, "fo": -8 }, "seg": { "retraites": 1 } }, "loy": { "a": 8, "b": -10 } },
+        { "id": "B", "label": "Attendre la négociation", "fx": { "seg": { "ouvriers": -1, "employes": -1 }, "tension": -2 }, "loy": { "a": -10, "b": 8 } },
+        { "id": "C", "label": "Puiser dans les stocks stratégiques", "fx": { "tension": -1 }, "capital": -4 }
+      ] },
+    { "id": "CM-13", "titre": "Le service national", "theme": "defense", "a": "Armées", "b": "Éducation",
+      "contexte": "Les Armées veulent rendre obligatoire un service de trois mois pour tous les jeunes de 18 ans.",
+      "phraseA": "La Nation a besoin de se retrouver.", "phraseB": "Trois mois perdus pour les études, et un coût énorme.",
+      "choix": [
+        { "id": "A", "label": "Service obligatoire", "fx": { "seg": { "retraites": 3, "jeunes": -4 }, "deficit": 0.06 }, "loy": { "a": 10, "b": -10 } },
+        { "id": "B", "label": "Service volontaire et mieux payé", "fx": { "seg": { "jeunes": 1 }, "deficit": 0.02 }, "loy": { "a": -8, "b": 8 } },
+        { "id": "C", "label": "Un an d'essai dans trois régions", "fx": { "cred": 0.5 }, "capital": -5 }
+      ] },
+    { "id": "CM-14", "titre": "Les écrans avant 15 ans", "theme": "ecole", "a": "Éducation", "b": "Économie et Finances",
+      "contexte": "Interdire les téléphones et les réseaux sociaux aux moins de 15 ans ? Le ministère chargé du Numérique craint la fuite des entreprises de la tech.",
+      "phraseA": "Nos enfants ne lisent plus, ne dorment plus.", "phraseB": "Les plateformes vont se fâcher, et nos start-up avec.",
+      "choix": [
+        { "id": "A", "label": "Interdire", "fx": { "lobby": { "parents": 10, "tech": -10 }, "seg": { "jeunes": -2 }, "rel": { "840": -3 } }, "loy": { "a": 10, "b": -10 } },
+        { "id": "B", "label": "Renforcer le contrôle parental", "fx": { "lobby": { "parents": 2 } }, "loy": { "a": -6, "b": 6 } },
+        { "id": "C", "label": "Attendre une règle européenne", "fx": { "rel": { "276": 3 }, "lobby": { "parents": -2 } }, "capital": -3 }
+      ] },
+    { "id": "CM-15", "titre": "Les déserts médicaux", "theme": "sante", "a": "Santé", "b": "Éducation",
+      "contexte": "Obliger les jeunes médecins à exercer deux ans dans les zones qui en manquent ? Le ministère chargé des universités craint une grève des étudiants.",
+      "phraseA": "Six millions de Français n'ont pas de médecin traitant.", "phraseB": "Les étudiants vont bloquer les facs de médecine.",
+      "choix": [
+        { "id": "A", "label": "Obliger", "fx": { "seg": { "agriculteurs": 3, "retraites": 2 }, "lobby": { "medecins": -15 } }, "loy": { "a": 10, "b": -10 }, "risque": { "chance": 0.5, "fx": { "tension": 4 }, "texte": "Les étudiants en médecine se mettent en grève. Les internes défilent en blouse blanche." } },
+        { "id": "B", "label": "Inciter avec une prime", "fx": { "deficit": 0.02, "seg": { "agriculteurs": 1 } }, "loy": { "a": -6, "b": 6 } },
+        { "id": "C", "label": "Ouvrir plus de places en médecine", "fx": { "seg": { "agriculteurs": 0.5 } }, "capital": -3 }
+      ] },
+    { "id": "CM-16", "titre": "Quatre réacteurs de plus", "theme": "ecologie", "a": "Économie et Finances", "b": "Écologie",
+      "contexte": "Le ministère chargé de l'Industrie veut lancer quatre réacteurs nucléaires de plus que prévu. L'Écologie veut tout miser sur le solaire et l'éolien.",
+      "phraseA": "Le nucléaire, c'est notre indépendance.", "phraseB": "Quinze ans de travaux et des milliards : le soleil, lui, est gratuit.",
+      "choix": [
+        { "id": "A", "label": "Lancer les réacteurs", "fx": { "lobby": { "nucleaire": 12, "ecolos": -8 }, "seg": { "jeunes": -1.5 }, "cred": 1 }, "loy": { "a": 10, "b": -12 } },
+        { "id": "B", "label": "Miser sur le solaire et l'éolien", "fx": { "lobby": { "ecolos": 10, "chasseurs": -6 }, "seg": { "jeunes": 2, "agriculteurs": -1 } }, "loy": { "a": -10, "b": 10 } },
+        { "id": "C", "label": "Une étude de six mois", "fx": {}, "capital": -3 }
+      ] },
+    { "id": "CM-17", "titre": "Le logement étudiant", "theme": "logement", "cond": { "mois": [6, 7, 8, 9] }, "a": "Éducation", "b": "Comptes publics",
+      "contexte": "Il manque 30 000 logements étudiants pour la rentrée.",
+      "phraseA": "Des étudiants dorment dans leur voiture.", "phraseB": "600 millions de plus : où les trouve-t-on ?",
+      "choix": [
+        { "id": "A", "label": "Un plan d'urgence", "fx": { "deficit": 0.03, "seg": { "jeunes": 3 } }, "loy": { "a": 8, "b": -8 } },
+        { "id": "B", "label": "Augmenter les aides au logement", "fx": { "deficit": 0.02, "seg": { "jeunes": 1.5 } }, "loy": { "a": -4, "b": -2 } },
+        { "id": "C", "label": "Réquisitionner des bureaux vides", "fx": { "seg": { "jeunes": 2, "cadres": -1 } }, "capital": -5 }
+      ] },
+    { "id": "CM-18", "titre": "La reconnaissance faciale", "theme": "securite", "a": "Intérieur", "b": "Justice",
+      "contexte": "L'Intérieur veut autoriser la reconnaissance faciale par caméra pendant les grands événements.",
+      "phraseA": "On repère un terroriste en quelques secondes.", "phraseB": "C'est une ligne rouge pour nos libertés.",
+      "choix": [
+        { "id": "A", "label": "Autoriser", "fx": { "democracy": -3, "seg": { "retraites": 1.5, "jeunes": -1.5 }, "lobby": { "droits": -12 } }, "loy": { "a": 10, "b": -12 } },
+        { "id": "B", "label": "Interdire", "fx": { "lobby": { "droits": 6 } }, "loy": { "a": -10, "b": 8 } },
+        { "id": "C", "label": "Une expérimentation d'un an", "fx": { "democracy": -1 }, "capital": -3 }
+      ] },
+    { "id": "CM-19", "titre": "Les prisons pleines", "theme": "securite", "a": "Justice", "b": "Comptes publics",
+      "contexte": "Les prisons sont pleines à 125 %. La Justice veut construire 15 000 places de plus.",
+      "phraseA": "Une peine qui n'est pas exécutée, c'est l'impunité.", "phraseB": "Quatre milliards de béton. Et les peines alternatives ?",
+      "choix": [
+        { "id": "A", "label": "Construire 15 000 places", "fx": { "deficit": 0.05, "seg": { "retraites": 2 } }, "loy": { "a": 10, "b": -10 } },
+        { "id": "B", "label": "Développer le bracelet et les peines alternatives", "fx": { "seg": { "retraites": -1 }, "lobby": { "droits": 4 } }, "loy": { "a": -8, "b": 8 } },
+        { "id": "C", "label": "5 000 places et des travaux d'intérêt général", "fx": { "deficit": 0.02, "seg": { "retraites": 0.5 } }, "capital": -5 }
+      ] },
+    { "id": "CM-20", "titre": "L'aide à l'Ukraine", "theme": "defense", "a": "Affaires étrangères", "b": "Comptes publics",
+      "contexte": "Un nouveau paquet d'aide de 3 milliards est demandé à la France pour l'Ukraine.",
+      "phraseA": "Notre sécurité se joue aussi là-bas.", "phraseB": "Trois milliards, alors qu'on ferme des urgences ?",
+      "choix": [
+        { "id": "A", "label": "Accepter", "fx": { "deficit": 0.1, "cred": 1.5, "rel": { "804": 15, "276": 4 }, "seg": { "ouvriers": -1 } }, "loy": { "a": 10, "b": -10 } },
+        { "id": "B", "label": "Refuser", "fx": { "rel": { "804": -15, "276": -6 }, "cred": -1 }, "loy": { "a": -12, "b": 8 } },
+        { "id": "C", "label": "Aider en matériel plutôt qu'en argent", "fx": { "rel": { "804": 6 }, "deficit": 0.03 }, "capital": -3 }
+      ] },
+    { "id": "CM-21", "titre": "L'usine qui ferme", "theme": "travail", "cond": { "chomageMin": 7 }, "a": "Économie et Finances", "b": "Travail",
+      "contexte": "Un grand groupe ferme une usine de 1 200 salariés dans l'Est. Le Travail veut une nationalisation temporaire, l'Économie refuse.",
+      "phraseA": "L'État n'a pas vocation à fabriquer des pneus.", "phraseB": "Si on laisse faire, c'est toute une vallée qui meurt.",
+      "choix": [
+        { "id": "A", "label": "Laisser faire et financer un plan social", "fx": { "seg": { "ouvriers": -3 }, "unemployment": 0.02 }, "loy": { "a": 8, "b": -10 } },
+        { "id": "B", "label": "Nationaliser temporairement", "fx": { "seg": { "ouvriers": 3 }, "deficit": 0.04, "lobby": { "medef": -8 } }, "loy": { "a": -12, "b": 10 } },
+        { "id": "C", "label": "Aider un repreneur", "fx": { "seg": { "ouvriers": 1 }, "deficit": 0.02 }, "capital": -5 }
+      ] },
+    { "id": "CM-22", "titre": "L'armée contre le narcotrafic", "theme": "securite", "a": "Intérieur", "b": "Armées",
+      "contexte": "Après une nouvelle fusillade à Marseille, l'Intérieur veut déployer l'armée dans les quartiers. L'état-major refuse.",
+      "phraseA": "Les trafiquants ont des armes de guerre. Il faut des soldats.", "phraseB": "Nos soldats ne sont pas des policiers.",
+      "choix": [
+        { "id": "A", "label": "Déployer l'armée", "fx": { "seg": { "retraites": 2.5, "jeunes": -2 }, "democracy": -2, "topic": { "securite": 8 } }, "loy": { "a": 10, "b": -12 } },
+        { "id": "B", "label": "Renforcer la police judiciaire", "fx": { "seg": { "retraites": 0.5 } }, "loy": { "a": -8, "b": 8 } },
+        { "id": "C", "label": "Des militaires pour la logistique seulement", "fx": { "seg": { "retraites": 1 } }, "capital": -4 }
+      ] }
+  ],
+  "nominations": [
+    { "id": "prefet_police", "poste": "Préfet de police de Paris", "ministre": "Intérieur" },
+    { "id": "ambassadeur_usa", "poste": "Ambassadeur à Washington", "ministre": "Affaires étrangères" },
+    { "id": "edf", "poste": "PDG d'EDF", "ministre": "Économie et Finances" },
+    { "id": "cema", "poste": "Chef d'état-major des armées", "ministre": "Armées" },
+    { "id": "recteur", "poste": "Recteur de l'académie de Paris", "ministre": "Éducation" },
+    { "id": "ars", "poste": "Directeur de l'Agence régionale de santé d'Île-de-France", "ministre": "Santé" },
+    { "id": "procureur", "poste": "Procureur général près la Cour de cassation", "ministre": "Justice" },
+    { "id": "sncf", "poste": "PDG de la SNCF", "ministre": "Écologie" },
+    { "id": "prefet_region", "poste": "Préfet de la région Provence-Alpes-Côte d'Azur", "ministre": "Intérieur" },
+    { "id": "france_travail", "poste": "Directeur général de France Travail", "ministre": "Travail" }
+  ],
+  "communications": [
+    { "ministre": "Économie et Finances", "cond": { "deficitMin": 5 }, "texte": "Les agences de notation regardent la France de près. Une dégradation de la note n'est pas exclue d'ici la fin de l'année." },
+    { "ministre": "Travail", "cond": { "chomageMin": 7.5 }, "texte": "Les chiffres du chômage sortent dans quelques jours : ils ne sont pas bons." },
+    { "ministre": "Travail", "texte": "Les créations d'entreprises restent solides ce trimestre, surtout dans les services." },
+    { "ministre": "Intérieur", "texte": "Les chiffres de la délinquance du trimestre seront publiés lundi. Les cambriolages baissent, les violences augmentent." },
+    { "ministre": "Intérieur", "cond": { "tensionMin": 50 }, "texte": "Les renseignements signalent une forte mobilisation prévue dans plusieurs grandes villes ce week-end." },
+    { "ministre": "Santé", "texte": "L'épidémie de grippe arrive plus tôt que prévu. Les urgences pédiatriques sont sous tension." },
+    { "ministre": "Agriculture", "texte": "La sécheresse menace les récoltes dans le Sud-Ouest. Les agriculteurs demandent des aides." },
+    { "ministre": "Affaires étrangères", "texte": "Les tensions montent au Proche-Orient. Nos ressortissants sont invités à la plus grande prudence." },
+    { "ministre": "Armées", "texte": "Nos soldats engagés à l'étranger ont mené une opération réussie cette semaine. Aucun blessé." },
+    { "ministre": "Éducation", "texte": "Les résultats de la grande évaluation en mathématiques sont inquiétants : la France recule encore." },
+    { "ministre": "Écologie", "texte": "Les émissions de gaz à effet de serre baissent de 3 % sur un an. Un bon chiffre, à confirmer." },
+    { "ministre": "Comptes publics", "cond": { "inflationMin": 3 }, "texte": "L'inflation pèse sur les rentrées fiscales. Il faudra trouver des économies au prochain budget." }
+  ]
+}

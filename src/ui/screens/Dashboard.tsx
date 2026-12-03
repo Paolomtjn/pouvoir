@@ -20,6 +20,8 @@ import { LAW_BY_ID } from '../../data/laws';
 import type { RoleId } from '../../engine/types';
 import { prices } from '../../engine/vie';
 import { useGame as useGameStore } from '../../store';
+import { TransitionCard } from '../Elysee';
+import { isPresidentElu } from '../../engine/elysee';
 
 export default function Dashboard() {
   const ctx = useMe()!;
@@ -59,6 +61,7 @@ export default function Dashboard() {
         <div className="right hide-md"><FoldAll /></div>
       </div>
 
+      {isPresidentElu(s, pl) && <TransitionCard />}
       {pl.gameOver && <GameOverCard />}
       {pl.role === 'journaliste' && pl.journalist && <JournalistCard />}
       {pl.roleState && pl.role !== 'politique' && pl.role !== 'journaliste' && <RoleCard />}
@@ -91,7 +94,7 @@ export default function Dashboard() {
             {g?.mods && <Stat label="Tension sociale" v={g.mods.tension} color={g.mods.tension > 60 ? 'var(--red)' : 'var(--orange)'} />}
             <div className="stat"><span className="muted">Régime</span><span /><b style={{ color: demo.c, fontSize: 11 }}>{demo.t}</b></div>
           </Fold>
-        ) : fr ? (
+        ) : fr && !isPresidentElu(s, pl) ? (
           <Fold id="dash_pres" title="Présidentielle 2027">
             <p className="small">1er tour : <b>{fmtDay(s, P.round1, true)}</b> {s.day < P.round1 && <span className="chip gold">J-{P.round1 - s.day}</span>}</p>
             <p className="small" style={{ marginTop: 6 }}>Parrainages : du {fmtDay(s, P.parrOpen)} au {fmtDay(s, P.parrClose)}</p>

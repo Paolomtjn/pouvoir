@@ -258,7 +258,7 @@ export function LineChart({ series, height = 260, days, fmtX }: { series: { id: 
   const maxV = Math.max(10, ...series.flatMap((s) => s.pts.map((p) => p[1]))) * 1.1;
   const x = (d: number) => pad.l + ((d - days[0]) / Math.max(1, days[1] - days[0])) * (W - pad.l - pad.r);
   const y = (v: number) => H - pad.b - (v / maxV) * (H - pad.t - pad.b);
-  const ticks = [0, 10, 20, 30, 40, 50].filter((t) => t < maxV);
+  const ticks = (maxV > 60 ? [0, 20, 40, 60, 80, 100] : [0, 10, 20, 30, 40, 50]).filter((t) => t < maxV);
   const xt = 5;
   const lastLabels = series
     .map((s) => ({ s, last: s.pts[s.pts.length - 1] }))

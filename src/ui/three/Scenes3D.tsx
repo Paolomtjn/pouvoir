@@ -1046,3 +1046,206 @@ export function OfficeScene({ me, color, focusY = 0.5, height = '100%' }: { me: 
     </div>
   );
 }
+
+// ---------------------------------------------------------------- l'Élysée : la cour d'honneur, le parc, les Champs-Élysées
+export type ElyseePhase = 'arrivee' | 'depart' | 'cour' | 'parc' | 'champs';
+const ELYSEE_CAM: Record<ElyseePhase, { pos: [number, number, number]; look: [number, number, number]; orbit: number }> = {
+  arrivee: { pos: [0.6, 2.7, 8.2], look: [0, 1.1, -1.6], orbit: 0.5 },
+  depart: { pos: [5.4, 1.9, 5.6], look: [2.6, 0.8, 0.6], orbit: 0.3 },
+  cour: { pos: [0, 1.75, 3.2], look: [0, 1.15, -2.4], orbit: 0.25 },
+  parc: { pos: [5.2, 1.9, 2.6], look: [0, 0.8, 0.4], orbit: 0.2 },
+  champs: { pos: [0.4, 1.9, 5.4], look: [0, 1.0, -3], orbit: 0.35 },
+};
+/** Un garde républicain : tunique bleue, ceinture blanche, casque doré à crinière rouge. */
+function Guard({ x, z, yaw = 0 }: { x: number; z: number; yaw?: number }) {
+  return (
+    <group position={[x, 0, z]} rotation={[0, yaw, 0]}>
+      {[-0.07, 0.07].map((s) => <mesh key={s} position={[s, 0.28, 0]}><capsuleGeometry args={[0.055, 0.42, 4, 8]} /><meshStandardMaterial color="#f2f2f2" roughness={0.7} /></mesh>)}
+      <mesh position={[0, 0.78, 0]}><capsuleGeometry args={[0.15, 0.42, 4, 10]} /><meshStandardMaterial color="#1b2a4a" roughness={0.7} /></mesh>
+      <mesh position={[0, 0.66, 0]}><cylinderGeometry args={[0.165, 0.165, 0.06, 12]} /><meshStandardMaterial color="#f5f5f5" /></mesh>
+      <mesh position={[0, 1.17, 0]}><sphereGeometry args={[0.1, 12, 10]} /><meshStandardMaterial color="#e3b18f" roughness={0.7} /></mesh>
+      <mesh position={[0, 1.27, 0]}><cylinderGeometry args={[0.1, 0.11, 0.12, 12]} /><meshStandardMaterial color="#d4af37" metalness={0.8} roughness={0.3} /></mesh>
+      <mesh position={[0, 1.4, -0.04]} rotation={[0.5, 0, 0]}><cylinderGeometry args={[0.025, 0.05, 0.3, 6]} /><meshStandardMaterial color="#b3121e" /></mesh>
+      <mesh position={[0.17, 0.95, 0.05]}><cylinderGeometry args={[0.012, 0.012, 0.9, 6]} /><meshStandardMaterial color="#c0c0c0" metalness={0.9} roughness={0.2} /></mesh>
+    </group>
+  );
+}
+function Facade() {
+  const wins = useMemo(() => {
+    const out: [number, number][] = [];
+    for (const y of [1.0, 2.6]) for (let x = -7; x <= 7; x += 1.25) if (Math.abs(x) > 1.9) out.push([x, y]);
+    return out;
+  }, []);
+  return (
+    <group>
+      <mesh position={[0, 2.25, -4]}><boxGeometry args={[16, 4.5, 1.5]} /><meshStandardMaterial color="#e9dfc8" roughness={0.85} /></mesh>
+      <mesh position={[0, 4.8, -4]}><boxGeometry args={[16.3, 0.6, 1.7]} /><meshStandardMaterial color="#5a6372" roughness={0.6} /></mesh>
+      <mesh position={[0, 4.48, -3.22]}><boxGeometry args={[16.2, 0.12, 0.1]} /><meshStandardMaterial color="#d8ccb0" /></mesh>
+      {wins.map(([x, y], i) => (
+        <group key={i} position={[x, y, -3.23]}>
+          <mesh><boxGeometry args={[0.55, 1.05, 0.04]} /><meshStandardMaterial color="#26303d" roughness={0.3} metalness={0.3} /></mesh>
+          <mesh position={[0, 0.62, 0.02]}><boxGeometry args={[0.7, 0.1, 0.06]} /><meshStandardMaterial color="#d8ccb0" /></mesh>
+        </group>
+      ))}
+      {/* le portique, la porte et le perron */}
+      <mesh position={[0, 1.2, -3.2]}><boxGeometry args={[1.3, 2.3, 0.05]} /><meshStandardMaterial color="#2a1d14" roughness={0.6} /></mesh>
+      {[-1.25, -0.45, 0.45, 1.25].map((x) => <mesh key={x} position={[x, 1.75, -2.75]}><cylinderGeometry args={[0.13, 0.15, 2.7, 14]} /><meshStandardMaterial color="#f1e9d6" roughness={0.7} /></mesh>)}
+      <mesh position={[0, 3.2, -2.85]}><boxGeometry args={[3.3, 0.35, 0.6]} /><meshStandardMaterial color="#e9dfc8" /></mesh>
+      {[0, 1, 2].map((i) => <mesh key={i} position={[0, 0.075 + i * 0.15, -2.15 - i * 0.22]}><boxGeometry args={[4 - i * 0.3, 0.15, 0.9 - i * 0.2]} /><meshStandardMaterial color="#d9d1c0" roughness={0.9} /></mesh>)}
+      {/* les ailes qui ferment la cour */}
+      {[-1, 1].map((s) => <mesh key={s} position={[s * 8.6, 1.9, 0]}><boxGeometry args={[1.4, 3.8, 9]} /><meshStandardMaterial color="#e3d8bf" roughness={0.85} /></mesh>)}
+      <Flag x={-2.4} z={-2.6} kind="fr" />
+      <Flag x={2.4} z={-2.6} kind="eu" />
+    </group>
+  );
+}
+function Car({ x, z, yaw = 0, open = false }: { x: number; z: number; yaw?: number; open?: boolean }) {
+  return (
+    <group position={[x, 0, z]} rotation={[0, yaw, 0]}>
+      <mesh position={[0, 0.32, 0]}><boxGeometry args={[0.9, 0.36, 2.1]} /><meshStandardMaterial color="#0d0f14" metalness={0.6} roughness={0.25} /></mesh>
+      {!open && <mesh position={[0, 0.62, -0.1]}><boxGeometry args={[0.82, 0.3, 1.1]} /><meshStandardMaterial color="#1a222e" metalness={0.5} roughness={0.15} /></mesh>}
+      {[[-0.42, 0.65], [0.42, 0.65], [-0.42, -0.65], [0.42, -0.65]].map(([wx, wz], i) => <mesh key={i} position={[wx, 0.16, wz]} rotation={[0, 0, Math.PI / 2]}><cylinderGeometry args={[0.16, 0.16, 0.1, 14]} /><meshStandardMaterial color="#111" /></mesh>)}
+      {[-0.3, 0.3].map((fx) => <mesh key={fx} position={[fx, 0.66, 0.95]}><cylinderGeometry args={[0.006, 0.006, 0.28, 4]} /><meshStandardMaterial color="#ccc" /></mesh>)}
+      {[-0.3, 0.3].map((fx, i) => <mesh key={'f' + fx} position={[fx + 0.07, 0.75, 0.95]}><planeGeometry args={[0.14, 0.09]} /><meshStandardMaterial color={i ? '#ef4135' : '#0055a4'} side={THREE.DoubleSide} /></mesh>)}
+    </group>
+  );
+}
+/** La foule massée le long des Champs-Élysées : elle agite les bras. */
+function Spectators({ count = 90 }: { count?: number }) {
+  const bodies = useRef<THREE.InstancedMesh>(null);
+  const heads = useRef<THREE.InstancedMesh>(null);
+  const ppl = useMemo(() => {
+    const r = rnd(17);
+    return Array.from({ length: count }, (_, i) => ({ x: (i % 2 ? 1 : -1) * (2.35 + r() * 1.1), z: -14 + r() * 19, ph: r() * 6.28, h: 0.85 + r() * 0.25 }));
+  }, [count]);
+  useEffect(() => {
+    const r = rnd(8);
+    const c = new THREE.Color();
+    for (let i = 0; i < count; i++) {
+      bodies.current?.setColorAt(i, c.set(CLOTHES[Math.floor(r() * CLOTHES.length)]));
+      heads.current?.setColorAt(i, c.set(SKINS[Math.floor(r() * SKINS.length)]));
+    }
+    for (const m of [bodies.current, heads.current]) if (m?.instanceColor) m.instanceColor.needsUpdate = true;
+  }, [count]);
+  const m4 = useMemo(() => new THREE.Matrix4(), []);
+  const q = useMemo(() => new THREE.Quaternion(), []);
+  const v = useMemo(() => new THREE.Vector3(), []);
+  const sc = useMemo(() => new THREE.Vector3(1, 1, 1), []);
+  useFrame(({ clock }) => {
+    const t = clock.getElapsedTime();
+    ppl.forEach((p, i) => {
+      const hop = Math.max(0, Math.sin(t * 3 + p.ph)) * 0.05;
+      m4.compose(v.set(p.x, 0.5 * p.h + hop, p.z), q.identity(), sc.set(1, p.h, 1));
+      bodies.current?.setMatrixAt(i, m4);
+      m4.compose(v.set(p.x, 1.0 * p.h + hop, p.z), q.identity(), sc.set(1, 1, 1));
+      heads.current?.setMatrixAt(i, m4);
+    });
+    for (const m of [bodies.current, heads.current]) if (m) m.instanceMatrix.needsUpdate = true;
+  });
+  return (
+    <group>
+      <instancedMesh ref={bodies} args={[undefined, undefined, count]} frustumCulled={false}><capsuleGeometry args={[0.15, 0.5, 4, 8]} /><meshStandardMaterial roughness={0.85} /></instancedMesh>
+      <instancedMesh ref={heads} args={[undefined, undefined, count]} frustumCulled={false}><sphereGeometry args={[0.11, 10, 8]} /><meshStandardMaterial roughness={0.7} /></instancedMesh>
+    </group>
+  );
+}
+function Avenue() {
+  const trees = useMemo(() => Array.from({ length: 22 }, (_, i) => ({ x: (i % 2 ? 1 : -1) * 4.2, z: 5 - Math.floor(i / 2) * 2.4 })), []);
+  return (
+    <group>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, -8]}><planeGeometry args={[4.4, 40]} /><meshStandardMaterial color="#6d6a66" roughness={0.95} /></mesh>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.01, -8]}><planeGeometry args={[30, 40]} /><meshStandardMaterial color="#cfc6b3" roughness={0.95} /></mesh>
+      {trees.map((t, i) => (
+        <group key={i} position={[t.x, 0, t.z]}>
+          <mesh position={[0, 0.8, 0]}><cylinderGeometry args={[0.07, 0.1, 1.6, 8]} /><meshStandardMaterial color="#5a4632" /></mesh>
+          <mesh position={[0, 2.0, 0]}><sphereGeometry args={[0.85, 12, 10]} /><meshStandardMaterial color={i % 3 ? '#4f7a3a' : '#5c8a45'} roughness={0.9} /></mesh>
+        </group>
+      ))}
+      {/* l'Arc de Triomphe, au bout de l'avenue */}
+      <group position={[0, 0, -22]}>
+        {[-1.9, 1.9].map((x) => <mesh key={x} position={[x, 2.4, 0]}><boxGeometry args={[1.6, 4.8, 1.8]} /><meshStandardMaterial color="#e7dcc3" roughness={0.9} /></mesh>)}
+        <mesh position={[0, 5.4, 0]}><boxGeometry args={[5.4, 1.4, 1.9]} /><meshStandardMaterial color="#e1d5ba" roughness={0.9} /></mesh>
+        <mesh position={[0, 6.25, 0]}><boxGeometry args={[5.6, 0.3, 2]} /><meshStandardMaterial color="#d6c9ac" /></mesh>
+      </group>
+      {Array.from({ length: 8 }, (_, i) => <Flag key={i} x={(i % 2 ? 1 : -1) * 2.25} z={2 - Math.floor(i / 2) * 4.5} kind="fr" />)}
+    </group>
+  );
+}
+export function ElyseeScene({ phase, me, meColor, other, otherColor = '#5b6b8a', open = true, focusY = 0.38, height = '100%' }: { phase: ElyseePhase; me: Avatar; meColor: string; other?: Avatar; otherColor?: string; open?: boolean; focusY?: number; height?: number | string }) {
+  const cam = ELYSEE_CAM[phase];
+  const guards = useMemo(() => Array.from({ length: 12 }, (_, i) => ({ x: (i % 2 ? 1 : -1) * 1.35, z: -1.4 + Math.floor(i / 2) * 0.95 })), []);
+  return (
+    <div style={{ height, overflow: 'hidden', background: DAY_SKY }}>
+      <Canvas camera={{ position: cam.pos, fov: 44 }} dpr={[1, 1.75]}>
+        <DayLights />
+        <SceneCamera key={phase} pos={cam.pos} look={cam.look} focusY={focusY} orbit={cam.orbit} />
+        {phase === 'champs' ? (
+          <>
+            <Avenue />
+            <Spectators />
+            <Car x={0} z={0.4} open={open} />
+            {open ? <group position={[0, 0.5, 0.25]}><Walker a={me} color={meColor} scale={0.3} talking /></group> : null}
+          </>
+        ) : (
+          <>
+            <mesh rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[30, 22]} /><meshStandardMaterial color="#d8cdb3" roughness={0.95} /></mesh>
+            <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.012, 1]}><planeGeometry args={[1.15, 6.4]} /><meshStandardMaterial color="#9b111e" roughness={0.8} /></mesh>
+            <Facade />
+            {guards.map((g, i) => <Guard key={i} x={g.x} z={g.z} yaw={g.x > 0 ? -Math.PI / 2 : Math.PI / 2} />)}
+            {phase === 'arrivee' && (
+              <>
+                <Car x={2.7} z={3.9} yaw={0.35} />
+                <Walker a={me} color={meColor} z={3.1} yaw={Math.PI} scale={0.34} />
+                {other && <group position={[0, 0.45, -2.25]}><Walker a={other} color={otherColor} scale={0.34} talking /></group>}
+              </>
+            )}
+            {phase === 'depart' && (
+              <>
+                <Car x={3.9} z={0.6} yaw={-0.25} />
+                {other && <Walker a={other} color={otherColor} x={3.1} z={1.2} yaw={0.9} scale={0.34} />}
+                <Walker a={me} color={meColor} x={2.3} z={1.5} yaw={0.4} scale={0.34} talking />
+              </>
+            )}
+            {phase === 'cour' && <group position={[0, 0.45, -2.3]}><Walker a={me} color={meColor} scale={0.34} talking /></group>}
+            {phase === 'parc' && <Walker a={me} color={meColor} x={0} z={0.4} yaw={Math.PI / 2} scale={0.34} />}
+          </>
+        )}
+      </Canvas>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- le salon Murat : le Conseil des ministres
+export interface ConseilSeat { a: Avatar; color: string; name: string }
+export function ConseilScene({ me, meColor, pm, ministers, speaking, height = 260 }: { me: Avatar; meColor: string; pm?: ConseilSeat; ministers: ConseilSeat[]; speaking?: number | 'me' | 'pm' | null; height?: number | string }) {
+  // côté fenêtre (face à la caméra) : toi au centre ; côté caméra (de dos) : le Premier ministre en face de toi
+  const far = [-2.3, -1.15, 1.15, 2.3];
+  const near = [-1.9, -0.95, 0.95, 1.9];
+  const seats = ministers.slice(0, 8).map((m, i) => (i < 4 ? { ...m, x: far[i], z: -1.05, yaw: 0, i } : { ...m, x: near[i - 4], z: 1.05, yaw: Math.PI, i }));
+  return (
+    <div style={{ height, overflow: 'hidden', background: '#2a2018' }}>
+      <Canvas camera={{ position: [0, 2.3, 3.6], fov: 42 }} dpr={[1, 1.75]}>
+        <ambientLight intensity={0.55} color="#fff1dc" />
+        <pointLight position={[0, 3.2, 0]} intensity={18} distance={9} color="#ffe2b0" />
+        <directionalLight position={[-4, 4, 3]} intensity={0.5} color="#ffe9c9" />
+        <SceneCamera pos={[0, 2.25, 3.55]} look={[0, 1.0, -0.45]} orbit={0.3} />
+        {/* les murs crème et or, les tapisseries, le parquet */}
+        <mesh position={[0, 2, -2.6]}><planeGeometry args={[12, 4.4]} /><meshStandardMaterial color="#efe4cc" roughness={0.9} /></mesh>
+        {[-3.2, 0, 3.2].map((x) => <mesh key={x} position={[x, 2.1, -2.58]}><planeGeometry args={[1.8, 2.2]} /><meshStandardMaterial color="#8a1c2b" roughness={0.8} /></mesh>)}
+        <mesh position={[0, 3.6, -2.55]}><boxGeometry args={[12, 0.12, 0.08]} /><meshStandardMaterial color="#c9a24a" metalness={0.7} roughness={0.35} /></mesh>
+        <mesh rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[14, 10]} /><meshStandardMaterial color="#6e4528" roughness={0.75} /></mesh>
+        {/* le lustre */}
+        <mesh position={[0, 3.3, 0]}><sphereGeometry args={[0.32, 16, 12]} /><meshStandardMaterial color="#fff4d6" emissive="#ffd890" emissiveIntensity={0.9} /></mesh>
+        {/* la grande table ovale */}
+        <mesh position={[0, 0.72, 0]} scale={[3.3, 1, 1.25]}><cylinderGeometry args={[1, 1, 0.08, 40]} /><meshStandardMaterial color="#3b2416" roughness={0.4} metalness={0.1} /></mesh>
+        <mesh position={[0, 0.765, 0]} scale={[3.1, 1, 1.12]}><cylinderGeometry args={[1, 1, 0.01, 40]} /><meshStandardMaterial color="#2f4a3a" roughness={0.8} /></mesh>
+        <mesh position={[0, 0.36, 0]} scale={[2.6, 1, 0.8]}><cylinderGeometry args={[1, 1, 0.7, 24]} /><meshStandardMaterial color="#2e1c11" roughness={0.6} /></mesh>
+        {/* les dossiers sur la table */}
+        {[-2.3, -1.15, 0, 1.15, 2.3].map((x) => <mesh key={x} position={[x, 0.78, -0.62]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[0.28, 0.36]} /><meshStandardMaterial color="#f5f0e6" /></mesh>)}
+        <group position={[0, 1.08, -1.05]} scale={0.5}><Bust a={me} color={meColor} sway={0.1} talking={speaking === 'me'} /></group>
+        {pm && <group position={[0, 1.08, 1.05]} scale={0.5}><Bust a={pm.a} color={pm.color} yaw={Math.PI} sway={0.1} talking={speaking === 'pm'} /></group>}
+        {seats.map((m) => <group key={m.i} position={[m.x, 1.08, m.z]} scale={0.46}><Bust a={m.a} color={m.color} yaw={m.yaw + (m.z < 0 ? -m.x * 0.12 : m.x * 0.12)} sway={0.12} x={m.x} talking={speaking === m.i} /></group>)}
+      </Canvas>
+    </div>
+  );
+}

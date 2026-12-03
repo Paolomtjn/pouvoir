@@ -33,6 +33,7 @@ import packExample from '../docs/pack-exemple.json';
 import saveV1 from '../tests/fixtures/save-v1.json';
 import saveV2 from '../tests/fixtures/save-v2.json';
 import saveV3 from '../tests/fixtures/save-v3.json';
+import { ensureElysee, isPresidentElu, elyseeOn, pmProfiles, morningNote, prioProgress, CREN_ELYSEE } from '../src/engine/elysee';
 
 // les erreurs attrapées par la boucle de jeu comptent aussi
 let engineErrors = 0;
@@ -440,6 +441,62 @@ console.log(`Présidentielles dans la partie longue : ${pres.join(', ')}`);
   sendMsg(g, P1, { kind: 'debate', urgent: true, from: 'x', role: 'x', subject: 'Débat test', body: '', ref: { tpl: '_debate', p: { rivals: ['melenchon'], big: true, format: 'eco_t2' } } });
   const r = applyAction(g, P1.id, { t: 'debate', rivalId: 'melenchon', picks, themes: setup.themes, perf, interrupts: cutsChosen } as any);
   check(r.ok && r.data?.hp?.me === st.hpMe, 'débat-combat : le résultat officiel ne correspond pas au combat joué');
+}
+
+// le mode Élysée : président élu → passation → cérémonie → Conseil des ministres → bilan des 100 jours
+{
+  const g = migrate(createGame(5154, [{ pseudo: 'A', mode: 'carriere', countryId: '250', realPolId: 'bardella' }] as any));
+  const P1 = g.players[0];
+  const P = g.fr.pres;
+  // on fait comme si la présidentielle venait d'être gagnée
+  P.winner = P1.polId;
+  P.phase = 'fini';
+  P.passation = g.day + 3;
+  g.elections.push({ day: g.day, countryId: '250', type: 'presidentielle', title: 'test', round: 2, results: [{ id: P1.polId, name: 'A', color: '#000', pct: 55 }], turnout: 70, winner: P1.polId } as any);
+  ensureElysee(g);
+  const ask = P1.inbox.find((m) => m.ref?.tpl === '_passation');
+  check(!!ask && isPresidentElu(g, P1), 'Élysée : le président élu n\'est pas appelé pour la passation');
+  applyAction(g, P1.id, { t: 'choose', msgId: ask!.id, choice: 'vite' });
+  check(P.passation === g.day + 1, 'Élysée : « dès demain » n\'avance pas la passation');
+  const clear = () => {
+    for (const b of blockers(g, P1)) {
+      if (b.kind === 'elysee') continue;
+      if (b.kind === 'debate') applyAction(g, P1.id, { t: 'debate_skip' } as any);
+      else if (b.choices?.length) applyAction(g, P1.id, { t: 'choose', msgId: b.id, choice: b.choices[b.choices.length - 1].id });
+      else applyAction(g, P1.id, { t: 'read', msgId: b.id });
+      if (b.kind === 'nego' || b.kind === 'hours') b.resolved = 'x';
+    }
+  };
+  for (let i = 0; i < 3 && P1.elysee?.stage !== 'investiture'; i++) { clear(); advanceDay(g); }
+  check(P1.elysee?.stage === 'investiture' && P1.creneauxMax === CREN_ELYSEE, 'Élysée : la passation ne lance pas la cérémonie');
+  const inv = P1.inbox.find((m) => m.ref?.tpl === '_investiture')!;
+  check(!P1.inbox.some((m) => m.ref?.tpl === '_dissolution' && !m.resolved), 'Élysée : la question de la dissolution n\'attend pas la fin de la cérémonie');
+  const cards = pmProfiles(g, P1);
+  check(cards.length >= 4 && cards.every((c) => c.survie >= 5 && c.survie <= 97), 'Élysée : les profils de Premier ministre sont incomplets');
+  const pmPick = cards[cards.length > 2 ? 2 : 0];
+  const r = applyAction(g, P1.id, { t: 'elysee', step: 'investiture', msgId: inv.id, data: { question: 'conseil', depart: 'raccompagner', blocs: ['reconcilier', 'action', 'rang'], finale: 'perso', perf: 0.8, champs: 'fermee', geste: 'berlin', pm: pmPick.polId, decrets: ['salaires', 'audit', 'conference_sociale'], priorites: ['pouvoir_achat', 'securite', 'travail'] } });
+  check(r.ok && P1.elysee!.stage === 'ok' && elyseeOn(g, P1), 'Élysée : la cérémonie ne fait pas basculer la partie');
+  check(g.govs['250'].pmId === pmPick.polId, 'Élysée : le Premier ministre choisi n\'est pas nommé');
+  check(P1.inbox.some((m) => m.ref?.tpl === '_dissolution' && !m.resolved), 'Élysée : la question de la dissolution ne revient pas après la cérémonie');
+  let conseils = 0;
+  let errs = 0;
+  for (let d = 0; d < 110; d++) {
+    clear();
+    for (const b of blockers(g, P1)) {
+      if (b.ref?.tpl === '_conseil') {
+        const rr = applyAction(g, P1.id, { t: 'elysee', step: conseils % 3 === 2 ? 'renvoi' : 'conseil', msgId: b.id, data: { pick: conseils % 4 === 1 ? 'D' : 'A', nom: 'moi' } });
+        if (rr.ok) conseils++;
+      } else if (b.kind === 'elysee') applyAction(g, P1.id, { t: 'elysee', step: 'lu', msgId: b.id });
+    }
+    try { advanceDay(g); } catch { errs++; }
+  }
+  const e = P1.elysee!;
+  check(errs === 0, 'Élysée : erreurs pendant 110 jours de mandat');
+  check(conseils >= 12, `Élysée : trop peu de Conseils des ministres (${conseils})`);
+  check(!!e.bilan100 && e.dates.some((x) => x.text.startsWith('Les 100 jours')), 'Élysée : pas de bilan des 100 jours');
+  check(e.capital >= 0 && e.capital <= 100 && e.ambiance >= 1 && e.ambiance <= 5 && e.usure >= 0, 'Élysée : jauges hors limites');
+  check(morningNote(g, P1).length >= 2, 'Élysée : la note du matin est vide');
+  check(prioProgress(P1).length === 3, 'Élysée : la feuille de route n\'a pas trois priorités');
 }
 
 if (fails.length) {

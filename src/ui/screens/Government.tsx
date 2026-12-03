@@ -14,6 +14,7 @@ import { indicators } from '../../engine/v2';
 import { dist } from '../../engine/ideology';
 import type { Budget } from '../../engine/types';
 import { useUI } from '../uiState';
+import { elyseeAppointCost } from '../../engine/elysee';
 
 const Hemicycle = lazy(() => import('../three/Hemicycle'));
 
@@ -97,7 +98,7 @@ function Team() {
               <p className="tiny" style={{ margin: '6px 0 8px', color: 'var(--gold2)' }}>{reliability(p, k)}</p>
               <div className="row">
                 <button className="btn sm" disabled={pl.creneaux < 1} onClick={async () => useGame.getState().notify((await dispatch({ t: 'act', act: 'sonder', target: p.id })).text)}>Sonder (1 ⏱)</button>
-                <button className="btn sm right" onClick={() => setPick(m.portfolio)}>Remplacer</button>
+                <button className="btn sm right" onClick={() => setPick(m.portfolio)}>Remplacer{elyseeAppointCost(s, pl, m.portfolio) ? ` (−${elyseeAppointCost(s, pl, m.portfolio)} capital)` : ''}</button>
               </div>
             </div>
           );

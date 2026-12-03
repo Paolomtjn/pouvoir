@@ -1,6 +1,7 @@
 // V2 : jauges, calendrier (vœux, chiffres officiels, Conseil des ministres), revue de presse,
 // secrets qui fuitent, confiance du parti, abonnés par réseau, résumé de l'autre joueur, compatibilité des sauvegardes.
 import type { GameState, Player, Politician, Country, Une } from './types';
+import { ensureElysee } from './elysee';
 import { clamp } from './rng';
 import { dist } from './ideology';
 import { R, addNews, candidacyOf, computeShares, dateOf, isHeadOfState, presShares, sendMsg, weekday, styleOf, dayOf, statureOf, rejetOf } from './core';
@@ -66,6 +67,8 @@ export function migrate(s: GameState): GameState {
       if (!me.avatar.outfit) me.avatar = normAvatar(me.avatar, me.gender);
     }
   }
+  // le mode Élysée : un joueur déjà président bascule tout de suite (cérémonie si son élection est récente)
+  ensureElysee(s);
   return s;
 }
 
@@ -273,7 +276,7 @@ export function dailyV2(s: GameState) {
   for (const pl of s.players) {
     if (pl.gameOver) continue;
     if (d.getUTCMonth() === 11 && d.getUTCDate() === 31) schedule(s, pl, 'voeux', 0, {});
-    if (weekday(s) === 3 && isHeadOfState(s, pl) && (s.govs[pl.countryId]?.ministers.length ?? 0) >= 2) schedule(s, pl, 'conseil_ministres', 0, {});
+    if (weekday(s) === 3 && isHeadOfState(s, pl) && !pl.elysee?.stage?.match(/ok|investiture|feuille/) && (s.govs[pl.countryId]?.ministers.length ?? 0) >= 2) schedule(s, pl, 'conseil_ministres', 0, {}); // en mode Élysée, c'est le vrai Conseil du mercredi
     processSecrets(s, pl);
     if (weekday(s) === 1) {
       partyConfidence(s, pl);

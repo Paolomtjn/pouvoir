@@ -445,3 +445,188 @@ body.txt-xl .newsitem .src { font-size: 12.5px; }
 .ko-banner.big { font-size: 34px; margin: 0 0 6px; }
 @keyframes kopop { from { transform: scale(.3); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .fighter.shake, .dmg-pop, .ko-banner { animation: none; } }
+
+/* =====================================================================================================
+   Le mode Élysée : la campagne, c'est l'affiche ; l'Élysée, c'est le papier officiel.
+   Ivoire, encre bleu-noir, or vieilli, sceau. Le rouge République seulement pour l'urgence.
+   ===================================================================================================== */
+.game.elysee {
+  --bg: #0b1324; --bg2: #0e182c; --panel: #121e36; --panel2: #172542; --line: #26365a; --line2: #33466f;
+  --gold: #c9a24a; --gold2: #e6c983; --text: #eae6dc; --muted: #9aa3b8;
+  --serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif;
+}
+.game.elysee h1, .game.elysee .page-title h1 { font-family: var(--serif); letter-spacing: 0; }
+.game.elysee .topbar { background: linear-gradient(180deg, #0f1c36, #0a1428); border-bottom: 1px solid rgba(201, 162, 74, .45); position: relative; }
+.game.elysee .topbar::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 3px; background: linear-gradient(90deg, #0055a4 0 33.3%, #f4f1ea 33.3% 66.6%, #ef4135 66.6%); opacity: .9; }
+.el-brand { display: flex; align-items: center; gap: 10px; font-family: var(--serif); letter-spacing: .28em; }
+.el-brand small { letter-spacing: .04em; font-family: var(--font); }
+.seal { width: 34px; height: 34px; flex: none; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; letter-spacing: .04em; font-weight: 800; color: #3a2a08; background: radial-gradient(circle at 35% 30%, #f6e1a6, #c9a24a 55%, #8f6c22); box-shadow: 0 0 0 2px rgba(201, 162, 74, .35), inset 0 0 0 2px rgba(255, 255, 255, .25); }
+.game.elysee .sidebar { background: linear-gradient(180deg, #0e182c, #0b1324); }
+.game.elysee .nav-group-h { font-family: var(--serif); letter-spacing: .08em; }
+.game.elysee .btn.continue.primary { background: linear-gradient(180deg, #d9b45a, #a8812f); border-color: #e6c983; color: #1d1405; }
+/* la bascule : l'interface de campagne s'efface, l'Élysée monte depuis le bas */
+.game.bascule-in .main { animation: el-rise 1.4s cubic-bezier(.2, .7, .2, 1) both; }
+.game.bascule-in .sidebar, .game.bascule-in .topbar { animation: el-fade 1.6s ease both; }
+@keyframes el-rise { from { opacity: 0; transform: translateY(60px); } to { opacity: 1; transform: none; } }
+@keyframes el-fade { from { opacity: 0; } to { opacity: 1; } }
+
+/* ---------- le papier officiel ---------- */
+.paper {
+  --text: #14213d; --muted: #5b6478; --dim: #8a8f9c; --line: #dccfae; --line2: #cdbb8f; --bg2: #ede4cf; --panel: #f0e8d6; --panel2: #e9dfc8;
+  --gold: #a8812f; --gold2: #8a6a22;
+  position: relative; color: #14213d; background-color: #f5efe2;
+  background-image: radial-gradient(rgba(120, 90, 40, .055) 1px, transparent 1.2px), linear-gradient(180deg, rgba(255, 255, 255, .35), rgba(0, 0, 0, 0));
+  background-size: 3px 3px, 100% 100%;
+  border: 1px solid #d8c9a3; border-radius: 3px; padding: 16px 18px; box-shadow: 0 1px 0 rgba(255, 255, 255, .5) inset, 0 10px 28px rgba(0, 0, 0, .35);
+}
+.paper .muted { color: #5b6478; }
+.paper .dim, .paper .tiny.dim { color: #8a8f9c; }
+.paper b, .paper h2, .paper h3 { color: #14213d; }
+.paper .bad { color: #b5121b; }
+.paper .good { color: #1f6b3a; }
+.paper .chip { background: #ebe2cc; color: #14213d; border-color: #d1c29b; }
+.paper-head { display: flex; align-items: center; gap: 10px; font-family: var(--serif, Georgia, serif); font-size: 10px; letter-spacing: .22em; text-transform: uppercase; color: #6b5a33; margin-bottom: 10px; }
+.paper-head i { flex: 1; height: 1px; background: linear-gradient(90deg, #b8913a, rgba(184, 145, 58, .2)); }
+.paper-from { display: flex; justify-content: space-between; gap: 12px; font-size: 12px; color: #5b6478; margin-bottom: 8px; font-style: italic; }
+.paper-note { font-family: var(--serif, Georgia, serif); font-size: 11px; letter-spacing: .12em; text-transform: uppercase; font-weight: 700; color: #14213d; }
+.paper-obj { font-family: var(--serif, Georgia, serif); font-size: 17px; font-weight: 700; margin: 2px 0 10px; padding-bottom: 8px; border-bottom: 1px solid #e0d3b3; }
+.paper-title { font-family: var(--serif, Georgia, serif); font-size: 24px; margin: 2px 0 10px; }
+.paper .pre { white-space: pre-wrap; line-height: 1.6; }
+.paper .choice { background: #fbf7ee; border-color: #d8c9a3; color: #14213d; }
+.paper .choice:hover { border-color: #a8812f; background: #fffaf0; }
+.paper .outcome { background: #efe6d1; border-color: #d8c9a3; color: #14213d; }
+.caps { font-family: var(--serif, Georgia, serif); font-size: 11px; letter-spacing: .25em; text-transform: uppercase; color: var(--gold2); }
+.caps-ink { font-family: var(--serif, Georgia, serif); font-size: 10px; letter-spacing: .16em; text-transform: uppercase; color: #8a6a22; font-weight: 700; }
+.gold-ink { color: #a8812f; letter-spacing: .1em; }
+.btn.ink { background: #14213d; color: #f5efe2; border-color: #14213d; }
+.btn.ink:hover { background: #1f3156; border-color: #1f3156; }
+.btn.ghost-ink { background: transparent; color: #14213d; border: 1px solid #c9b88f; }
+.btn.ghost-ink:hover { background: rgba(20, 33, 61, .06); }
+.bar.ink { background: #e4d9bf; height: 6px; }
+.bar.ink i { background: linear-gradient(90deg, #a8812f, #c9a24a); }
+.stamp { position: absolute; right: 26px; top: 46px; font-family: var(--serif, Georgia, serif); font-weight: 800; letter-spacing: .18em; font-size: 26px; color: rgba(181, 18, 27, .85); border: 4px double rgba(181, 18, 27, .8); padding: 6px 14px; border-radius: 6px; transform: rotate(-12deg); animation: stamp .45s cubic-bezier(.3, 1.6, .5, 1) both; pointer-events: none; mix-blend-mode: multiply; }
+@keyframes stamp { from { opacity: 0; transform: rotate(-12deg) scale(2.4); } to { opacity: 1; transform: rotate(-12deg) scale(1); } }
+.fx-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
+.fx { font-size: 11px; font-weight: 650; padding: 2px 7px; border-radius: 4px; }
+.fx.up { background: rgba(31, 107, 58, .12); color: #1f6b3a; }
+.fx.down { background: rgba(181, 18, 27, .1); color: #a3121a; }
+.meeting-panel .fx.up, .card .fx.up { background: rgba(34, 197, 94, .14); color: #86efac; }
+.meeting-panel .fx.down, .card .fx.down { background: rgba(239, 68, 68, .14); color: #fca5a5; }
+.pick-card { display: flex; flex-direction: column; gap: 4px; text-align: left; padding: 10px 12px; border-radius: 4px; background: #fbf7ee; border: 1px solid #d8c9a3; color: #14213d; transition: border-color .15s, box-shadow .15s, transform .08s; }
+.pick-card:hover { border-color: #a8812f; }
+.pick-card.on { border-color: #a8812f; box-shadow: 0 0 0 2px rgba(168, 129, 47, .35); background: #fffaf0; }
+.pick-card:disabled { opacity: .45; }
+.pick-card ul { margin: 2px 0 0; padding-left: 16px; color: #5b6478; }
+.pick-card.wide { width: 100%; }
+
+/* ---------- les grandes fenêtres de papier (décisions, journal) ---------- */
+.overlay.paper-overlay { background: radial-gradient(ellipse at 50% 30%, #1a2744, #070b14 70%); align-items: center; }
+.paper.wide { width: min(1080px, 96vw); max-height: none; }
+.pm-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.pm-card { display: flex; flex-direction: column; gap: 5px; text-align: left; background: #fbf7ee; border: 1px solid #d8c9a3; border-radius: 4px; padding: 12px; color: #14213d; transition: box-shadow .15s, border-color .15s; }
+.pm-card:hover { border-color: #a8812f; }
+.pm-card.on { border-color: #a8812f; box-shadow: 0 0 0 3px rgba(168, 129, 47, .4); background: #fffaf0; }
+.pm-bar { display: grid; grid-template-columns: 82px 1fr 18px; align-items: center; gap: 6px; font-size: 11px; color: #5b6478; }
+.pm-bar b { text-align: right; color: #14213d; }
+.survie { font-size: 13px; margin-top: 4px; padding: 4px 8px; background: #efe6d1; border-radius: 3px; }
+.survie.bad b { color: #b5121b; }
+.survie.good b { color: #1f6b3a; }
+.pm-card .plus { color: #1f6b3a; }
+.pm-card .moins { color: #a3121a; }
+@media (max-width: 900px) { .pm-cards { grid-template-columns: 1fr 1fr; } }
+.journal { width: min(620px, 94vw); padding: 22px 26px; }
+.journal-top { text-align: center; font-family: var(--serif, Georgia, serif); letter-spacing: .4em; text-transform: uppercase; font-size: 12px; color: #b5121b; font-weight: 800; }
+.journal h1 { text-align: center; font-family: var(--serif, Georgia, serif); font-size: 32px; color: #14213d; margin: 6px 0; }
+.journal-rule { height: 3px; border-top: 1px solid #14213d; border-bottom: 1px solid #14213d; margin: 12px 0; }
+.journal-note { display: grid; grid-template-columns: 150px 1fr 48px; gap: 10px; align-items: center; font-size: 14px; margin: 7px 0; }
+.journal-note b { text-align: right; }
+.journal-mot { font-family: var(--serif, Georgia, serif); font-style: italic; text-align: center; font-size: 24px; margin: 16px 0; }
+
+/* ---------- la cérémonie ---------- */
+.inv-steps { display: flex; gap: 4px; margin-top: 8px; }
+.inv-steps i { flex: 1; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, .15); }
+.inv-steps i.done { background: var(--gold); }
+.inv-steps i.on { background: var(--gold2); box-shadow: 0 0 8px rgba(240, 210, 122, .7); }
+.canon { margin-top: 8px; font-family: var(--serif, Georgia, serif); font-size: 34px; font-weight: 800; color: var(--gold2); text-align: center; line-height: 1; }
+.canon small { font-size: 12px; font-weight: 600; color: var(--muted); letter-spacing: .05em; }
+.overlay.bascule-screen { background: #000; text-align: center; animation: el-fade 1.2s ease both; }
+.bascule-clock { font-size: 42px; animation: tick 1s steps(2) infinite; opacity: .8; }
+@keyframes tick { 50% { transform: rotate(4deg); } }
+.bascule-sound { color: #6b7280; font-style: italic; margin: 10px 0 26px; animation: el-fade 2s ease both; }
+.bascule-text { font-family: 'Iowan Old Style', Palatino, Georgia, serif; font-weight: 600; font-size: clamp(22px, 3vw, 34px); line-height: 1.35; color: #e6c983; max-width: 760px; margin: 0 auto 30px; animation: el-rise 2.4s 0.6s ease both; }
+
+/* ---------- Le Bureau ---------- */
+.bureau-hero { position: relative; border-radius: 6px; overflow: hidden; margin-bottom: 14px; min-height: 240px; background: #1a1410; border: 1px solid rgba(201, 162, 74, .35); }
+.bureau-hero-txt { position: absolute; left: 0; bottom: 0; right: 0; padding: 16px 20px 14px; background: linear-gradient(0deg, rgba(10, 8, 6, .85), rgba(10, 8, 6, 0)); }
+.bureau-hero-txt h1 { font-size: 30px; color: #f5efe2; margin: 2px 0; }
+.bureau-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; align-items: start; }
+.bureau-grid .span2 { grid-column: span 2; }
+@media (max-width: 1100px) { .bureau-grid { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 760px) { .bureau-grid { grid-template-columns: 1fr; } .bureau-grid .span2 { grid-column: auto; } }
+.urgent-bar { margin-bottom: 14px; border-left: 4px solid #b5121b; }
+.next-bar { margin-top: 14px; display: flex; align-items: center; gap: 12px; }
+.todo-line { display: flex; align-items: center; gap: 8px; width: 100%; padding: 6px 4px; border-bottom: 1px dotted #d8c9a3; text-align: left; font-size: 13.5px; color: #14213d; }
+.todo-line:hover { background: rgba(168, 129, 47, .08); }
+.dot-red, .dot-ink { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+.dot-red { background: #b5121b; box-shadow: 0 0 0 3px rgba(181, 18, 27, .15); }
+.dot-ink { background: #14213d; opacity: .5; }
+.note-list { margin: 0; padding-left: 18px; font-family: var(--serif, Georgia, serif); font-size: 15px; line-height: 1.55; font-style: italic; }
+.note-list li { margin-bottom: 6px; }
+.figs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; }
+.fig { display: flex; justify-content: space-between; border-bottom: 1px dotted #d8c9a3; padding: 4px 0; font-size: 13.5px; }
+.fig b { font-variant-numeric: tabular-nums; }
+.prio-rows { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+@media (max-width: 760px) { .prio-rows { grid-template-columns: 1fr; } }
+.prio-row ul { list-style: none; padding: 0; margin: 6px 0 0; font-size: 12px; color: #5b6478; }
+.prio-row li { margin-bottom: 3px; }
+.prio-row li.ok { color: #1f6b3a; font-weight: 650; }
+.date-line { display: grid; grid-template-columns: 92px 1fr; gap: 8px; padding: 4px 0; border-bottom: 1px dotted #d8c9a3; }
+.big-num { font-family: var(--serif, Georgia, serif); font-size: 40px; font-weight: 800; line-height: 1; color: #14213d; margin-bottom: 6px; }
+.big-num small { font-size: 14px; color: #8a8f9c; font-weight: 600; }
+.une { font-family: var(--serif, Georgia, serif); font-size: 19px; line-height: 1.3; margin-top: 4px; }
+.transition-card { border-left: 4px solid #c9a24a; }
+
+/* ---------- la semaine ---------- */
+.week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.week-day { position: relative; display: flex; flex-direction: column; gap: 3px; min-height: 74px; text-align: left; padding: 8px; border-radius: 3px; border: 1px dashed #cdbb8f; background: rgba(255, 255, 255, .35); color: #14213d; }
+.week-day.fixed { border-style: solid; background: #efe6d1; }
+.week-day.today { box-shadow: 0 0 0 2px #a8812f; }
+.week-day.past { opacity: .55; }
+.week-day .wd { font-family: var(--serif, Georgia, serif); font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: #8a6a22; font-weight: 800; }
+.week-day .wl { font-size: 12px; line-height: 1.25; }
+.week-day .ws { position: absolute; right: 6px; top: 5px; font-weight: 800; color: #1f6b3a; }
+.week-day .ws.plus { color: #a8812f; }
+.week.compact { grid-template-columns: 1fr; gap: 3px; }
+.week.compact .week-day { min-height: 0; flex-direction: row; align-items: center; gap: 8px; padding: 5px 8px; }
+.week.compact .week-day .wd { width: 34px; }
+.week.compact .week-day .ws { position: static; margin-left: auto; }
+.week-foot { grid-column: 1 / -1; color: #5b6478; margin-top: 4px; }
+
+/* ---------- le Conseil des ministres ---------- */
+.conseil > div:first-child { border-radius: 6px; overflow: hidden; margin-bottom: 12px; border: 1px solid rgba(201, 162, 74, .35); }
+.odj section { padding: 10px 0; border-bottom: 1px solid #e0d3b3; }
+.odj h4 { font-family: var(--serif, Georgia, serif); font-size: 15px; margin: 0 0 8px; color: #14213d; }
+.duel { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.duel-side { display: flex; gap: 10px; align-items: flex-start; }
+.duel-side.right { flex-direction: row-reverse; text-align: right; }
+.bubble { margin-top: 4px; background: #fbf7ee; border: 1px solid #d8c9a3; border-radius: 10px; padding: 7px 10px; font-family: var(--serif, Georgia, serif); font-style: italic; font-size: 14px; }
+.duel-vs { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); font-size: 20px; color: #b5121b; }
+.recap p { margin: 3px 0; }
+.recap p.sub { padding-left: 18px; font-size: 13px; color: #5b6478; }
+.loy-list { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 18px; }
+.loy-row { display: grid; grid-template-columns: 1fr 90px 22px; gap: 8px; align-items: center; }
+@media (max-width: 760px) { .loy-list { grid-template-columns: 1fr; } .duel { grid-template-columns: 1fr; } .duel-vs { display: none; } }
+
+/* ---------- le Parapheur ---------- */
+.parapheur-h { padding: 12px 12px 4px; font-family: var(--serif, Georgia, serif); font-size: 18px; font-weight: 700; color: var(--gold2); }
+.game.elysee .msg-view { background: radial-gradient(ellipse at 50% 0%, #15213b, #0b1324 70%); }
+.note-view { max-width: 760px; }
+.note-view .btn.sm.ghost { color: #5b6478; }
+/* les petites feuilles du Bureau : un en-tête plus discret */
+.bureau-grid .paper-head span:last-child, .bureau-grid .paper-note { display: none; }
+.bureau-grid .paper-obj { font-size: 16px; }
+.paper-head span { white-space: nowrap; }
+.game.elysee .date { min-width: 150px; }
+.game.elysee .date b { white-space: nowrap; font-size: 15px; }
+.game.elysee .date span { white-space: nowrap; }
+.paper { overflow: hidden; }

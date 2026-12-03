@@ -1,0 +1,171 @@
+{
+  "_doc": "Le mode Élysée : ce qui change quand on devient président·e. investiture : les scènes de la cérémonie et leurs choix. pm_profils : les six profils de Premier ministre. decrets : les premières signatures. priorites : la feuille de route des 100 jours (objectifs mesurés par le jeu). cabinet et pm_consignes : les rendez-vous du lundi et du vendredi. Effets (fx) : approval (popularité, en points), symp, cred, noto, seg (image auprès d'une catégorie), tension, deficit, growth, unemployment, democracy, cohesion (parti), confidence (confiance du parti), lobby (relation avec un groupe d'intérêt), rel (relation avec un pays, code ISO), capital (capital politique), pmTrust (confiance Élysée-Matignon), topic (sujet du moment). {titre} = « Monsieur le Président » ou « Madame la Présidente », {sortant} = le président sortant, {moi} = ton nom.",
+  "investiture": {
+    "arrivee": {
+      "titre": "L'arrivée",
+      "texte": "Ta voiture franchit le portail du 55, rue du Faubourg-Saint-Honoré. Les graviers crissent. La garde républicaine présente les armes. En haut des marches, {sortant} t'attend, la main tendue."
+    },
+    "question": {
+      "titre": "Le tête-à-tête",
+      "texte": "Seul·e avec {sortant}, dans le bureau. On te remet les codes de la dissuasion nucléaire et les dossiers les plus sensibles. Il te reste le temps d'une seule question.",
+      "choix": [
+        { "id": "dossier", "label": "« Quel dossier vous a empêché de dormir ? »", "effet": "Tu sauras quelle crise menace : tu pourras t'y préparer.", "fx": { "cred": 1 } },
+        { "id": "surveiller", "label": "« Qui faut-il surveiller dans mon propre camp ? »", "effet": "On te révèle l'ambition cachée d'une personnalité de ton camp.", "fx": {} },
+        { "id": "conseil", "label": "« Quel conseil me donneriez-vous ? »", "effet": "Un vrai conseil de jeu, et une relation qui se réchauffe.", "fx": { "capital": 2 } },
+        { "id": "rien", "label": "Ne rien demander, rester froid·e", "effet": "Tes militants aiment ton indépendance. {sortant} beaucoup moins.", "fx": { "members": 3 } }
+      ],
+      "dossiers": [
+        "Une grève dure dans les transports se prépare pour la rentrée. Les syndicats n'attendent qu'un prétexte.",
+        "Le déficit sera plus haut qu'annoncé. Bercy le sait depuis trois mois.",
+        "Un rapport accablant sur l'état des prisons sortira dans quelques semaines.",
+        "Un grand groupe industriel prépare des milliers de suppressions de postes. L'annonce tombera cet automne.",
+        "Les agriculteurs préparent un grand blocage avant le Salon de l'agriculture."
+      ],
+      "conseils": [
+        "« Faites les réformes difficiles dans les six premiers mois. Après, il sera trop tard. »",
+        "« Ne parlez pas trop. Une parole présidentielle rare pèse beaucoup plus lourd. »",
+        "« Méfiez-vous de Matignon le jour où votre Premier ministre sera plus populaire que vous. »",
+        "« Tenez votre majorité par le petit-déjeuner du mardi. Les députés veulent être écoutés. »"
+      ]
+    },
+    "depart": {
+      "titre": "Le départ de {sortant}",
+      "texte": "L'entretien est fini. {sortant} descend l'escalier pour la dernière fois. Les caméras du monde entier sont braquées sur le perron.",
+      "choix": [
+        { "id": "raccompagner", "label": "Le raccompagner jusqu'à sa voiture", "effet": "Le geste républicain : la presse salue ta hauteur.", "fx": { "approval": 1, "symp": 1.5 } },
+        { "id": "rester", "label": "Rester en haut des marches", "effet": "L'image de la rupture : tes militants adorent, la presse le commente.", "fx": { "members": 2 } }
+      ]
+    },
+    "proclamation": {
+      "titre": "La proclamation",
+      "texte": "Dans la salle des fêtes, sous les lustres, le président du Conseil constitutionnel lit la proclamation officielle des résultats. Au premier rang : ta famille, tes proches, ton équipe de campagne. Derrière eux, les grands corps de l'État."
+    },
+    "collier": {
+      "titre": "Le grand collier",
+      "texte": "Le grand chancelier de la Légion d'honneur te présente le grand collier : tu deviens grand maître de l'ordre. Au loin, depuis les Invalides, un bruit sourd. Puis un autre. Les 21 coups de canon."
+    },
+    "discours": {
+      "titre": "Le discours d'investiture",
+      "texte": "Ton premier discours de président·e. Choisis trois idées fortes, puis ta phrase de fin.",
+      "blocs": [
+        { "id": "reconcilier", "label": "Réconcilier une France fracturée", "phrase": "Je serai le président de tous les Français, y compris de ceux qui n'ont pas voté pour moi.", "effet": "Rassemble : moins de rejet.", "fx": { "symp": 2, "approval": 1 } },
+        { "id": "action", "label": "Le temps de l'action est venu", "phrase": "Les Français ont choisi un cap. Je le tiendrai, dès demain.", "effet": "Capital politique +5.", "fx": { "capital": 5 } },
+        { "id": "oublies", "label": "Je n'oublierai pas les oubliés", "phrase": "Je n'oublierai jamais ceux qui se lèvent tôt et qu'on n'entend jamais.", "effet": "Ouvriers et ruraux aiment.", "fx": { "seg": { "ouvriers": 2, "agriculteurs": 2, "employes": 1 } } },
+        { "id": "rang", "label": "La France tiendra son rang", "phrase": "La France tiendra son rang dans le monde, et sa voix comptera.", "effet": "Stature et relations internationales.", "fx": { "cred": 2, "rel": { "276": 4, "840": 4 } } },
+        { "id": "irreprochable", "label": "Une République irréprochable", "phrase": "Je veux une République irréprochable. Je serai le premier à rendre des comptes.", "effet": "Confiance +, mais toute affaire future te coûtera plus cher.", "fx": { "cred": 3 }, "flag": "irreprochable" },
+        { "id": "climat", "label": "L'urgence du climat", "phrase": "Le climat n'attendra pas : ce mandat sera celui de l'action écologique.", "effet": "Les jeunes aiment, les agriculteurs grincent.", "fx": { "seg": { "jeunes": 3, "agriculteurs": -1 } } },
+        { "id": "ordre", "label": "L'ordre et la sécurité", "phrase": "Partout en France, l'ordre républicain sera rétabli.", "effet": "Les retraités aiment, les jeunes moins.", "fx": { "seg": { "retraites": 3, "jeunes": -1 } } },
+        { "id": "europe", "label": "L'Europe est notre force", "phrase": "L'Europe n'est pas notre problème, elle est notre force.", "effet": "Bruxelles et Berlin applaudissent, les souverainistes grincent.", "fx": { "rel": { "276": 8 }, "seg": { "ouvriers": -1 } } }
+      ],
+      "finales": [
+        { "id": "classique", "label": "« Vive la République, vive la France ! »", "effet": "Le classique. Aucun risque.", "fx": {} },
+        { "id": "perso", "label": "« Ce soir, la France se remet debout. »", "effet": "Une phrase à toi : elle peut devenir ta première petite phrase… dans un sens ou dans l'autre.", "fx": {}, "quote": "Ce soir, la France se remet debout." }
+      ]
+    },
+    "revue": {
+      "titre": "La revue des troupes",
+      "texte": "Dans le parc, la garde républicaine est alignée. Tu passes devant chaque rang, au pas, pendant que la musique joue. Les photographes ne ratent rien."
+    },
+    "champs": {
+      "titre": "Les Champs-Élysées",
+      "texte": "Direction l'Arc de Triomphe, où tu raviveras la flamme sur la tombe du Soldat inconnu. Comment remontes-tu l'avenue ?",
+      "choix": [
+        { "id": "decouverte", "label": "En voiture découverte, debout, en saluant la foule", "effet": "Popularité +3, image de proximité. Un petit risque de pluie et de photo ratée.", "fx": { "approval": 3, "symp": 1 }, "risque": { "chance": 0.12, "fx": { "approval": 1 }, "texte": "Une averse s'abat sur l'avenue : la photo de toi trempé·e fait le tour des réseaux. On en rit gentiment." } },
+        { "id": "fermee", "label": "En voiture fermée, par sécurité", "effet": "Aucun risque. La presse dira « distant ».", "fx": { "cred": 0.5 } }
+      ]
+    },
+    "geste": {
+      "titre": "Le premier geste",
+      "texte": "Le soir même, ton premier geste de président·e. Il dira beaucoup de ton mandat.",
+      "choix": [
+        { "id": "hopital", "label": "Rendre visite aux soignants d'un hôpital", "effet": "Image humaine, les soignants apprécient.", "fx": { "seg": { "intermediaires": 2, "retraites": 1 }, "lobby": { "medecins": 6 } } },
+        { "id": "tirage", "label": "Dîner avec des Français tirés au sort", "effet": "Proximité, authenticité.", "fx": { "symp": 2.5 } },
+        { "id": "usine", "label": "Aller dans une usine menacée de fermeture", "effet": "Les ouvriers voient que tu tiens parole.", "fx": { "seg": { "ouvriers": 3 } } },
+        { "id": "pantheon", "label": "Rendre hommage à une grande figure au Panthéon", "effet": "Stature présidentielle.", "fx": { "cred": 2.5 } },
+        { "id": "berlin", "label": "Partir dès demain pour Berlin", "effet": "La tradition du premier voyage : l'Europe salue ton sérieux.", "fx": { "cred": 1, "rel": { "276": 10 } } }
+      ]
+    },
+    "bascule": "«\u00a0{titre}, le Bureau est prêt. Votre première note est sur la table. Le Conseil des ministres se réunira mercredi à 10\u00a0heures.\u00a0»"
+  },
+  "pm_profils": {
+    "fidele": { "nom": "Le fidèle", "plus": "Ne te fera jamais d'ombre.", "moins": "L'opposition dira « gouvernement de copains ».", "fx": { "confidence": 5, "cohesion": 3, "pmTrust": 15 } },
+    "technicien": { "nom": "Le technicien", "plus": "Très compétent : les marchés et Bruxelles sont rassurés.", "moins": "Peu connu, peu de poids politique.", "fx": { "cred": 2, "growth": 0.05, "approval": -1 } },
+    "ouverture": { "nom": "L'ouverture", "plus": "Une figure d'un autre camp : la censure devient moins probable.", "moins": "Ton propre camp grince des dents.", "fx": { "cohesion": -10, "approval": 1 } },
+    "rival": { "nom": "Le rival à neutraliser", "plus": "Enfermé à Matignon, il ne peut plus te combattre de l'extérieur.", "moins": "Très ambitieux : il peut te faire de l'ombre et viser 2032.", "fx": { "cohesion": 4, "pmTrust": -10 } },
+    "poids_lourd": { "nom": "Le poids lourd du parti", "plus": "Tient le parti et la majorité.", "moins": "Peut devenir un contre-pouvoir.", "fx": { "cohesion": 6, "confidence": 5 } },
+    "surprise": { "nom": "La surprise", "plus": "Une figure de la société civile : effet de nouveauté pendant deux mois.", "moins": "Aucune expérience politique : attention aux gaffes.", "fx": { "approval": 4, "cred": -1 } }
+  },
+  "decrets": [
+    { "id": "salaires", "label": "Baisser de 30 % le salaire du président et des ministres", "effet": "La confiance remonte. Aucun effet réel sur le budget.", "fx": { "approval": 2, "symp": 1.5 } },
+    { "id": "gel_elec", "label": "Geler les prix de l'électricité pendant 6 mois", "effet": "Pouvoir d'achat +, mais ça coûte.", "fx": { "seg": { "employes": 1.5, "ouvriers": 1.5, "retraites": 1 }, "tension": -2, "deficit": 0.1 } },
+    { "id": "audit", "label": "Lancer un audit des finances publiques", "effet": "Image sérieuse ; prépare le terrain pour des économies.", "fx": { "cred": 2, "deficit": -0.03 } },
+    { "id": "haut_commissaire", "label": "Nommer un haut-commissaire à la sécurité", "effet": "Les retraités apprécient ; la sécurité devient le sujet du moment.", "fx": { "seg": { "retraites": 1.5 }, "topic": { "securite": 10 } } },
+    { "id": "conference_sociale", "label": "Convoquer une conférence sociale avec les syndicats", "effet": "Les syndicats sont écoutés, la tension baisse.", "fx": { "lobby": { "cgt": 8, "cfdt": 10, "fo": 8 }, "tension": -4 } },
+    { "id": "plan_hopital", "label": "Annoncer un grand plan d'urgence pour l'hôpital", "effet": "Soignants et retraités +, déficit +0,2.", "fx": { "lobby": { "medecins": 8 }, "seg": { "retraites": 1, "intermediaires": 1 }, "deficit": 0.2 } },
+    { "id": "grande_cause", "label": "Faire de la santé mentale la grande cause de l'année", "effet": "Un geste qui touche beaucoup de familles.", "fx": { "symp": 1.5, "seg": { "jeunes": 1 } } },
+    { "id": "suspendre", "label": "Suspendre une réforme impopulaire de ton prédécesseur", "effet": "La tension baisse, mais on te reproche de défaire sans construire.", "fx": { "tension": -5, "cred": -1 } },
+    { "id": "ristourne", "label": "Une ristourne de 15 centimes sur le carburant pendant 3 mois", "effet": "Les gens qui roulent applaudissent. Ça coûte cher.", "fx": { "seg": { "ouvriers": 1.5, "employes": 1, "agriculteurs": 1 }, "deficit": 0.08 } },
+    { "id": "classes_rurales", "label": "Un moratoire sur les fermetures de classes à la campagne", "effet": "Les familles rurales et les parents d'élèves sont rassurés.", "fx": { "seg": { "agriculteurs": 1 }, "lobby": { "parents": 6 } } },
+    { "id": "narcotrafic", "label": "Créer une force spéciale contre le narcotrafic", "effet": "Un signal de fermeté.", "fx": { "seg": { "retraites": 1 }, "topic": { "securite": 6 }, "cred": 0.5 } },
+    { "id": "train_de_vie", "label": "Réduire le train de vie de l'État (voitures, avions, cabinets)", "effet": "Un petit geste d'économies très populaire.", "fx": { "approval": 1, "deficit": -0.01 } }
+  ],
+  "priorites": [
+    { "id": "pouvoir_achat", "nom": "Pouvoir d'achat", "ico": "🛒", "theme": "pouvoir_achat", "objectifs": [
+      { "t": "law", "ids": ["smic", "cheque_energie", "carburant", "prime_partage", "frais_bancaires", "livret_a_garanti", "leasing_social"], "label": "Faire adopter une loi pour le pouvoir d'achat" },
+      { "t": "decret", "ids": ["gel_elec", "ristourne"], "label": "Bloquer une hausse de prix (électricité ou carburant)" },
+      { "t": "kpi", "k": "pouvoirAchat", "d": 5, "label": "Pouvoir d'achat ressenti +5" }
+    ] },
+    { "id": "securite", "nom": "Sécurité", "ico": "🛡️", "theme": "securite", "objectifs": [
+      { "t": "law", "ids": ["police", "police_armee", "fichier_delinquants", "parquet_narco", "surveillance"], "label": "Faire adopter une loi sur la sécurité" },
+      { "t": "conseil", "themes": ["securite"], "label": "Trancher un dossier de sécurité au Conseil des ministres" },
+      { "t": "nomination", "ids": ["prefet_police"], "label": "Nommer le préfet de police de Paris" }
+    ] },
+    { "id": "ecole", "nom": "École", "ico": "🏫", "theme": "ecole", "objectifs": [
+      { "t": "law", "ids": ["ecole", "salaire_profs", "groupes_niveau", "repas_1euro", "reseaux15"], "label": "Faire adopter une loi sur l'école" },
+      { "t": "act", "id": "deplacement", "n": 3, "label": "Faire 3 déplacements de terrain" },
+      { "t": "lobby", "id": "parents", "d": 10, "label": "Gagner la confiance des parents d'élèves (+10)" }
+    ] },
+    { "id": "sante", "nom": "Santé", "ico": "🏥", "theme": "sante", "objectifs": [
+      { "t": "law", "ids": ["hopital", "medecine_4e", "dependance", "franchises"], "label": "Faire adopter une loi sur la santé" },
+      { "t": "conseil", "themes": ["sante"], "label": "Trancher un dossier de santé au Conseil des ministres" },
+      { "t": "lobby", "id": "medecins", "d": 10, "label": "Gagner la confiance des soignants (+10)" }
+    ] },
+    { "id": "ecologie", "nom": "Écologie", "ico": "🌱", "theme": "ecologie", "objectifs": [
+      { "t": "law", "ids": ["renouvelables", "reserve_climat", "pesticides", "leasing_social", "nucleaire"], "label": "Faire adopter une loi sur le climat ou l'énergie" },
+      { "t": "conseil", "themes": ["ecologie"], "label": "Trancher un dossier d'écologie au Conseil des ministres" },
+      { "t": "seg", "id": "jeunes", "d": 3, "label": "Ton image auprès des jeunes progresse" }
+    ] },
+    { "id": "travail", "nom": "Travail et emploi", "ico": "🧰", "theme": "travail", "objectifs": [
+      { "t": "law", "ids": ["retraite_progressive", "penibilite", "quatre_jours_fp", "deconnexion", "prime_partage", "retraites65", "retraites62"], "label": "Faire adopter une loi sur le travail ou les retraites" },
+      { "t": "decret", "ids": ["conference_sociale"], "acts": ["negocier_syndicats", "syndicats"], "label": "Réunir les syndicats (conférence sociale ou négociation)" },
+      { "t": "unemp", "label": "Chômage stable ou en baisse" }
+    ] },
+    { "id": "immigration", "nom": "Immigration", "ico": "🛂", "theme": "immigration", "objectifs": [
+      { "t": "law", "ids": ["immigration", "regularisation"], "label": "Faire adopter une loi sur l'immigration" },
+      { "t": "conseil", "themes": ["immigration"], "label": "Trancher un dossier d'immigration au Conseil des ministres" },
+      { "t": "seg", "id": "retraites", "d": 3, "label": "Ton image auprès des retraités progresse" }
+    ] },
+    { "id": "institutions", "nom": "Institutions", "ico": "⚖️", "theme": "institutions", "objectifs": [
+      { "t": "law", "ids": ["proportionnelle", "referendum_ric", "statut_elu", "independance_justice", "liberte_presse"], "label": "Faire adopter une réforme des institutions" },
+      { "t": "decret", "ids": ["salaires", "train_de_vie"], "label": "Donner l'exemple (salaires ou train de vie de l'État)" },
+      { "t": "kpi", "k": "cred", "d": 5, "label": "Ta crédibilité progresse de 5 points" }
+    ] }
+  ],
+  "cabinet": {
+    "texte": "La réunion de cabinet du lundi. Ton secrétaire général fait le point, chaque conseiller défend son sujet. Quel est le cap de la semaine ?\n\nLe thème choisi passe en priorité au Conseil de mercredi, et toute l'équipe de communication parlera de ça."
+  },
+  "pm_consignes": [
+    { "id": "front", "label": "« Montez au front cette semaine »", "desc": "Ton Premier ministre fait les plateaux à ta place : il te protège, mais il prend la lumière.", "effet": "Ton Premier ministre fait les médias. Il te protège… et il se fait connaître.", "fx": { "approval": 0.5 }, "pmTrust": 4, "pmNoto": 4 },
+    { "id": "calme", "label": "« Calmez le jeu »", "desc": "Aucune annonce, on apaise les syndicats et la rue.", "effet": "Une semaine calme : la tension sociale baisse.", "fx": { "tension": -3 }, "pmTrust": 1 },
+    { "id": "lumiere", "label": "« Laissez-moi la lumière »", "desc": "C'est toi qui fais l'annonce de la semaine. Le Premier ministre est un peu vexé.", "effet": "Tu fais l'annonce de la semaine. Matignon fait un peu la tête.", "fx": { "approval": 1, "symp": 1 }, "pmTrust": -4 },
+    { "id": "parlement", "label": "« Occupez-vous du Parlement »", "desc": "Le Premier ministre soigne les députés de la majorité.", "effet": "Les députés sont choyés : ta majorité est plus soudée.", "fx": { "cohesion": 2, "capital": 1 }, "pmTrust": 2 }
+  ],
+  "bilan100": {
+    "mots": [
+      { "min": 15, "texte": "« Un début de mandat en force »" },
+      { "min": 12, "texte": "« Des débuts prometteurs, mais tout reste à faire »" },
+      { "min": 9, "texte": "« Un démarrage poussif »" },
+      { "min": 0, "texte": "« Cent jours pour rien ? »" }
+    ]
+  }
+}
